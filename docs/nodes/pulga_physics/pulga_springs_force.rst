@@ -30,6 +30,14 @@ Input
 * **Rest Length**: Springs rest length, if set to 0 the rest length will be calculated from the initial position.
 * **Clamp**: Constrain maximum difference each iteration. If set to 0 no clap will be applied
 
+Options
+-------
+
+**Use Numba** is in the node editor sidebar (N panel) and is enabled by default.
+Springs uses NumPy when this option is disabled, Numba JIT is unavailable,
+or the inputs require NumPy's broadcasting or data types.
+The first Numba evaluation may take longer while the function compiles.
+
 .. _PULGA_SPRINGS_FORCE_EXAMPLES:
 
 Examples

@@ -63,6 +63,15 @@ It offers some options:
 **Pause**: Pauses nodes calculations and ignores ui changes.
 
 
+Use Numba
+---------
+
+The **Use Numba** checkbox in the node editor sidebar (N panel) is enabled by
+default. With Numba available, it accelerates the velocity and position update
+in each iteration. Disable it to use NumPy for that step. The solver also uses
+NumPy when Numba is unavailable or the particle data is incompatible with the
+compiled calculation. The first Numba evaluation may include compilation time.
+
 Examples
 --------
 

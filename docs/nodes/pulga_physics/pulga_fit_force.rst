@@ -4,6 +4,9 @@ Pulga Fit Force
 .. image:: https://github.com/nortikin/sverchok/assets/14288520/d9cd470f-710c-47d1-9050-2b184bcc0426
   :target: https://github.com/nortikin/sverchok/assets/14288520/d9cd470f-710c-47d1-9050-2b184bcc0426
 
+The current menu entry uses MK2. It updates the particle mass when the
+radius changes. Replacing a legacy node can change the simulation.
+
 Functionality
 -------------
 

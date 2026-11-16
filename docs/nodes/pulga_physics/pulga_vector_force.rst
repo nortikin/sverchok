@@ -4,6 +4,10 @@ Pulga Vector Force
 .. image:: https://github.com/nortikin/sverchok/assets/14288520/ad3d3efd-64e7-400b-89cc-337a5bb1eee0
   :target: https://github.com/nortikin/sverchok/assets/14288520/ad3d3efd-64e7-400b-89cc-337a5bb1eee0
 
+The current menu entry uses MK2. Its **Proportional to Mass** option also
+works for vector fields. Replacing a legacy node copies this setting,
+so field-based simulations can change when deliberately upgraded.
+
 Functionality
 -------------
 

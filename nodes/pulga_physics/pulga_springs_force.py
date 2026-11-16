@@ -17,8 +17,9 @@
 # ##### END GPL LICENSE BLOCK #####
 
 import bpy
-from bpy.props import BoolProperty, IntProperty, FloatProperty, FloatVectorProperty
+from bpy.props import BoolProperty, FloatProperty
 
+from sverchok.dependencies import numba
 from sverchok.node_tree import SverchCustomTreeNode
 from sverchok.data_structure import (zip_long_repeat, updateNode)
 from sverchok.utils.pulga_physics_modular_core import SvSpringsForce
@@ -47,6 +48,18 @@ class SvPulgaSpringsForceNode(SverchCustomTreeNode, bpy.types.Node):
 
     mass_dependent: BoolProperty(name='mass_dependent', update=updateNode)
 
+    use_numba: BoolProperty(
+        name='Use Numba',
+        description='Accelerate spring calculations with Numba when available',
+        default=True, update=updateNode)
+
+    def sv_draw_buttons_ext(self, context, layout):
+        row = layout.row()
+        row.enabled = numba is not None and not numba.config.DISABLE_JIT
+        row.prop(self, "use_numba")
+        if not row.enabled:
+            layout.label(text="Numba JIT unavailable", icon='INFO')
+
     def sv_init(self, context):
         self.inputs.new('SvStringsSocket', "Springs")
         self.inputs.new('SvStringsSocket', "Stiffness").prop_name = 'stiffness'
@@ -67,7 +80,7 @@ class SvPulgaSpringsForceNode(SverchCustomTreeNode, bpy.types.Node):
         use_fix_len = self.inputs["Length"].is_linked
         for force_params in zip_long_repeat(springs_in, stiffness_in, lengths_in, clamp_in):
 
-            forces_out.append(SvSpringsForce(*force_params, use_fix_len))
+            forces_out.append(SvSpringsForce(*force_params, use_fix_len, use_numba=self.use_numba))
         self.outputs[0].sv_set([forces_out])
 
 
