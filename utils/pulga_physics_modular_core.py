@@ -6,6 +6,7 @@
 # License-Filename: LICENSE
 
 from math import sqrt
+import warnings
 
 import numpy as np
 from mathutils.bvhtree import BVHTree
@@ -18,6 +19,21 @@ from sverchok.utils.surface.freecad import is_solid_face_surface
 from sverchok.dependencies import numba, scipy
 from sverchok.utils.sv_mesh_utils import polygons_to_edges_np
 from sverchok.utils.modules.edge_utils import adjacent_faces_number
+
+
+def _compile_numba(kernel, arguments):
+    """Compile before calling a kernel which mutates particle state.
+
+    Only compilation errors recover to NumPy. Runtime errors propagate; retrying
+    after a kernel has started could apply some forces or steps twice.
+    """
+    try:
+        kernel.compile(tuple(numba.typeof(value) for value in arguments))
+    except numba.core.errors.NumbaError as error:
+        warnings.warn(f"Pulga Numba compilation failed; using NumPy: {error}",
+                      RuntimeWarning, stacklevel=2)
+        return False
+    return True
 
 def np_dot(u, v, axis=1):
     return np.sum(u * v, axis=axis)
@@ -937,6 +953,14 @@ class SvFitForce():
 
 
 class SvFitForceMk2(SvFitForce):
+    def __init__(self, magnitude, min_radius, max_radius, mode, use_kdtree=False):
+        super().__init__(np.asarray(magnitude, dtype=float), min_radius, max_radius,
+                         mode, use_kdtree)
+
+    def setup(self, ps):
+        super().setup(ps)
+        self.all_range = np.arange(ps.v_len, dtype=np.intp)
+
     def add_brute_force(self, ps):
         super().add_brute_force(ps)
         ps.mass = ps.density * np.power(ps.rads, 3)
@@ -1172,6 +1196,8 @@ class SvPinForce():
 
     def setup(self, ps):
         pins = self.pins
+        if pins.size == 0:
+            pins = np.empty(0, dtype=np.intp)
         if pins.dtype == np.int32 and len(pins) == len(ps.verts):
             pins = pins == 1
         if pins.dtype == np.bool_ and pins.ndim == 1:
@@ -1255,6 +1281,8 @@ class SvSpringsForce():
         self.use_clamp = np.any(self.clamp > 0)
 
     def setup(self, ps):
+        if not self.springs.size:
+            self.springs = np.empty((0, 2), dtype=np.intp)
         if self.use_fix_len or self.fixed_len[0] > 0:
             self.dist_rest = self.fixed_len
             self.clamp_distance = self.dist_rest * self.clamp
@@ -1263,6 +1291,7 @@ class SvSpringsForce():
             self.clamp_distance = self.dist_rest * self.clamp
 
         self._numba_parameters = None
+        self._numba_ready = False
         if self.use_numba and _accumulate_spring_forces_numba is not None:
             parameters = [np.asarray(value) for value in
                           (self.dist_rest, self.spring_k, self.clamp_distance)]
@@ -1286,10 +1315,16 @@ class SvSpringsForce():
                 and ps.verts.ndim == 2 and ps.verts.shape[1] == 3
                 and ps.verts.dtype == np.float64):
             rest, stiffness, limits = self._numba_parameters
-            _accumulate_spring_forces_numba(
+            arguments = (
                 ps.verts, id0, id1, rest, stiffness, limits,
                 self.use_clamp, ps.force_resultant, self._spring_contributions)
-            return
+            if not self._numba_ready:
+                self._numba_ready = _compile_numba(_accumulate_spring_forces_numba, arguments)
+                if not self._numba_ready:
+                    self._numba_parameters = None
+            if self._numba_ready:
+                _accumulate_spring_forces_numba(*arguments)
+                return
 
         dif_v = ps.verts[id0, :] - ps.verts[id1, :]
         dist = np.linalg.norm(dif_v, axis=1)
@@ -1585,8 +1620,10 @@ class PulgaSystem():
     v_len = []
     params = {}
     def __init__(self, init_params, use_numba=True):
+        self.params = {}
         self.main_setup(init_params)
         self.use_numba_integration = use_numba and HAS_NUMBA_INTEGRATION
+        self._numba_ready = False
         self.mass = self.density * np.power(self.rads, 3)
         self.random_v = []
         self.force_resultant = np.zeros((self.v_len, 3), dtype=np.float64)
@@ -1749,10 +1786,16 @@ class PulgaSystem():
                     and self.mass.size in (1, self.v_len)
                     and max_vel.ndim == 1 and max_vel.size in (1, self.v_len)
                     and max_vel.dtype.kind in "bifu" and max_vel.dtype.itemsize <= 8):
-                _integrate_particles_numba(
+                arguments = (
                     self.verts, self.vel, self.force_resultant, self.mass,
                     max_vel, limit_velocity)
-                return
+                if not self._numba_ready:
+                    self._numba_ready = _compile_numba(_integrate_particles_numba, arguments)
+                    if not self._numba_ready:
+                        self.use_numba_integration = False
+                if self._numba_ready:
+                    _integrate_particles_numba(*arguments)
+                    return
         self.apply_forces()
 
     def setup_forces(self):
@@ -1824,7 +1867,8 @@ def prepare_output_data(ps, use_numpy_out):
     '''prepare data to output'''
 
     if use_numpy_out:
-        return [ps.verts, ps.rads, ps.vel, ps.params["Pins Reactions"][np.invert(ps.params['unpinned'])]]
+        return [ps.verts.copy(), ps.rads.copy(), ps.vel.copy(),
+                ps.params["Pins Reactions"][np.invert(ps.params['unpinned'])].copy()]
 
     return [ps.verts.tolist(), ps.rads.tolist(), ps.vel.tolist(), ps.params["Pins Reactions"][np.invert(ps.params['unpinned'])].tolist()]
 

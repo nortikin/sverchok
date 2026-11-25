@@ -65,3 +65,11 @@ In case if the tests were failed on Github you can check the details in the *Fil
 
 If there is nothing in the tab then you have to go to the test details and read the log but most likely
 you will not face with such fail unless there was changes in the configuration file.
+
+Pulga physics checks
+====================
+
+.. toctree::
+   :maxdepth: 1
+
+   pulga_validation

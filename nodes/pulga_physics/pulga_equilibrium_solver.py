@@ -22,7 +22,7 @@ class SvPulgaEquilibriumSolverNode(SverchCustomTreeNode, bpy.types.Node):
         ], default="AUTO", update=updateNode)
     tolerance: FloatProperty(
         name="Force Tolerance", description="Maximum absolute unbalanced force per free axis",
-        default=1e-6, min=0.0, precision=8, update=updateNode)
+        default=1e-6, min=1e-12, precision=8, update=updateNode)
     max_iterations: IntProperty(
         name="Max Iterations", default=2000, min=1, update=updateNode)
     radius: FloatProperty(name="Radius", default=1., min=0., update=updateNode)

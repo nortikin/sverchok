@@ -1,30 +1,197 @@
 Pulga Equilibrium Solver
-=======================
+========================
 
-Finds a static balance of **Springs**, **Vector Force** with fixed vectors, and
-**Pin Force**. Use the same Forces list as in Pulga Physics Solver. Connect
-**Initial_Pos** and, for mass-proportional loads, supply the same **Radius**
-and **Density**. Springs use the initial geometry for automatic rest lengths.
-Pin goals act on the selected axes. Reactions are listed in vertex order for
-vertices with at least one constrained axis.
+Find a static balance of axial springs, constant vector loads and prescribed
+positions. Unlike :doc:`pulga_physics_solver`, this node minimizes potential
+energy without advancing velocity or time. It does not need damping or a time
+step. Each evaluation starts from **Initial_Pos**; it does not accumulate state.
 
-**Auto** starts with the **NumPy** limited-memory energy minimizer. If SciPy is
-available, it compares the residual after 50 and 100 iterations. It
-tries sparse Newton once if the residual improved by less than a factor of
-four and remains above eight times the tolerance. It continues from the
-current shape. If Newton cannot find a descent step or makes little progress,
-Auto continues with NumPy. Above 20,000 free coordinates, Auto uses NumPy
-throughout and skips sparse matrix preparation. You can choose either
-method explicitly. Newton skips a tangent solve if a free coordinate has
-a zero column in the assembled matrix.
+Inputs
+------
 
-**Use Numba** in the N panel
-accelerates spring evaluation in both methods when Numba is installed.
-With **NumPy** selected, this option does not require SciPy.
-Both methods use the same equilibrium equations. Compression, slack or
-insufficient supports can make the tangent singular or prevent convergence.
+.. list-table::
+   :header-rows: 1
+   :widths: 20 80
 
-**Residual** is the maximum absolute unbalanced force component over free
-axes. Check **Converged** and **Status** before using the result. The node
-returns its latest iterate when the tolerance is not reached. Unsupported
-forces, including vector fields, produce a node error.
+   * - Socket
+     - Meaning
+   * - Initial_Pos
+     - Finite XYZ coordinates, grouped by object. Also defines automatic spring rest lengths.
+   * - Forces
+     - A list of Springs, constant Vector Force and Pin Force objects per system.
+   * - Radius (rads_in)
+     - Non-negative radius, one value or repeated to the particle count. Default 1.
+   * - Density
+     - Non-negative density, one value or repeated to the particle count. Default 1.
+
+Particle mass is ``density * radius**3`` (the Pulga convention). It affects
+mass-proportional vector loads only; inertia is absent from static equilibrium.
+Use positive mass for dynamic simulations.
+
+Supported forces
+----------------
+
+* :doc:`pulga_springs_force`: one stiffness, rest length and Clamp value or one
+  per edge. The same axial force law as the dynamic solver is used.
+* :doc:`pulga_vector_force`: MK2 constant vectors with scalar or per-particle
+  Strength. **Proportional to Mass** multiplies by the input mass. Legacy
+  constant-vector objects are also accepted with their original load law.
+* :doc:`pulga_pin_force`: indices or a Boolean mask, with XYZ or selected axes.
+  **Pins Goal** prescribes only the constrained coordinates. With no goal,
+  those coordinates keep their initial values. One goal can be broadcast to
+  every pin; otherwise provide one XYZ goal per selected vertex.
+
+Vector fields, Fit, drag, collision, attraction, timed forces and all other
+force types raise an error. They are not silently ignored. Combine supported
+forces with List Join at level 2, so that each solver receives one force list.
+
+Properties and N-panel
+----------------------
+
+**Method** selects NumPy, SciPy Newton or Auto. **Force Tolerance** is an
+absolute, strictly positive force tolerance (default ``1e-6``, minimum
+``1e-12``). It is not a position tolerance or a relative error. **Max
+Iterations** limits accepted displacement steps and must be at least one.
+
+**Use Numba** is in the node editor sidebar (N-panel) and is enabled by
+default. It compiles spring energy, gradient and tangent evaluation for any
+method. It does not compile the whole minimizer or sparse factorization.
+
+Methods and optional dependencies
+---------------------------------
+
+**NumPy** uses a limited-memory BFGS energy minimizer and a backtracking line
+search. It works without SciPy or Numba. **SciPy Newton** assembles a sparse
+tangent stiffness, solves for a displacement and uses the same line search.
+It requires SciPy and reports an error if it is explicitly selected without
+SciPy. An invalid or non-descent Newton direction falls back to NumPy.
+
+**Auto** starts with NumPy. If SciPy is available, it compares residuals after
+50 and 100 iterations. It tries Newton once if improvement is less than a
+factor of four and the residual remains above eight times the tolerance.
+It continues from the current shape. It returns to NumPy if Newton cannot
+find a descent step or fails to halve its best residual over three successive
+steps. Above 20,000 free coordinates, Auto stays with NumPy and does not
+prepare or factorize a sparse tangent. The explicit SciPy method has no such
+size cutoff. Auto is a heuristic, not a guarantee of faster convergence.
+
+Numba is independent of SciPy. With neither installed, NumPy and Auto still
+work. With ``NUMBA_DISABLE_JIT=1``, the compiled path is disabled. The first
+JIT evaluation can be slower because of compilation. A Numba compilation
+error emits a warning and uses NumPy before changing any solver state.
+Runtime errors are propagated rather than retried after partial execution.
+No fastmath or parallel force accumulation is used.
+
+Outputs and convergence
+-----------------------
+
+.. list-table::
+   :header-rows: 1
+   :widths: 22 78
+
+   * - Socket
+     - Meaning
+   * - Vertices
+     - Latest accepted positions, including prescribed pin coordinates.
+   * - Pins Reactions
+     - Support forces, in vertex order for vertices having at least one fixed axis. Free components are zero.
+   * - Residual
+     - Maximum absolute unbalanced force over free coordinate components. Zero when there are no free coordinates.
+   * - Converged
+     - True only when Residual is at most Force Tolerance.
+   * - Iterations
+     - Number of accepted steps; zero if the initial state already satisfies the tolerance or cannot move.
+   * - Status
+     - Converged, Maximum iterations reached, Line search stalled, Non-finite residual, or Unbalanced load with no active springs.
+
+A reaction is the force exerted by the support on the particles. At a
+converged, supported solution, reactions plus external loads sum to zero
+within the remaining free-force imbalance. An all-fixed system has zero
+residual even if its reactions are nonzero. An empty system converges in
+zero steps. An unsupported loaded system must not be treated as equilibrated.
+
+When iterations run out or the line search stalls, the latest positions are
+returned with **Converged = False**. Inspect all four diagnostic outputs.
+A larger iteration count cannot repair an unsupported load, an impossible
+Clamp-limited balance, or a spring with positive rest length and coincident
+endpoints. Invalid inputs and unsupported forces produce node errors.
+
+Pretension and limitations
+--------------------------
+
+Automatic rest lengths come from the initial geometry before applying Pin
+Goals. Specify shorter positive rest lengths to introduce pretension, or
+move supports using Pin Goals. A linked Length input explicitly sets rest
+lengths, including zero. Unlinked Length = 0 calculates them automatically.
+
+Clamp limits signed extension to ``rest_length * Clamp``; it limits force,
+not displacement. All-zero Clamp disables the limit. If any Clamp is positive,
+a zero entry in that per-edge array gives that edge zero force capacity.
+The energy has a quadratic part and a linear continuation past the Clamp
+threshold. Its derivative changes at the threshold.
+
+Springs resist both extension and compression; these are not tension-only
+cables. There is no bending stiffness, self-contact, material yielding or
+structural stability certification. Slack geometry, mechanisms, compression
+and insufficient supports can produce singular tangents or multiple equilibria.
+Newton avoids solving tangents with empty free-coordinate columns, rejects
+non-finite data and catches reported rank deficiency. This does not make an
+underconstrained structure stable.
+
+Reproducible examples
+---------------------
+
+Use **Examples > pulga physics** in the Sverchok editor, or import the JSON
+files from ``json_examples/pulga physics``. Each tree uses current nodes and
+English frames in functional order. Mesh Viewer creates the result. The
+Stethoscope displays Residual, Converged, Iterations and Status in that order.
+
+.. list-table::
+   :header-rows: 1
+   :widths: 35 65
+
+   * - File
+     - Demonstration
+   * - 01 analytic spring.json
+     - A unit spring with stiffness 10 and free-end X load 2. The free endpoint is X = 1.2 and the support reaction is X = -2.
+   * - 02 hanging chain.json
+     - Thirteen vertices over an eight-unit span with end supports and downward particle loads.
+   * - 03 four corner net.json
+     - A square spring net supported at all four corners. Change the integer Number node to vary both grid dimensions.
+   * - 04 pin goals grid.json
+     - The same grid with alternating corner heights prescribed by Pin Goals.
+   * - 05 variable mass dynamics.json
+     - Fit MK2 grows two particles before a fixed Vector Force. Densities 1 and 4 produce different accelerations in the dynamic solver.
+
+The grid pins are computed as ``[0, n-1, n*(n-1), n*n-1]`` and remain correct
+when the resolution changes. Keep ``n >= 2``. The span stays fixed; loads are
+per particle, so changing resolution also changes total load. These examples
+are demonstrations, not a mesh-independent continuum discretization.
+
+To rebuild the JSON files, enable Sverchok and run
+``scripts/pulga_physics_examples.py`` in Blender. To measure performance,
+run ``scripts/benchmark_pulga_springs.py``; it records versions, system sizes,
+first-call and repeated timings, tolerance and convergence. Do not compare
+methods using iteration count alone or include first compilation in warmed
+Numba timings. Neither Newton nor Auto is universally faster.
+
+Executed Blender examples
+-------------------------
+
+These captures show the evaluated node trees and their resulting meshes in
+Blender 5.1.1, cropped to the Node Editor and 3D viewport. Open the full
+image to read the nodes and diagnostic values. The images are hosted in
+`the documentation images issue comment
+<https://github.com/nortikin/sverchok/issues/394#issuecomment-7170756036>`_.
+
+.. image:: https://github.com/user-attachments/assets/204cba9e-1fc0-4401-a00d-a1a345fc1b14
+   :alt: Four-corner spring net with geometry, force, equilibrium and diagnostic frames beside the deformed mesh.
+   :target: https://github.com/user-attachments/assets/204cba9e-1fc0-4401-a00d-a1a345fc1b14
+
+.. image:: https://github.com/user-attachments/assets/d40eaab6-f80c-48dc-bb67-9c8199cdd6e4
+   :alt: Hanging spring chain with end supports and convergence outputs beside the computed sagging chain.
+   :target: https://github.com/user-attachments/assets/d40eaab6-f80c-48dc-bb67-9c8199cdd6e4
+
+.. image:: https://github.com/user-attachments/assets/e1b8214a-4b27-4d49-bf61-fd4ee3ad7953
+   :alt: Spring grid with alternating corner Pin Goals, its converged diagnostics and the resulting twisted mesh.
+   :target: https://github.com/user-attachments/assets/e1b8214a-4b27-4d49-bf61-fd4ee3ad7953

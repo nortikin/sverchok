@@ -92,3 +92,21 @@ Arranging circles with attraction and collision.
 * Pulga Physics-> :doc:`Pulga Drag Force </nodes/pulga_physics/pulga_drag_force>`
 * Pulga Physics-> :doc:`Pulga Boundaries Force </nodes/pulga_physics/pulga_boundaries_force>`
 * Viz-> :doc:`Viewer Draw </nodes/viz/viewer_draw_mk4>`
+
+MK2 mass and migration
+----------------------
+
+The output is a Pulga Force object. MK2 updates ``mass = density * radius**3``
+after changing radii, for both algorithms. Percent mode also accepts integer
+Magnitude values. Object lists repeat the last item instead of truncating
+when Magnitude and radius-bound inputs have different lengths.
+
+Place Fit before loads in the joined Forces list to let subsequent forces
+use the new mass in the same iteration. Fit is a dynamic operation and is
+not supported by :doc:`pulga_equilibrium_solver`. It needs no Numba. Without
+SciPy or Cython, the node falls back to Brute Force.
+
+Existing files keep the legacy node, which leaves mass unchanged. Sverchok's
+Replace Node action preserves connections, Magnitude, bounds, Mode and
+Algorithm when upgrading to MK2. Check the changed dynamics after replacing.
+See ``05 variable mass dynamics.json`` in ``json_examples/pulga physics``.

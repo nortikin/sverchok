@@ -122,3 +122,24 @@ Noise Vector Field as vector force:
 * Pulga Physics-> :doc:`Pulga Physics Solver </nodes/pulga_physics/pulga_physics_solver>`
 * Modifiers->Modifier Make-> :doc:`UV Connection </nodes/modifier_make/uv_connect>`
 * Viz-> :doc:`Viewer Draw </nodes/viz/viewer_draw_mk4>`
+
+MK2 matching and migration
+--------------------------
+
+Vectors and Strength are matched by repeating the last item, then fitted to
+the particle count. Integer vectors accept fractional Strength without an
+in-place integer cast. Vector fields are evaluated at the current positions;
+Strength repeats per particle and the mass switch has the same meaning for
+fields and constant vectors. The output is a Pulga Force object.
+
+With **Proportional to Mass** enabled, acceleration is independent of mass.
+With it disabled, a fixed force produces acceleration inversely proportional
+to the current mass. Fit MK2 can update that mass during a dynamic step.
+Only constant vectors are supported by :doc:`pulga_equilibrium_solver`.
+
+Existing files keep the original node from ``old_nodes``. Use Sverchok's
+Replace Node action to upgrade to MK2; socket connections, Force, Strength
+and the mass switch are copied. The old field mass switch was inverted and
+old constant-vector matching could fail for integer or mismatched arrays.
+Deliberate replacement therefore can change a legacy simulation's result.
+See ``05 variable mass dynamics.json`` in ``json_examples/pulga physics``.

@@ -22,7 +22,7 @@ Input
   .. image:: https://github.com/nortikin/sverchok/assets/14288520/08c46707-59ab-440c-bd9c-0904f939d107
     :target: https://github.com/nortikin/sverchok/assets/14288520/08c46707-59ab-440c-bd9c-0904f939d107
 
-* **Axis**: Axis to restrict. It can be defined with the drop-down menu or a list from a list from 0 to 6 to define the axis restriction per pin. (0 = XYZ, 1 = XY, 2 = XZ, 3 = YZ, 4 = X, 5 = Y, 6 = Z )
+* **Axis**: Axis to restrict. It can be defined with the drop-down menu or a list from a list from 0 to 6 to define the axis restriction for this force. (0 = XYZ, 1 = XY, 2 = XZ, 3 = YZ, 4 = X, 5 = Y, 6 = Z )
 
   .. image:: https://github.com/nortikin/sverchok/assets/14288520/fd1b527d-03b9-4df4-b904-bf58ff6a09dd
     :target: https://github.com/nortikin/sverchok/assets/14288520/fd1b527d-03b9-4df4-b904-bf58ff6a09dd
@@ -89,3 +89,22 @@ Description example:
 
 .. image:: https://raw.githubusercontent.com/vicdoval/sverchok/docs_images/images_for_docs/pulga_physics/pulga_pin_force/blender_sverchok_pulga_pin_force_example_02.png
   :target: https://raw.githubusercontent.com/vicdoval/sverchok/docs_images/images_for_docs/pulga_physics/pulga_pin_force/blender_sverchok_pulga_pin_force_example_02.png
+
+Axes, goals and static solving
+------------------------------
+
+One axis selection applies to the entire Pin Force; use separate Pin Force
+nodes for groups with different constraints. Boolean masks must match the
+particle count. Empty pin lists select no vertices. The Force output works
+with both solvers.
+
+In the dynamic solver, Pin Goals retain legacy behavior: the whole goal XYZ
+position is assigned before integration, while velocity and resultant force
+are restricted only on the selected axes. Pin forces act in list order, so
+place them after loads when measuring reactions. Multiple Pin Force objects
+retain the dynamic solver's order-dependent reaction behavior.
+
+In :doc:`pulga_equilibrium_solver`, only the selected goal coordinates are
+prescribed. Reactions from all constraints are assembled together and listed
+in vertex order, with free components zero. See ``04 pin goals grid.json``
+in ``json_examples/pulga physics`` for resolution-independent corner pins.

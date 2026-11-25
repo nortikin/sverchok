@@ -1,0 +1,689 @@
+{
+  "export_version": "1.0",
+  "main_tree": {
+    "nodes": {
+      "Frame": {
+        "attributes": {
+          "location": [
+            0.0,
+            0.0
+          ],
+          "width": 150.0,
+          "label": "01 Geometry | n = resolution",
+          "color": [
+            0.11999999731779099,
+            0.1899999976158142,
+            0.23000000417232513
+          ],
+          "use_custom_color": true
+        },
+        "bl_idname": "NodeFrame"
+      },
+      "Frame.001": {
+        "attributes": {
+          "location": [
+            620.0,
+            0.0
+          ],
+          "width": 150.0,
+          "label": "02 Springs, gravity, supports",
+          "color": [
+            0.11999999731779099,
+            0.1899999976158142,
+            0.23000000417232513
+          ],
+          "use_custom_color": true
+        },
+        "bl_idname": "NodeFrame"
+      },
+      "Frame.002": {
+        "attributes": {
+          "location": [
+            0.0,
+            -780.0
+          ],
+          "width": 150.0,
+          "label": "03 Equilibrium | tolerance 1e-6",
+          "color": [
+            0.11999999731779099,
+            0.1899999976158142,
+            0.23000000417232513
+          ],
+          "use_custom_color": true
+        },
+        "bl_idname": "NodeFrame"
+      },
+      "Frame.003": {
+        "attributes": {
+          "location": [
+            620.0,
+            -780.0
+          ],
+          "width": 150.0,
+          "label": "04 Residual / flag / steps / status",
+          "color": [
+            0.11999999731779099,
+            0.1899999976158142,
+            0.23000000417232513
+          ],
+          "use_custom_color": true
+        },
+        "bl_idname": "NodeFrame"
+      },
+      "A Number": {
+        "attributes": {
+          "location": [
+            0.0,
+            0.0
+          ],
+          "width": 210.0,
+          "parent": {
+            "type": "NODE",
+            "value": "Frame"
+          }
+        },
+        "properties": {
+          "int_": 13,
+          "selected_mode": "int"
+        },
+        "inputs": {
+          "Float": {
+            "bl_idname": "SvStringsSocket",
+            "name": "Int",
+            "properties": {
+              "prop_name": "int_"
+            }
+          }
+        },
+        "outputs": {
+          "Int": {
+            "bl_idname": "SvStringsSocket",
+            "name": "Int",
+            "properties": {
+              "custom_draw": "mode_custom_draw"
+            }
+          }
+        },
+        "bl_idname": "SvNumberNode"
+      },
+      "Formula": {
+        "attributes": {
+          "location": [
+            0.0,
+            -180.0
+          ],
+          "width": 210.0,
+          "parent": {
+            "type": "NODE",
+            "value": "Frame"
+          }
+        },
+        "properties": {
+          "formula1": "[(8.*i/(n-1)-4.,0.,0.) for i in np.arange(n)]",
+          "wrapping": "-1",
+          "output_type": "Vector"
+        },
+        "inputs": {
+          "n": {
+            "bl_idname": "SvFormulaSocket",
+            "name": "n"
+          }
+        },
+        "outputs": {
+          "Result": {
+            "bl_idname": "SvVerticesSocket",
+            "name": "Result"
+          }
+        },
+        "bl_idname": "SvFormulaNodeMk5"
+      },
+      "Formula.001": {
+        "attributes": {
+          "location": [
+            0.0,
+            -380.0
+          ],
+          "width": 210.0,
+          "parent": {
+            "type": "NODE",
+            "value": "Frame"
+          }
+        },
+        "properties": {
+          "formula1": "[(i,i+1) for i in np.arange(n-1)]",
+          "wrapping": "-1"
+        },
+        "inputs": {
+          "n": {
+            "bl_idname": "SvFormulaSocket",
+            "name": "n"
+          }
+        },
+        "outputs": {
+          "Result": {
+            "bl_idname": "SvStringsSocket",
+            "name": "Result"
+          }
+        },
+        "bl_idname": "SvFormulaNodeMk5"
+      },
+      "Formula.002": {
+        "attributes": {
+          "location": [
+            0.0,
+            -580.0
+          ],
+          "width": 210.0,
+          "parent": {
+            "type": "NODE",
+            "value": "Frame"
+          }
+        },
+        "properties": {
+          "formula1": "[0,n-1]",
+          "wrapping": "-1"
+        },
+        "inputs": {
+          "n": {
+            "bl_idname": "SvFormulaSocket",
+            "name": "n"
+          }
+        },
+        "outputs": {
+          "Result": {
+            "bl_idname": "SvStringsSocket",
+            "name": "Result"
+          }
+        },
+        "bl_idname": "SvFormulaNodeMk5"
+      },
+      "Pulga Springs Force": {
+        "attributes": {
+          "location": [
+            620.0,
+            0.0
+          ],
+          "width": 210.0,
+          "parent": {
+            "type": "NODE",
+            "value": "Frame.001"
+          }
+        },
+        "properties": {
+          "stiffness": 15.0
+        },
+        "inputs": {
+          "Springs": {
+            "bl_idname": "SvStringsSocket",
+            "name": "Springs"
+          },
+          "Stiffness": {
+            "bl_idname": "SvStringsSocket",
+            "name": "Stiffness",
+            "properties": {
+              "prop_name": "stiffness"
+            }
+          },
+          "Length": {
+            "bl_idname": "SvStringsSocket",
+            "name": "Length",
+            "properties": {
+              "prop_name": "fixed_len"
+            }
+          },
+          "Clamp": {
+            "bl_idname": "SvStringsSocket",
+            "name": "Clamp",
+            "properties": {
+              "prop_name": "clamp"
+            }
+          }
+        },
+        "outputs": {
+          "Force": {
+            "bl_idname": "SvPulgaForceSocket",
+            "name": "Force"
+          }
+        },
+        "bl_idname": "SvPulgaSpringsForceNode"
+      },
+      "Pulga Vector Force": {
+        "attributes": {
+          "location": [
+            620.0,
+            -260.0
+          ],
+          "width": 210.0,
+          "parent": {
+            "type": "NODE",
+            "value": "Frame.001"
+          }
+        },
+        "properties": {
+          "force": [
+            0.0,
+            0.0,
+            -1.0
+          ],
+          "magnitude": 0.11999999731779099
+        },
+        "inputs": {
+          "Force": {
+            "bl_idname": "SvVerticesSocket",
+            "name": "Force",
+            "properties": {
+              "prop_name": "force"
+            }
+          },
+          "Strength": {
+            "bl_idname": "SvStringsSocket",
+            "name": "Strength",
+            "properties": {
+              "prop_name": "magnitude"
+            }
+          }
+        },
+        "outputs": {
+          "Force": {
+            "bl_idname": "SvPulgaForceSocket",
+            "name": "Force"
+          }
+        },
+        "bl_idname": "SvPulgaVectorForceNodeMk2"
+      },
+      "Pulga Pin Force": {
+        "attributes": {
+          "location": [
+            620.0,
+            -480.0
+          ],
+          "width": 210.0,
+          "parent": {
+            "type": "NODE",
+            "value": "Frame.001"
+          }
+        },
+        "inputs": {
+          "Pins": {
+            "bl_idname": "SvStringsSocket",
+            "name": "Pins"
+          },
+          "Pin Type": {
+            "bl_idname": "SvStringsSocket",
+            "name": "Pin Type",
+            "properties": {
+              "prop_name": "pin_type"
+            }
+          },
+          "Pins Goal": {
+            "bl_idname": "SvVerticesSocket",
+            "name": "Pins Goal"
+          }
+        },
+        "outputs": {
+          "Force": {
+            "bl_idname": "SvPulgaForceSocket",
+            "name": "Force"
+          }
+        },
+        "bl_idname": "SvPulgaPinForceNode"
+      },
+      "List Join": {
+        "attributes": {
+          "location": [
+            0.0,
+            -780.0
+          ],
+          "width": 210.0,
+          "parent": {
+            "type": "NODE",
+            "value": "Frame.002"
+          }
+        },
+        "properties": {
+          "JoinLevel": 2
+        },
+        "inputs": {
+          "data": {
+            "bl_idname": "SvStringsSocket",
+            "name": "data"
+          },
+          "data 1": {
+            "bl_idname": "SvStringsSocket",
+            "name": "data 1"
+          },
+          "data 2": {
+            "bl_idname": "SvStringsSocket",
+            "name": "data 2"
+          },
+          "data 3": {
+            "bl_idname": "SvStringsSocket",
+            "name": "data 3"
+          }
+        },
+        "outputs": {
+          "data_001": {
+            "bl_idname": "SvPulgaForceSocket",
+            "name": "data"
+          }
+        },
+        "bl_idname": "ListJoinNode"
+      },
+      "Pulga Equilibrium Solver": {
+        "attributes": {
+          "location": [
+            260.0,
+            -780.0
+          ],
+          "width": 210.0,
+          "parent": {
+            "type": "NODE",
+            "value": "Frame.002"
+          }
+        },
+        "properties": {
+          "max_iterations": 3000
+        },
+        "inputs": {
+          "Initial_Pos": {
+            "bl_idname": "SvVerticesSocket",
+            "name": "Initial_Pos"
+          },
+          "Forces": {
+            "bl_idname": "SvPulgaForceSocket",
+            "name": "Forces"
+          },
+          "rads_in": {
+            "bl_idname": "SvStringsSocket",
+            "name": "rads_in",
+            "properties": {
+              "prop_name": "radius"
+            }
+          },
+          "Density": {
+            "bl_idname": "SvStringsSocket",
+            "name": "Density",
+            "properties": {
+              "prop_name": "density"
+            }
+          }
+        },
+        "outputs": {
+          "Vertices": {
+            "bl_idname": "SvVerticesSocket",
+            "name": "Vertices"
+          },
+          "Pins Reactions": {
+            "bl_idname": "SvVerticesSocket",
+            "name": "Pins Reactions"
+          },
+          "Residual": {
+            "bl_idname": "SvStringsSocket",
+            "name": "Residual"
+          },
+          "Converged": {
+            "bl_idname": "SvStringsSocket",
+            "name": "Converged"
+          },
+          "Iterations": {
+            "bl_idname": "SvStringsSocket",
+            "name": "Iterations"
+          },
+          "Status": {
+            "bl_idname": "SvStringsSocket",
+            "name": "Status"
+          }
+        },
+        "bl_idname": "SvPulgaEquilibriumSolverNode"
+      },
+      "Mesh Viewer": {
+        "attributes": {
+          "location": [
+            620.0,
+            -780.0
+          ],
+          "width": 210.0,
+          "hide": true,
+          "color": [
+            1.0,
+            0.5889999866485596,
+            0.21400000154972076
+          ],
+          "use_custom_color": true,
+          "parent": {
+            "type": "NODE",
+            "value": "Frame.003"
+          }
+        },
+        "properties": {
+          "base_data_name": "Pi",
+          "show_wireframe": true,
+          "object_color": [
+            0.07999999821186066,
+            0.550000011920929,
+            0.800000011920929,
+            1.0
+          ]
+        },
+        "inputs": {
+          "vertices": {
+            "bl_idname": "SvVerticesSocket",
+            "name": "vertices"
+          },
+          "edges": {
+            "bl_idname": "SvStringsSocket",
+            "name": "edges",
+            "properties": {
+              "custom_draw": "draw_edges_props"
+            }
+          },
+          "faces": {
+            "bl_idname": "SvStringsSocket",
+            "name": "faces"
+          },
+          "material_idx": {
+            "bl_idname": "SvStringsSocket",
+            "name": "material_idx"
+          },
+          "matrix": {
+            "bl_idname": "SvMatrixSocket",
+            "name": "matrix",
+            "properties": {
+              "custom_draw": "draw_matrix_props"
+            }
+          }
+        },
+        "outputs": {
+          "Objects": {
+            "bl_idname": "SvObjectSocket",
+            "name": "Objects"
+          }
+        },
+        "bl_idname": "SvMeshViewer"
+      },
+      "List Join.001": {
+        "attributes": {
+          "location": [
+            620.0,
+            -880.0
+          ],
+          "width": 210.0,
+          "parent": {
+            "type": "NODE",
+            "value": "Frame.003"
+          }
+        },
+        "inputs": {
+          "data": {
+            "bl_idname": "SvStringsSocket",
+            "name": "data"
+          },
+          "data 1": {
+            "bl_idname": "SvStringsSocket",
+            "name": "data 1"
+          },
+          "data 2": {
+            "bl_idname": "SvStringsSocket",
+            "name": "data 2"
+          },
+          "data 3": {
+            "bl_idname": "SvStringsSocket",
+            "name": "data 3"
+          },
+          "data 4": {
+            "bl_idname": "SvStringsSocket",
+            "name": "data 4"
+          }
+        },
+        "outputs": {
+          "data": {
+            "bl_idname": "SvStringsSocket",
+            "name": "data"
+          }
+        },
+        "bl_idname": "ListJoinNode"
+      },
+      "Stethoscope MK2": {
+        "attributes": {
+          "location": [
+            620.0,
+            -1180.0
+          ],
+          "width": 210.0,
+          "color": [
+            0.5,
+            0.5,
+            1.0
+          ],
+          "use_custom_color": true,
+          "parent": {
+            "type": "NODE",
+            "value": "Frame.003"
+          }
+        },
+        "properties": {
+          "location_theta": 4.0320000648498535,
+          "text_color": [
+            0.949999988079071,
+            0.949999988079071,
+            0.949999988079071
+          ],
+          "num_elements": 4,
+          "rounding": 8,
+          "compact": true
+        },
+        "inputs": {
+          "Data": {
+            "bl_idname": "SvStringsSocket",
+            "name": "Data"
+          }
+        },
+        "bl_idname": "SvStethoscopeNodeMK2"
+      }
+    },
+    "links": [
+      {
+        "from_node": "A Number",
+        "from_socket": "Int",
+        "to_node": "Formula",
+        "to_socket": "n"
+      },
+      {
+        "from_node": "A Number",
+        "from_socket": "Int",
+        "to_node": "Formula.001",
+        "to_socket": "n"
+      },
+      {
+        "from_node": "A Number",
+        "from_socket": "Int",
+        "to_node": "Formula.002",
+        "to_socket": "n"
+      },
+      {
+        "from_node": "Formula.001",
+        "from_socket": "Result",
+        "to_node": "Pulga Springs Force",
+        "to_socket": "Springs"
+      },
+      {
+        "from_node": "Formula.002",
+        "from_socket": "Result",
+        "to_node": "Pulga Pin Force",
+        "to_socket": "Pins"
+      },
+      {
+        "from_node": "Pulga Springs Force",
+        "from_socket": "Force",
+        "to_node": "List Join",
+        "to_socket": "data"
+      },
+      {
+        "from_node": "Pulga Vector Force",
+        "from_socket": "Force",
+        "to_node": "List Join",
+        "to_socket": "data 1"
+      },
+      {
+        "from_node": "Pulga Pin Force",
+        "from_socket": "Force",
+        "to_node": "List Join",
+        "to_socket": "data 2"
+      },
+      {
+        "from_node": "Formula",
+        "from_socket": "Result",
+        "to_node": "Pulga Equilibrium Solver",
+        "to_socket": "Initial_Pos"
+      },
+      {
+        "from_node": "List Join",
+        "from_socket": "data_001",
+        "to_node": "Pulga Equilibrium Solver",
+        "to_socket": "Forces"
+      },
+      {
+        "from_node": "Pulga Equilibrium Solver",
+        "from_socket": "Vertices",
+        "to_node": "Mesh Viewer",
+        "to_socket": "vertices"
+      },
+      {
+        "from_node": "Formula.001",
+        "from_socket": "Result",
+        "to_node": "Mesh Viewer",
+        "to_socket": "edges"
+      },
+      {
+        "from_node": "Pulga Equilibrium Solver",
+        "from_socket": "Residual",
+        "to_node": "List Join.001",
+        "to_socket": "data"
+      },
+      {
+        "from_node": "Pulga Equilibrium Solver",
+        "from_socket": "Converged",
+        "to_node": "List Join.001",
+        "to_socket": "data 1"
+      },
+      {
+        "from_node": "Pulga Equilibrium Solver",
+        "from_socket": "Iterations",
+        "to_node": "List Join.001",
+        "to_socket": "data 2"
+      },
+      {
+        "from_node": "Pulga Equilibrium Solver",
+        "from_socket": "Status",
+        "to_node": "List Join.001",
+        "to_socket": "data 3"
+      },
+      {
+        "from_node": "List Join.001",
+        "from_socket": "data",
+        "to_node": "Stethoscope MK2",
+        "to_socket": "Data"
+      }
+    ]
+  }
+}

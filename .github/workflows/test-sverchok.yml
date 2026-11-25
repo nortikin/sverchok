@@ -64,7 +64,7 @@ jobs:
             PYTHON=${MAJOR_BLENDER_VERSION}/python/bin/python${{env.python_version}}
             $PYTHON -m ensurepip
             $PYTHON -m pip install --upgrade pip setuptools wheel
-            $PYTHON -m pip install --upgrade scipy geomdl scikit-image
+            $PYTHON -m pip install --upgrade 'numpy<2.3' 'scipy<1.17' 'numba==0.61.2' geomdl scikit-image
             popd
 
             cd ..
@@ -75,12 +75,19 @@ jobs:
         mkdir -p ~/.config/blender/${MAJOR_BLENDER_VERSION}/config/
         ln -s ${PWD}/tests/references/userpref.blend ~/.config/blender/${MAJOR_BLENDER_VERSION}/config/
         
+    - name: Pulga optional dependency routes (fresh Blender processes)
+      run: |
+        for mode in neither scipy numba both jit-off; do
+          PULGA_OPTIONAL_DEPS=$mode ./installation/blender/blender-softwaregl -b --factory-startup --python-exit-code 1 --python tests/pulga_optional_dependencies.py
+        done
+
     - name: Test it
       run: |
         bash ./run_tests.sh
       env:
         BLENDER: |
           ./installation/blender/blender-softwaregl
+        PULGA_REQUIRE_NUMBA: '1'
 
     - name: Save logs
       uses: actions/upload-artifact@v4

@@ -11,6 +11,7 @@ import numpy as np
 from sverchok.dependencies import numba, scipy
 from sverchok.utils.pulga_physics_modular_core import (
     SvPinForce, SvSpringsForce, SvWorldForce, SvWorldForceMk2, numpy_fit_long_repeat,
+    _compile_numba,
 )
 
 
@@ -181,6 +182,8 @@ class _SparseTangent:
         self.size = len(free)
 
     def direction(self, blocks, gradient):
+        if not np.isfinite(blocks).all() or not np.isfinite(gradient).all():
+            return None
         data = np.concatenate((blocks.ravel(), blocks.ravel(), -blocks.ravel(), -blocks.ravel()))
         matrix = self.coo_matrix((data[self.keep], (self.rows, self.cols)),
                                  shape=(self.size, self.size)).tocsc()
@@ -231,7 +234,8 @@ def solve_equilibrium(vertices, radii, density, forces, tolerance=1e-6,
     tangent = _SparseTangent(len(positions), free, first, second) if method == "SCIPY" and free.size else None
     spring_values = _spring_values
     if use_numba and _spring_values_numba is not None:
-        spring_values = _spring_values_numba
+        if _compile_numba(_spring_values_numba, (positions, *springs, False)):
+            spring_values = _spring_values_numba
 
     def evaluate(trial, with_tangent=False):
         spring_energy, gradient_edges, blocks = spring_values(trial, *springs, with_tangent)

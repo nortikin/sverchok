@@ -1,0 +1,132 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+import unittest
+from pathlib import Path
+
+import bpy
+
+from sverchok import old_nodes
+import sverchok
+from sverchok.core.update_system import UpdateTree
+from sverchok.utils.sv_json_export import JSONExporter
+from sverchok.utils.sv_json_import import JSONImporter
+
+
+class PulgaSpringsNodeTests(unittest.TestCase):
+    def setUp(self):
+        self.tree = bpy.data.node_groups.new('Pulga regression', 'SverchCustomTreeType')
+        self.tree.sv_process = False
+
+    def tearDown(self):
+        bpy.data.node_groups.remove(self.tree)
+
+    def test_registration_controls_and_round_trip(self):
+        for node_type in ('SvPulgaSpringsForceNode', 'SvPulgaPhysicsSolverNode',
+                          'SvPulgaEquilibriumSolverNode', 'SvPulgaVectorForceNodeMk2',
+                          'SvPulgaFitForceNodeMk2', 'SvPulgaPinForceNode'):
+            self.tree.nodes.new(node_type)
+        equilibrium = next(n for n in self.tree.nodes if n.bl_idname == 'SvPulgaEquilibriumSolverNode')
+        equilibrium.tolerance = 0
+        self.assertGreater(equilibrium.tolerance, 0)
+        self.assertTrue(equilibrium.use_numba)
+        self.assertEqual([s.name for s in equilibrium.outputs],
+                         ['Vertices', 'Pins Reactions', 'Residual', 'Converged', 'Iterations', 'Status'])
+        structure = JSONExporter.get_tree_structure(self.tree)
+        self.tree.nodes.clear()
+        importer = JSONImporter(structure)
+        importer.import_into_tree(self.tree)
+        self.assertFalse(importer.has_fails, importer.fail_massage)
+        self.assertEqual(len(self.tree.nodes), 6)
+
+    def test_real_replacement_operator_preserves_properties_and_connections(self):
+        area = bpy.context.screen.areas[0]
+        original_type = area.type
+        try:
+            area.type = 'NODE_EDITOR'
+            area.spaces.active.tree_type = 'SverchCustomTreeType'
+            area.spaces.active.node_tree = self.tree
+            region = next(r for r in area.regions if r.type == 'WINDOW')
+            for kind in ('Vector', 'Fit'):
+                with self.subTest(kind=kind):
+                    old_id = 'SvPulga' + kind + 'ForceNode'
+                    new_id = old_id + 'Mk2'
+                    old_nodes.register_old(old_id)
+                    old = self.tree.nodes.new(old_id)
+                    old.label = 'Saved label'
+                    old.location = (40, 70)
+                    old.force = (1., 2., 3.) if kind == 'Vector' else .23
+                    if kind == 'Vector':
+                        old.magnitude = .31
+                        old.mass_proportional = True
+                    else:
+                        old.mode = 'Percent'
+                        old.algorithm = 'Brute_Force'
+                        old.min_rad = .2
+                        old.max_rad = 2.5
+                    source = self.tree.nodes.new('SvNumberNode')
+                    sink = self.tree.nodes.new('SvPulgaPhysicsSolverNode')
+                    self.tree.links.new(source.outputs[0], old.inputs[1 if kind == 'Vector' else 0])
+                    self.tree.links.new(old.outputs[0], sink.inputs['Forces'])
+                    with bpy.context.temp_override(area=area, region=region):
+                        result = bpy.ops.node.sv_replace_node(old_node_name=old.name, new_bl_idname=new_id)
+                    self.assertEqual(result, {'FINISHED'})
+                    new = self.tree.nodes.active
+                    self.assertEqual(new.bl_idname, new_id)
+                    self.assertEqual(new.label, 'Saved label')
+                    self.assertAlmostEqual(new.location.x, 40)
+                    self.assertTrue(new.outputs[0].is_linked)
+                    self.assertTrue(new.inputs[1 if kind == 'Vector' else 0].is_linked)
+                    if kind == 'Vector':
+                        self.assertTrue(new.mass_proportional)
+                        self.assertAlmostEqual(new.magnitude, .31)
+                        self.assertEqual(tuple(new.force), (1., 2., 3.))
+                    else:
+                        self.assertEqual(new.mode, 'Percent')
+                        self.assertEqual(new.algorithm, 'Brute_Force')
+                        self.assertAlmostEqual(new.force, .23)
+                        self.assertAlmostEqual(new.min_rad, .2)
+                        self.assertAlmostEqual(new.max_rad, 2.5)
+                    self.tree.nodes.clear()
+        finally:
+            area.type = original_type
+
+    def test_fit_node_matches_objects_instead_of_truncating(self):
+        node = self.tree.nodes.new('SvPulgaFitForceNodeMk2')
+        source = self.tree.nodes.new('SvNumberNode')
+        sink = self.tree.nodes.new('SvPulgaPhysicsSolverNode')
+        self.tree.links.new(source.outputs[0], node.inputs['Magnitude'])
+        self.tree.links.new(node.outputs[0], sink.inputs['Forces'])
+        node.inputs['Magnitude'].sv_set([[.1], [.2], [.3]])
+        node.process()
+        self.assertEqual(len(node.outputs[0].sv_get()[0]), 3)
+
+    def test_examples_import_evaluate_and_change_resolution(self):
+        folder = Path(sverchok.__file__).resolve().parent / 'json_examples' / 'pulga physics'
+        self.assertEqual(len(list(folder.glob('*.json'))), 5)
+        for path in sorted(folder.glob('*.json')):
+            with self.subTest(example=path.name):
+                self.tree.nodes.clear()
+                importer = JSONImporter.init_from_path(str(path))
+                importer.import_into_tree(self.tree)
+                self.assertFalse(importer.has_fails, importer.fail_massage)
+                self.assertFalse(any(old_nodes.is_old(n) for n in self.tree.nodes))
+                UpdateTree.reset_tree(self.tree)
+                list(UpdateTree.main_update(self.tree))
+                self.assertFalse([(n.name, n.get('US_error')) for n in self.tree.nodes if n.get('US_error')])
+                solver = next(n for n in self.tree.nodes if n.bl_idname in (
+                    'SvPulgaEquilibriumSolverNode', 'SvPulgaPhysicsSolverNode'))
+                self.assertGreater(len(solver.outputs['Vertices'].sv_get()[0]), 0)
+                if solver.bl_idname == 'SvPulgaEquilibriumSolverNode':
+                    self.assertEqual(solver.outputs['Converged'].sv_get(), [[True]])
+                if path.name.startswith(('03', '04')):
+                    number = next(n for n in self.tree.nodes if n.bl_idname == 'SvNumberNode')
+                    for resolution in (5, 9):
+                        number.int_ = resolution
+                        UpdateTree.reset_tree(self.tree)
+                        list(UpdateTree.main_update(self.tree))
+                        self.assertEqual(len(solver.outputs['Vertices'].sv_get()[0]), resolution**2)
+                        self.assertEqual(solver.outputs['Converged'].sv_get(), [[True]])
+
+    def test_examples_category_discovered(self):
+        from sverchok.ui.sv_examples_menu import example_categories_names
+        self.assertIn('pulga physics', [name for _, name in example_categories_names()])
+        self.assertIsNotNone(bpy.types.Menu.bl_rna_get_subclass_py('SV_MT_PyMenu_pulga_physics'))

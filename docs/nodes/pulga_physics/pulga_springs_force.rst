@@ -115,3 +115,20 @@ Example with Torus:
 
 .. image:: https://github.com/nortikin/sverchok/assets/14288520/16dd65d0-b235-4a76-aa14-69cc6aff0273
   :target: https://github.com/nortikin/sverchok/assets/14288520/16dd65d0-b235-4a76-aa14-69cc6aff0273
+
+Static equilibrium and compilation
+----------------------------------
+
+The Force output also works with :doc:`pulga_equilibrium_solver`. An unlinked
+Length of zero derives rest lengths from the initial positions. A linked
+Length explicitly supplies rest lengths. Stiffness, Length and Clamp can be
+scalar lists or per-edge arrays. All-zero Clamp disables clamping; otherwise
+its per-edge limit is Rest Length multiplied by Clamp.
+
+Numba is independent of SciPy. JIT-disabled installations use NumPy. If
+compilation fails, a warning reports the fallback before forces are modified.
+Runtime kernel errors propagate; a partly applied force is never silently
+retried. Both routes preserve repeated endpoint accumulation order and use
+float64 without fastmath or parallel reductions.
+
+Small examples are in ``json_examples/pulga physics`` and the Examples menu.
