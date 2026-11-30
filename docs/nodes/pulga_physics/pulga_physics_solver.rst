@@ -265,7 +265,3 @@ before the kernel changes state. Runtime failures propagate. Accumulated
 radius changes update mass from the current density; independent systems
 keep separate pin and speed-limit state. Recorded NumPy iterations are
 snapshots, so later steps do not change earlier outputs.
-
-``05 variable mass dynamics.json`` in ``json_examples/pulga physics`` applies
-Fit MK2 before a fixed vector load. The current radii and velocities are
-visible in its Stethoscope. Disable Accumulative for repeatable comparisons.

@@ -195,6 +195,27 @@ class PulgaMk2ForceTests(unittest.TestCase):
                 expected = [.5, .5] if proportional else .5 / ps.mass
                 np.testing.assert_allclose(ps.vel[:, 0], expected)
 
+    def test_fit_updates_mass_before_attraction_for_both_algorithms(self):
+        algorithms = (False, True) if core.scipy is not None else (False,)
+        for fit_kd in algorithms:
+            for attraction_kd in algorithms:
+                for jit in (False, True):
+                    with self.subTest(fit_kd=fit_kd, attraction_kd=attraction_kd, jit=jit):
+                        fit = core.SvFitForceMk2([.1, .2], [.1], [3.], 'Absolute', fit_kd)
+                        attraction = core.SvAttractionForce([1.], [2.], [100.], False,
+                                                           attraction_kd)
+                        ps = system([[0., 0., 0.], [10., 0., 0.]], [fit, attraction], jit,
+                                    radii=[1., 1.5], density=[1., 2.])
+                        for step in (1, 2):
+                            mass = np.array([1., 2.]) * (np.array([1., 1.5])
+                                                        + step * np.array([.1, .2]))**3
+                            distance = ps.verts[1, 0] - ps.verts[0, 0]
+                            # F = m0*m1/d**2; each acceleration divides by its own mass.
+                            expected = ps.vel[:, 0] + np.array([mass[1], -mass[0]]) / distance**2
+                            ps.iterate()
+                            np.testing.assert_allclose(ps.mass, mass)
+                            np.testing.assert_allclose(ps.vel[:, 0], expected, rtol=1e-12)
+
     def test_legacy_laws_remain_available(self):
         fit = core.SvFitForce([.1], [.1], [3.], 'Absolute')
         ps = system([[0., 0., 0.]], [fit])

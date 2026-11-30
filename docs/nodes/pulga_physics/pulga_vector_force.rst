@@ -142,4 +142,4 @@ Replace Node action to upgrade to MK2; socket connections, Force, Strength
 and the mass switch are copied. The old field mass switch was inverted and
 old constant-vector matching could fail for integer or mismatched arrays.
 Deliberate replacement therefore can change a legacy simulation's result.
-See ``05 variable mass dynamics.json`` in ``json_examples/pulga physics``.
+See :doc:`pulga_fit_force` for a dynamic example using changing radii.

@@ -106,7 +106,11 @@ use the new mass in the same iteration. Fit is a dynamic operation and is
 not supported by :doc:`pulga_equilibrium_solver`. It needs no Numba. Without
 SciPy or Cython, the node falls back to Brute Force.
 
+Attraction uses the updated mass product in both Brute Force and Kd-tree
+modes when it follows Fit in the Forces list.
+
 Existing files keep the legacy node, which leaves mass unchanged. Sverchok's
 Replace Node action preserves connections, Magnitude, bounds, Mode and
 Algorithm when upgrading to MK2. Check the changed dynamics after replacing.
-See ``05 variable mass dynamics.json`` in ``json_examples/pulga physics``.
+See ``04 Arranging circles in a circle.json`` in ``json_examples/Pulga physics``
+for a dynamic example combining Fit MK2, collision and an edge obstacle.

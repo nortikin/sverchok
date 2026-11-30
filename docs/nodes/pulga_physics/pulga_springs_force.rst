@@ -131,4 +131,4 @@ Runtime kernel errors propagate; a partly applied force is never silently
 retried. Both routes preserve repeated endpoint accumulation order and use
 float64 without fastmath or parallel reductions.
 
-Small examples are in ``json_examples/pulga physics`` and the Examples menu.
+Small examples are in ``json_examples/Pulga physics`` and the Examples menu.

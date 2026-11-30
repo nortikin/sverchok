@@ -963,11 +963,19 @@ class SvFitForceMk2(SvFitForce):
 
     def add_brute_force(self, ps):
         super().add_brute_force(ps)
-        ps.mass = ps.density * np.power(ps.rads, 3)
+        self._update_mass(ps)
 
     def add_kdt(self, ps):
         super().add_kdt(ps)
+        self._update_mass(ps)
+
+    def _update_mass(self, ps):
         ps.mass = ps.density * np.power(ps.rads, 3)
+        # Relations are prepared before forces run. Later Attraction forces
+        # must see the new masses in both Brute Force and Kd-tree modes.
+        if 'mass_product' in ps.relations.needed:
+            first, second = ps.relations.indexes.T
+            ps.relations.mass_product = ps.mass[first] * ps.mass[second]
 
 
 class SvDragForce():

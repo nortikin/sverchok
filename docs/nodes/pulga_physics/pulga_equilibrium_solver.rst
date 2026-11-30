@@ -9,20 +9,21 @@ step. Each evaluation starts from **Initial_Pos**; it does not accumulate state.
 Inputs
 ------
 
-.. list-table::
-   :header-rows: 1
-   :widths: 20 80
-
-   * - Socket
-     - Meaning
-   * - Initial_Pos
-     - Finite XYZ coordinates, grouped by object. Also defines automatic spring rest lengths.
-   * - Forces
-     - A list of Springs, constant Vector Force and Pin Force objects per system.
-   * - Radius (rads_in)
-     - Non-negative radius, one value or repeated to the particle count. Default 1.
-   * - Density
-     - Non-negative density, one value or repeated to the particle count. Default 1.
++------------------+--------------------------------------------------------------------------+
+| Socket           | Meaning                                                                  |
++==================+==========================================================================+
+| Initial_Pos      | Finite XYZ coordinates, grouped by object. Also defines automatic spring |
+|                  | rest lengths.                                                            |
++------------------+--------------------------------------------------------------------------+
+| Forces           | A list of Springs, constant Vector Force and Pin Force objects per       |
+|                  | system.                                                                  |
++------------------+--------------------------------------------------------------------------+
+| Radius (rads_in) | Non-negative radius, one value or repeated to the particle count.        |
+|                  | Default 1.                                                               |
++------------------+--------------------------------------------------------------------------+
+| Density          | Non-negative density, one value or repeated to the particle count.       |
+|                  | Default 1.                                                               |
++------------------+--------------------------------------------------------------------------+
 
 Particle mass is ``density * radius**3`` (the Pulga convention). It affects
 mass-proportional vector loads only; inertia is absent from static equilibrium.
@@ -85,24 +86,25 @@ No fastmath or parallel force accumulation is used.
 Outputs and convergence
 -----------------------
 
-.. list-table::
-   :header-rows: 1
-   :widths: 22 78
-
-   * - Socket
-     - Meaning
-   * - Vertices
-     - Latest accepted positions, including prescribed pin coordinates.
-   * - Pins Reactions
-     - Support forces, in vertex order for vertices having at least one fixed axis. Free components are zero.
-   * - Residual
-     - Maximum absolute unbalanced force over free coordinate components. Zero when there are no free coordinates.
-   * - Converged
-     - True only when Residual is at most Force Tolerance.
-   * - Iterations
-     - Number of accepted steps; zero if the initial state already satisfies the tolerance or cannot move.
-   * - Status
-     - Converged, Maximum iterations reached, Line search stalled, Non-finite residual, or Unbalanced load with no active springs.
++----------------+--------------------------------------------------------------------------+
+| Socket         | Meaning                                                                  |
++================+==========================================================================+
+| Vertices       | Latest accepted positions, including prescribed pin coordinates.         |
++----------------+--------------------------------------------------------------------------+
+| Pins Reactions | Support forces, in vertex order for vertices having at least one fixed   |
+|                | axis. Free components are zero.                                          |
++----------------+--------------------------------------------------------------------------+
+| Residual       | Maximum absolute unbalanced force over free coordinate components. Zero  |
+|                | when there are no free coordinates.                                      |
++----------------+--------------------------------------------------------------------------+
+| Converged      | True only when Residual is at most Force Tolerance.                      |
++----------------+--------------------------------------------------------------------------+
+| Iterations     | Number of accepted steps; zero if the initial state already satisfies    |
+|                | the tolerance or cannot move.                                            |
++----------------+--------------------------------------------------------------------------+
+| Status         | Converged, Maximum iterations reached, Line search stalled, Non-finite   |
+|                | residual, or Unbalanced load with no active springs.                     |
++----------------+--------------------------------------------------------------------------+
 
 A reaction is the force exerted by the support on the particles. At a
 converged, supported solution, reactions plus external loads sum to zero
@@ -138,59 +140,50 @@ Newton avoids solving tangents with empty free-coordinate columns, rejects
 non-finite data and catches reported rank deficiency. This does not make an
 underconstrained structure stable.
 
-Reproducible examples
----------------------
+Examples
+--------
 
-Use **Examples > pulga physics** in the Sverchok editor, or import the JSON
-files from ``json_examples/pulga physics``. Each tree uses current nodes and
-English frames in functional order. Mesh Viewer creates the result. The
-Stethoscope displays Residual, Converged, Iterations and Status in that order.
+Use **Examples > Pulga physics** in the Sverchok editor, or import the JSON
+files from ``json_examples/Pulga physics``. The static examples use current
+nodes and English frames in functional order. Viewer Draw displays the chain
+and grids. The Stethoscope displays Residual, Converged, Iterations and Status
+in that order.
 
-.. list-table::
-   :header-rows: 1
-   :widths: 35 65
++-------------------------+--------------------------------------------------------------------------+
+| File                    | Demonstration                                                            |
++=========================+==========================================================================+
+| 01 hanging chain.json   | Thirteen vertices with end supports and downward particle loads.         |
++-------------------------+--------------------------------------------------------------------------+
+| 02 four corner net.json | A square spring net supported at all four corners. Change the integer    |
+|                         | Number node to vary both grid dimensions.                                |
++-------------------------+--------------------------------------------------------------------------+
+| 03 pin goals grid.json  | The same grid with alternating corner heights prescribed by Pin Goals.   |
+|                         | Saved force tolerance is 1e-5.                                           |
++-------------------------+--------------------------------------------------------------------------+
 
-   * - File
-     - Demonstration
-   * - 01 analytic spring.json
-     - A unit spring with stiffness 10 and free-end X load 2. The free endpoint is X = 1.2 and the support reaction is X = -2.
-   * - 02 hanging chain.json
-     - Thirteen vertices over an eight-unit span with end supports and downward particle loads.
-   * - 03 four corner net.json
-     - A square spring net supported at all four corners. Change the integer Number node to vary both grid dimensions.
-   * - 04 pin goals grid.json
-     - The same grid with alternating corner heights prescribed by Pin Goals.
-   * - 05 variable mass dynamics.json
-     - Fit MK2 grows two particles before a fixed Vector Force. Densities 1 and 4 produce different accelerations in the dynamic solver.
+The chain and four-corner net use force tolerance ``1e-6``. Pin Goals uses
+``1e-5`` so that NumPy and Auto also converge on coarse 5x5 grids with stiffness 500.
+Its frame label and saved solver setting show that tolerance; the regression
+tests use it unchanged at 5x5 and 9x9.
 
 The grid pins are computed as ``[0, n-1, n*(n-1), n*n-1]`` and remain correct
-when the resolution changes. Keep ``n >= 2``. The span stays fixed; loads are
+when the resolution changes. Keep ``n >= 2``. The grid span stays fixed; loads are
 per particle, so changing resolution also changes total load. These examples
 are demonstrations, not a mesh-independent continuum discretization.
 
-To rebuild the JSON files, enable Sverchok and run
-``scripts/pulga_physics_examples.py`` in Blender. To measure performance,
-run ``scripts/benchmark_pulga_springs.py``; it records versions, system sizes,
-first-call and repeated timings, tolerance and convergence. Do not compare
-methods using iteration count alone or include first compilation in warmed
-Numba timings. Neither Newton nor Auto is universally faster.
+**01 hanging chain.json**
 
-Executed Blender examples
--------------------------
+.. image:: https://github.com/user-attachments/assets/d40eaab6-f80c-48dc-bb67-9c8199cdd6e4
+   :alt: Hanging spring chain with end supports and convergence outputs beside the computed sagging chain.
+   :target: https://github.com/user-attachments/assets/d40eaab6-f80c-48dc-bb67-9c8199cdd6e4
 
-These captures show the evaluated node trees and their resulting meshes in
-Blender 5.1.1, cropped to the Node Editor and 3D viewport. Open the full
-image to read the nodes and diagnostic values. The images are hosted in
-`the documentation images issue comment
-<https://github.com/nortikin/sverchok/issues/394#issuecomment-7170756036>`_.
+**02 four corner net.json**
 
 .. image:: https://github.com/user-attachments/assets/204cba9e-1fc0-4401-a00d-a1a345fc1b14
    :alt: Four-corner spring net with geometry, force, equilibrium and diagnostic frames beside the deformed mesh.
    :target: https://github.com/user-attachments/assets/204cba9e-1fc0-4401-a00d-a1a345fc1b14
 
-.. image:: https://github.com/user-attachments/assets/d40eaab6-f80c-48dc-bb67-9c8199cdd6e4
-   :alt: Hanging spring chain with end supports and convergence outputs beside the computed sagging chain.
-   :target: https://github.com/user-attachments/assets/d40eaab6-f80c-48dc-bb67-9c8199cdd6e4
+**03 pin goals grid.json**
 
 .. image:: https://github.com/user-attachments/assets/e1b8214a-4b27-4d49-bf61-fd4ee3ad7953
    :alt: Spring grid with alternating corner Pin Goals, its converged diagnostics and the resulting twisted mesh.

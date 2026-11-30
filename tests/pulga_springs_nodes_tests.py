@@ -100,8 +100,14 @@ class PulgaSpringsNodeTests(unittest.TestCase):
         self.assertEqual(len(node.outputs[0].sv_get()[0]), 3)
 
     def test_examples_import_evaluate_and_change_resolution(self):
-        folder = Path(sverchok.__file__).resolve().parent / 'json_examples' / 'pulga physics'
-        self.assertEqual(len(list(folder.glob('*.json'))), 5)
+        folder = Path(sverchok.__file__).resolve().parent / 'json_examples' / 'Pulga physics'
+        expected_count = {
+            '01 hanging chain.json': 13,
+            '02 four corner net.json': 100,
+            '03 pin goals grid.json': 144,
+            '04 Arranging circles in a circle.json': 100,
+        }
+        self.assertEqual(sorted(path.name for path in folder.glob('*.json')), sorted(expected_count))
         for path in sorted(folder.glob('*.json')):
             with self.subTest(example=path.name):
                 self.tree.nodes.clear()
@@ -114,19 +120,25 @@ class PulgaSpringsNodeTests(unittest.TestCase):
                 self.assertFalse([(n.name, n.get('US_error')) for n in self.tree.nodes if n.get('US_error')])
                 solver = next(n for n in self.tree.nodes if n.bl_idname in (
                     'SvPulgaEquilibriumSolverNode', 'SvPulgaPhysicsSolverNode'))
-                self.assertGreater(len(solver.outputs['Vertices'].sv_get()[0]), 0)
+                self.assertEqual(len(solver.outputs['Vertices'].sv_get()[0]), expected_count[path.name])
                 if solver.bl_idname == 'SvPulgaEquilibriumSolverNode':
+                    tolerance = 1e-5 if path.name == '03 pin goals grid.json' else 1e-6
+                    self.assertAlmostEqual(solver.tolerance, tolerance, delta=tolerance*1e-6)
                     self.assertEqual(solver.outputs['Converged'].sv_get(), [[True]])
-                if path.name.startswith(('03', '04')):
+                    self.assertLessEqual(solver.outputs['Residual'].sv_get()[0][0], solver.tolerance)
+                if solver.bl_idname == 'SvPulgaEquilibriumSolverNode':
                     number = next(n for n in self.tree.nodes if n.bl_idname == 'SvNumberNode')
                     for resolution in (5, 9):
-                        number.int_ = resolution
-                        UpdateTree.reset_tree(self.tree)
-                        list(UpdateTree.main_update(self.tree))
-                        self.assertEqual(len(solver.outputs['Vertices'].sv_get()[0]), resolution**2)
-                        self.assertEqual(solver.outputs['Converged'].sv_get(), [[True]])
+                        with self.subTest(resolution=resolution):
+                            number.int_ = resolution
+                            UpdateTree.reset_tree(self.tree)
+                            list(UpdateTree.main_update(self.tree))
+                            expected = resolution if path.name == '01 hanging chain.json' else resolution**2
+                            self.assertEqual(len(solver.outputs['Vertices'].sv_get()[0]), expected)
+                            self.assertEqual(solver.outputs['Converged'].sv_get(), [[True]])
+                            self.assertLessEqual(solver.outputs['Residual'].sv_get()[0][0], solver.tolerance)
 
     def test_examples_category_discovered(self):
         from sverchok.ui.sv_examples_menu import example_categories_names
-        self.assertIn('pulga physics', [name for _, name in example_categories_names()])
-        self.assertIsNotNone(bpy.types.Menu.bl_rna_get_subclass_py('SV_MT_PyMenu_pulga_physics'))
+        self.assertIn('Pulga physics', [name for _, name in example_categories_names()])
+        self.assertIsNotNone(bpy.types.Menu.bl_rna_get_subclass_py('SV_MT_PyMenu_Pulga_physics'))

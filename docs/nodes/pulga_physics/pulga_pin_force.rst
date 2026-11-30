@@ -106,5 +106,5 @@ retain the dynamic solver's order-dependent reaction behavior.
 
 In :doc:`pulga_equilibrium_solver`, only the selected goal coordinates are
 prescribed. Reactions from all constraints are assembled together and listed
-in vertex order, with free components zero. See ``04 pin goals grid.json``
-in ``json_examples/pulga physics`` for resolution-independent corner pins.
+in vertex order, with free components zero. See ``03 pin goals grid.json``
+in ``json_examples/Pulga physics`` for resolution-independent corner pins.
