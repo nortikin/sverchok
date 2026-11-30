@@ -21,7 +21,7 @@ import itertools
 import bpy
 from bpy.props import (BoolProperty, StringProperty, FloatProperty, IntProperty)
 
-from mathutils import Vector
+from mathutils import Vector, Matrix
 
 from sverchok.utils.sv_obj_helper import SvObjHelper
 from sverchok.utils.sv_bmesh_utils import bmesh_from_pydata
@@ -272,7 +272,7 @@ class SvCurveViewerNodeV28(SverchCustomTreeNode, bpy.types.Node, SvObjHelper):
 
         mverts = get('vertices')
         medges = get('edges')
-        mmtrix = get('matrix')
+        mmtrix = get('matrix') or [Matrix.Identity(4)]
         return mverts, medges, mmtrix
 
     def get_structure(self, stype, sindex):
@@ -330,7 +330,6 @@ class SvCurveViewerNodeV28(SverchCustomTreeNode, bpy.types.Node, SvObjHelper):
                     if len(Verts) == 0:
                         continue
                     data = get_edges_matrices(obj_index)
-                    print('Вот проверь',data)
                     make_curve_geometry(self, bpy.context, obj_index, Verts, *data)
 
                 # we must be explicit
