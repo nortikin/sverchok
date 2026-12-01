@@ -388,8 +388,9 @@ class FileStruct(Struct):
                 with self.logger.add_fail("Build node (main tree)", f"Name {node_struct.name}"):
                     new_name = imported_structs[(StrTypes.NODE, tree.name, node_struct.name)]
                     node = tree.nodes[new_name]
-                    node_struct.build(node, factories, imported_structs)
+                    node_struct.build(node, factories, imported_structs, defer_location=True)
 
+            _restore_node_locations(tree, node_structs, imported_structs)
             for raw_struct in self._get_main_tree_links():
                 with self.logger.add_fail("Build link (main tree)", f"Struct: {raw_struct}"):
                     factories.link(None, self.logger, raw_struct).build(tree, factories, imported_structs)
@@ -583,8 +584,9 @@ class TreeStruct(Struct):
                 with self.logger.add_fail("Build node", f"Tree: {tree.name}, Node: {node_struct.name}"):
                     new_name = imported_structs[(StrTypes.NODE, tree.name, node_struct.name)]
                     node = tree.nodes[new_name]
-                    node_struct.build(node, factories, imported_structs)
+                    node_struct.build(node, factories, imported_structs, defer_location=True)
 
+            _restore_node_locations(tree, node_structs, imported_structs)
             for raw_struct in self._struct["links"]:
                 with self.logger.add_fail("Build link", f"Tree: {tree.name}, Struct: {raw_struct}"):
                     factories.link(None, self.logger, raw_struct).build(tree, factories, imported_structs)
@@ -604,6 +606,27 @@ class TreeStruct(Struct):
 
     def read_bl_type(self):
         return self._struct["bl_idname"]
+
+
+def _restore_node_locations(tree, node_structs, imported_structs):
+    """Restore absolute JSON positions after all frame parents are assigned."""
+    def depth(node):
+        level = 0
+        while node.parent is not None:
+            level += 1
+            node = node.parent
+        return level
+
+    nodes = []
+    for node_struct in node_structs:
+        with node_struct.logger.add_fail("Find node for layout", f"Node: {node_struct.name}"):
+            name = imported_structs[(StrTypes.NODE, tree.name, node_struct.name)]
+            nodes.append((tree.nodes[name], node_struct))
+
+    # Moving a frame can move its descendants. Place parents first, then children.
+    for node, node_struct in sorted(nodes, key=lambda pair: depth(pair[0])):
+        with node_struct.logger.add_fail("Setting node location", f"Tree: {tree.name}, Node: {node.name}"):
+            node_struct.build_location(node)
 
 
 class NodeStruct(Struct):
@@ -689,8 +712,21 @@ class NodeStruct(Struct):
 
         return self._struct
 
-    def build(self, node, factories: StructFactory, imported_data: OldNewNames):
+    def build_location(self, node):
+        location = self._struct["attributes"].get("location")
+        if location is None:
+            return
+        x, y = location
+        if node.parent is not None:
+            px, py = recursive_framed_location_finder(node.parent, node.parent.location[:])
+            x -= px
+            y -= py
+        node.location = (x, y)
+
+    def build(self, node, factories: StructFactory, imported_data: OldNewNames, defer_location=False):
         for attr_name, attr_value in self._struct["attributes"].items():
+            if defer_location and attr_name == "location":
+                continue
             with self.logger.add_fail("Setting node attribute",
                                       f'Tree: {node.id_data.name}, Node: {node.name}, attr: {attr_name}'):
                 factories.prop(attr_name, self.logger, attr_value).build(node, factories, imported_data)
