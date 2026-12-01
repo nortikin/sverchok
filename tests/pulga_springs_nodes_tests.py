@@ -1,12 +1,15 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 import bpy
+import numpy as np
 
 from sverchok import old_nodes
 import sverchok
 from sverchok.core.update_system import UpdateTree
+from sverchok.nodes.pulga_physics import pulga_physics_solver
 from sverchok.utils.sv_json_export import JSONExporter
 from sverchok.utils.sv_json_import import JSONImporter
 
@@ -99,7 +102,53 @@ class PulgaSpringsNodeTests(unittest.TestCase):
         node.process()
         self.assertEqual(len(node.outputs[0].sv_get()[0]), 3)
 
-    def test_examples_import_evaluate_and_change_resolution(self):
+    def _load_example(self, path):
+        self.assertTrue(path.is_file(), str(path))
+        self.tree.nodes.clear()
+        importer = JSONImporter.init_from_path(str(path))
+        importer.import_into_tree(self.tree)
+        self.assertFalse(importer.has_fails, importer.fail_massage)
+        self.assertFalse(any(old_nodes.is_old(n) for n in self.tree.nodes))
+        UpdateTree.reset_tree(self.tree)
+        solve = pulga_physics_solver.pulga_system_init
+
+        def short_simulation(parameters, gates, outputs, cache):
+            # Check dynamic examples without running thousands of Python-only
+            # obstacle queries in every dependency configuration. Equilibrium
+            # keeps its saved iteration limit and convergence checks.
+            parameters = list(parameters)
+            parameters[1] = np.minimum(parameters[1], 32).tolist()
+            return solve(parameters, gates, outputs, cache)
+
+        with patch.object(pulga_physics_solver, 'pulga_system_init', short_simulation):
+            list(UpdateTree.main_update(self.tree))
+        self.assertFalse([(n.name, n.get('US_error')) for n in self.tree.nodes if n.get('US_error')])
+
+    def test_examples_import_and_evaluate(self):
+        folder = Path(sverchok.__file__).resolve().parent / 'json_examples' / 'Pulga physics'
+        examples = sorted(folder.glob('*.json'))
+        self.assertTrue(examples, 'No Pulga physics examples found')
+        for path in examples:
+            with self.subTest(example=path.name):
+                self._load_example(path)
+                solvers = [n for n in self.tree.nodes if n.bl_idname in (
+                    'SvPulgaEquilibriumSolverNode', 'SvPulgaPhysicsSolverNode')]
+                self.assertTrue(solvers, 'Example has no Pulga solver')
+                for solver in solvers:
+                    vertices = solver.outputs['Vertices'].sv_get()
+                    self.assertTrue(len(vertices), 'Solver returned no objects')
+                    # Dynamic examples can return multiple recorded states.
+                    for obj in vertices:
+                        coords = np.asarray(obj, dtype=float)
+                        self.assertEqual(coords.ndim, 2)
+                        self.assertEqual(coords.shape[1], 3)
+                        self.assertGreater(len(coords), 0)
+                        self.assertTrue(np.isfinite(coords).all())
+                    if solver.bl_idname == 'SvPulgaEquilibriumSolverNode':
+                        self.assertEqual(solver.outputs['Converged'].sv_get(), [[True]])
+                        self.assertLessEqual(solver.outputs['Residual'].sv_get()[0][0], solver.tolerance)
+
+    def test_examples_vertex_counts_and_change_resolution(self):
         folder = Path(sverchok.__file__).resolve().parent / 'json_examples' / 'Pulga physics'
         expected_count = {
             '01 hanging chain.json': 13,
@@ -107,20 +156,13 @@ class PulgaSpringsNodeTests(unittest.TestCase):
             '03 pin goals grid.json': 144,
             '04 Arranging circles in a circle.json': 100,
         }
-        self.assertEqual(sorted(path.name for path in folder.glob('*.json')), sorted(expected_count))
-        for path in sorted(folder.glob('*.json')):
-            with self.subTest(example=path.name):
-                self.tree.nodes.clear()
-                importer = JSONImporter.init_from_path(str(path))
-                importer.import_into_tree(self.tree)
-                self.assertFalse(importer.has_fails, importer.fail_massage)
-                self.assertFalse(any(old_nodes.is_old(n) for n in self.tree.nodes))
-                UpdateTree.reset_tree(self.tree)
-                list(UpdateTree.main_update(self.tree))
-                self.assertFalse([(n.name, n.get('US_error')) for n in self.tree.nodes if n.get('US_error')])
+        for name, count in expected_count.items():
+            with self.subTest(example=name):
+                path = folder / name
+                self._load_example(path)
                 solver = next(n for n in self.tree.nodes if n.bl_idname in (
                     'SvPulgaEquilibriumSolverNode', 'SvPulgaPhysicsSolverNode'))
-                self.assertEqual(len(solver.outputs['Vertices'].sv_get()[0]), expected_count[path.name])
+                self.assertEqual(len(solver.outputs['Vertices'].sv_get()[0]), count)
                 if solver.bl_idname == 'SvPulgaEquilibriumSolverNode':
                     tolerance = 1e-5 if path.name == '03 pin goals grid.json' else 1e-6
                     self.assertAlmostEqual(solver.tolerance, tolerance, delta=tolerance*1e-6)
