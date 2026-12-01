@@ -283,8 +283,9 @@ If a Blender file does not posses the collection the empty collection will be ge
                 with self.logger.add_fail(&#34;Build node (main tree)&#34;, f&#34;Name {node_struct.name}&#34;):
                     new_name = imported_structs[(StrTypes.NODE, tree.name, node_struct.name)]
                     node = tree.nodes[new_name]
-                    node_struct.build(node, factories, imported_structs)
+                    node_struct.build(node, factories, imported_structs, defer_location=True)
 
+            _restore_node_locations(tree, node_structs, imported_structs)
             for raw_struct in self._get_main_tree_links():
                 with self.logger.add_fail(&#34;Build link (main tree)&#34;, f&#34;Struct: {raw_struct}&#34;):
                     factories.link(None, self.logger, raw_struct).build(tree, factories, imported_structs)
@@ -1263,8 +1264,21 @@ If a Blender file does not posses the material the empty material will be genera
 
         return self._struct
 
-    def build(self, node, factories: StructFactory, imported_data: OldNewNames):
+    def build_location(self, node):
+        location = self._struct[&#34;attributes&#34;].get(&#34;location&#34;)
+        if location is None:
+            return
+        x, y = location
+        if node.parent is not None:
+            px, py = recursive_framed_location_finder(node.parent, node.parent.location[:])
+            x -= px
+            y -= py
+        node.location = (x, y)
+
+    def build(self, node, factories: StructFactory, imported_data: OldNewNames, defer_location=False):
         for attr_name, attr_value in self._struct[&#34;attributes&#34;].items():
+            if defer_location and attr_name == &#34;location&#34;:
+                continue
             with self.logger.add_fail(&#34;Setting node attribute&#34;,
                                       f&#39;Tree: {node.id_data.name}, Node: {node.name}, attr: {attr_name}&#39;):
                 factories.prop(attr_name, self.logger, attr_value).build(node, factories, imported_data)
@@ -1327,15 +1341,17 @@ The methods will get empty dictionary for storing advanced properties</p></div>
 <h3>Methods</h3>
 <dl>
 <dt id="sverchok.utils.sv_json_struct.NodeStruct.build"><code class="name flex">
-<span>def <span class="ident">build</span></span>(<span>self,<br>node,<br>factories: <a title="sverchok.utils.sv_json_struct.StructFactory" href="#sverchok.utils.sv_json_struct.StructFactory">StructFactory</a>,<br>imported_data: OldNewNames)</span>
+<span>def <span class="ident">build</span></span>(<span>self,<br>node,<br>factories: <a title="sverchok.utils.sv_json_struct.StructFactory" href="#sverchok.utils.sv_json_struct.StructFactory">StructFactory</a>,<br>imported_data: OldNewNames,<br>defer_location=False)</span>
 </code></dt>
 <dd>
 <details class="source">
 <summary>
 <span>Expand source code</span>
 </summary>
-<pre><code class="python">def build(self, node, factories: StructFactory, imported_data: OldNewNames):
+<pre><code class="python">def build(self, node, factories: StructFactory, imported_data: OldNewNames, defer_location=False):
     for attr_name, attr_value in self._struct[&#34;attributes&#34;].items():
+        if defer_location and attr_name == &#34;location&#34;:
+            continue
         with self.logger.add_fail(&#34;Setting node attribute&#34;,
                                   f&#39;Tree: {node.id_data.name}, Node: {node.name}, attr: {attr_name}&#39;):
             factories.prop(attr_name, self.logger, attr_value).build(node, factories, imported_data)
@@ -1376,6 +1392,27 @@ The methods will get empty dictionary for storing advanced properties</p></div>
         with self.logger.add_fail(&#34;Setting advance node properties&#34;,
                                   f&#39;Tree: {node.id_data.name}, Node: {node.name}&#39;):
             node.load_from_json(self._struct.get(&#34;advanced_properties&#34;, dict()), self.version)</code></pre>
+</details>
+<div class="desc"></div>
+</dd>
+<dt id="sverchok.utils.sv_json_struct.NodeStruct.build_location"><code class="name flex">
+<span>def <span class="ident">build_location</span></span>(<span>self, node)</span>
+</code></dt>
+<dd>
+<details class="source">
+<summary>
+<span>Expand source code</span>
+</summary>
+<pre><code class="python">def build_location(self, node):
+    location = self._struct[&#34;attributes&#34;].get(&#34;location&#34;)
+    if location is None:
+        return
+    x, y = location
+    if node.parent is not None:
+        px, py = recursive_framed_location_finder(node.parent, node.parent.location[:])
+        x -= px
+        y -= py
+    node.location = (x, y)</code></pre>
 </details>
 <div class="desc"></div>
 </dd>
@@ -2486,8 +2523,9 @@ The argument must be an iterable if specified.</p></div>
                 with self.logger.add_fail(&#34;Build node&#34;, f&#34;Tree: {tree.name}, Node: {node_struct.name}&#34;):
                     new_name = imported_structs[(StrTypes.NODE, tree.name, node_struct.name)]
                     node = tree.nodes[new_name]
-                    node_struct.build(node, factories, imported_structs)
+                    node_struct.build(node, factories, imported_structs, defer_location=True)
 
+            _restore_node_locations(tree, node_structs, imported_structs)
             for raw_struct in self._struct[&#34;links&#34;]:
                 with self.logger.add_fail(&#34;Build link&#34;, f&#34;Tree: {tree.name}, Struct: {raw_struct}&#34;):
                     factories.link(None, self.logger, raw_struct).build(tree, factories, imported_structs)
@@ -2555,8 +2593,9 @@ The argument must be an iterable if specified.</p></div>
             with self.logger.add_fail(&#34;Build node&#34;, f&#34;Tree: {tree.name}, Node: {node_struct.name}&#34;):
                 new_name = imported_structs[(StrTypes.NODE, tree.name, node_struct.name)]
                 node = tree.nodes[new_name]
-                node_struct.build(node, factories, imported_structs)
+                node_struct.build(node, factories, imported_structs, defer_location=True)
 
+        _restore_node_locations(tree, node_structs, imported_structs)
         for raw_struct in self._struct[&#34;links&#34;]:
             with self.logger.add_fail(&#34;Build link&#34;, f&#34;Tree: {tree.name}, Struct: {raw_struct}&#34;):
                 factories.link(None, self.logger, raw_struct).build(tree, factories, imported_structs)
@@ -2711,6 +2750,7 @@ The argument must be an iterable if specified.</p></div>
 <h4><code><a title="sverchok.utils.sv_json_struct.NodeStruct" href="#sverchok.utils.sv_json_struct.NodeStruct">NodeStruct</a></code></h4>
 <ul class="">
 <li><code><a title="sverchok.utils.sv_json_struct.NodeStruct.build" href="#sverchok.utils.sv_json_struct.NodeStruct.build">build</a></code></li>
+<li><code><a title="sverchok.utils.sv_json_struct.NodeStruct.build_location" href="#sverchok.utils.sv_json_struct.NodeStruct.build_location">build_location</a></code></li>
 <li><code><a title="sverchok.utils.sv_json_struct.NodeStruct.export" href="#sverchok.utils.sv_json_struct.NodeStruct.export">export</a></code></li>
 <li><code><a title="sverchok.utils.sv_json_struct.NodeStruct.type" href="#sverchok.utils.sv_json_struct.NodeStruct.type">type</a></code></li>
 </ul>
