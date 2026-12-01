@@ -173,18 +173,34 @@ are demonstrations, not a mesh-independent continuum discretization.
 
 **01 hanging chain.json**
 
-.. image:: https://github.com/user-attachments/assets/d40eaab6-f80c-48dc-bb67-9c8199cdd6e4
-   :alt: Hanging spring chain with end supports and convergence outputs beside the computed sagging chain.
-   :target: https://github.com/user-attachments/assets/d40eaab6-f80c-48dc-bb67-9c8199cdd6e4
+Thirteen particles form a spring chain with both ends pinned under constant
+downward loads. The Number node controls the particle count, and the Formula
+node keeps the first and last particles pinned when the count changes. The
+viewport shows the resulting sagging chain beside its node tree.
+
+.. image:: https://github.com/user-attachments/assets/1a5bfd66-7005-496c-9fb4-d7bbebac612a
+   :alt: Hanging chain node tree and a sagging chain of thirteen particles with two fixed end supports.
+   :target: https://github.com/user-attachments/assets/1a5bfd66-7005-496c-9fb4-d7bbebac612a
 
 **02 four corner net.json**
 
-.. image:: https://github.com/user-attachments/assets/204cba9e-1fc0-4401-a00d-a1a345fc1b14
-   :alt: Four-corner spring net with geometry, force, equilibrium and diagnostic frames beside the deformed mesh.
-   :target: https://github.com/user-attachments/assets/204cba9e-1fc0-4401-a00d-a1a345fc1b14
+A square spring net is supported at all four corners under constant downward
+loads. The Number node controls both grid dimensions, and the Formula node
+updates the four corner pin indices automatically. The viewport shows the
+net sagging between its supports.
+
+.. image:: https://github.com/user-attachments/assets/3ed4dc4c-b0f3-47af-967a-403baaa2b54e
+   :alt: Four-corner spring net node tree with its resolution control and the resulting sagging grid in the viewport.
+   :target: https://github.com/user-attachments/assets/3ed4dc4c-b0f3-47af-967a-403baaa2b54e
 
 **03 pin goals grid.json**
 
-.. image:: https://github.com/user-attachments/assets/e1b8214a-4b27-4d49-bf61-fd4ee3ad7953
-   :alt: Spring grid with alternating corner Pin Goals, its converged diagnostics and the resulting twisted mesh.
-   :target: https://github.com/user-attachments/assets/e1b8214a-4b27-4d49-bf61-fd4ee3ad7953
+The List Input node supplies the four corner positions to **Pins Goal**.
+Alternating corner heights prescribe the supports, producing a twisted spring
+net under the applied vector load. Change the goal coordinates to move the
+supports; the Number node controls grid resolution and the corner indices
+update automatically.
+
+.. image:: https://github.com/user-attachments/assets/f082703c-9d38-48b7-94ba-9d68d248effc
+   :alt: Pin Goals grid node tree with four corner goal positions and the resulting twisted spring net in the viewport.
+   :target: https://github.com/user-attachments/assets/f082703c-9d38-48b7-94ba-9d68d248effc
