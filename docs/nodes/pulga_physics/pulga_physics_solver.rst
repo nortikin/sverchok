@@ -63,6 +63,15 @@ It offers some options:
 **Pause**: Pauses nodes calculations and ignores ui changes.
 
 
+Use Numba
+---------
+
+The **Use Numba** checkbox in the node editor sidebar (N panel) is enabled by
+default. With Numba available, it accelerates the velocity and position update
+in each iteration. Disable it to use NumPy for that step. The solver also uses
+NumPy when Numba is unavailable or the particle data is incompatible with the
+compiled calculation. The first Numba evaluation may include compilation time.
+
 Examples
 --------
 
@@ -240,3 +249,19 @@ Animated
 
 .. image:: https://github.com/nortikin/sverchok/assets/14288520/ef3685f0-fae4-4eb7-83d8-caf6b4ce8451
   :target: https://github.com/nortikin/sverchok/assets/14288520/ef3685f0-fae4-4eb7-83d8-caf6b4ce8451
+
+Dynamic and static solving
+--------------------------
+
+This solver advances velocity and then position with unit time steps. Forces
+are evaluated in list order. Use :doc:`pulga_equilibrium_solver` for a static
+spring balance with a force tolerance and convergence diagnostics. Dynamic
+iterations are not a static convergence criterion; high stiffness or small
+mass can require velocity limiting and damping.
+
+The core's Use Numba switch and Springs' switch are independent. They need no
+SciPy, and disabled JIT uses NumPy. Compilation failures warn and fall back
+before the kernel changes state. Runtime failures propagate. Accumulated
+radius changes update mass from the current density; independent systems
+keep separate pin and speed-limit state. Recorded NumPy iterations are
+snapshots, so later steps do not change earlier outputs.

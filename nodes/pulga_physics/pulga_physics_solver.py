@@ -22,7 +22,7 @@ import bpy
 from bpy.props import IntProperty, StringProperty, BoolProperty, FloatProperty, FloatVectorProperty
 from sverchok.node_tree import SverchCustomTreeNode
 from sverchok.data_structure import updateNode, match_long_repeat
-from sverchok.utils.pulga_physics_modular_core import pulga_system_init
+from sverchok.utils.pulga_physics_modular_core import HAS_NUMBA_INTEGRATION, pulga_system_init
 
 
 class SvPulgaPhysicsSolverNode(SverchCustomTreeNode, bpy.types.Node):
@@ -225,10 +225,20 @@ class SvPulgaPhysicsSolverNode(SverchCustomTreeNode, bpy.types.Node):
             cr.prop(self, "accumulative_update",  toggle=True)
             cr.prop(self, "accumulative_parse", toggle=True)
 
+    use_numba: BoolProperty(
+        name="Use Numba",
+        description="Accelerate the velocity and position update when Numba is available",
+        default=True, update=updateNode)
+
     def draw_buttons_ext(self, context, layout):
         '''draw buttons on the N-panel'''
         self.draw_buttons(context, layout)
         layout.prop(self, "output_numpy", toggle=False)
+        row = layout.row()
+        row.enabled = HAS_NUMBA_INTEGRATION
+        row.prop(self, "use_numba")
+        if not HAS_NUMBA_INTEGRATION:
+            layout.label(text="Numba JIT unavailable", icon='INFO')
 
 
     def get_data(self):
@@ -249,6 +259,7 @@ class SvPulgaPhysicsSolverNode(SverchCustomTreeNode, bpy.types.Node):
         gates_dict = {}
         gates_dict["accumulate"] = self.accumulative
         gates_dict["output"] = self.output_numpy
+        gates_dict["use_numba"] = self.use_numba
 
 
         return gates_dict

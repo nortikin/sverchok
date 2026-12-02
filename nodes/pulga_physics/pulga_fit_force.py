@@ -19,16 +19,16 @@
 import bpy
 from bpy.props import  FloatProperty, EnumProperty
 from sverchok.node_tree import SverchCustomTreeNode
-from sverchok.data_structure import (enum_item_4, updateNode)
-from sverchok.utils.pulga_physics_modular_core import SvFitForce
+from sverchok.data_structure import (enum_item_4, updateNode, zip_long_repeat)
+from sverchok.utils.pulga_physics_modular_core import SvFitForceMk2
 from sverchok.dependencies import scipy, Cython
 
-class SvPulgaFitForceNode(SverchCustomTreeNode, bpy.types.Node):
+class SvPulgaFitForceNodeMk2(SverchCustomTreeNode, bpy.types.Node):
     """
     Triggers: Grow / Shrink Force
     Tooltip: Shrink Radius (reducing mass) if collide with others / Grow if does not
     """
-    bl_idname = 'SvPulgaFitForceNode'
+    bl_idname = 'SvPulgaFitForceNodeMk2'
     bl_label = 'Pulga Fit Force'
     bl_icon = 'MOD_PHYSICS'
     sv_icon = 'SV_PULGA_FIT_FORCE'
@@ -72,16 +72,16 @@ class SvPulgaFitForceNode(SverchCustomTreeNode, bpy.types.Node):
         max_rad_in = self.inputs["Max Radius"].sv_get(deepcopy=False)
         forces_out = []
         use_kdtree = self.algorithm == "Kd-tree" and scipy is not None and Cython is not None
-        for force in zip(forces_in, min_rad_in, max_rad_in):
-            forces_out.append(SvFitForce(*force, self.mode, use_kdtree=use_kdtree))
+        for force in zip_long_repeat(forces_in, min_rad_in, max_rad_in):
+            forces_out.append(SvFitForceMk2(*force, self.mode, use_kdtree=use_kdtree))
         self.outputs[0].sv_set([forces_out])
 
 
 
 
 def register():
-    bpy.utils.register_class(SvPulgaFitForceNode)
+    bpy.utils.register_class(SvPulgaFitForceNodeMk2)
 
 
 def unregister():
-    bpy.utils.unregister_class(SvPulgaFitForceNode)
+    bpy.utils.unregister_class(SvPulgaFitForceNodeMk2)

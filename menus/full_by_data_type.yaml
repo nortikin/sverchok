@@ -885,7 +885,8 @@
     - icon_name: MOD_PHYSICS
     - extra_menu: AdvancedObjectsPartialMenu
     - SvPulgaPhysicsSolverNode
-    - SvPulgaVectorForceNode
+    - SvPulgaEquilibriumSolverNode
+    - SvPulgaVectorForceNodeMk2
     - SvPulgaSpringsForceNode
     - SvPulgaDragForceNode
     - SvPulgaPinForceNode
@@ -893,7 +894,7 @@
     - SvPulgaCollisionForceNode
     - SvPulgaAttractionForceNode
     - SvPulgaAlignForceNode
-    - SvPulgaFitForceNode
+    - SvPulgaFitForceNodeMk2
     - SvPulgaObstacleForceNode
     - SvPulgaRandomForceNode
     - SvPulgaBoundingBoxForceNode
