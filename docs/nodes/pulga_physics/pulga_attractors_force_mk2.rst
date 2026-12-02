@@ -127,3 +127,16 @@ Trajectories of vertices attracted by three locations:
 * Viz-> :doc:`Viewer Draw </nodes/viz/viewer_draw_mk4>`
 * Pulga Physics-> :doc:`Pulga Physics Solver </nodes/pulga_physics/pulga_physics_solver>`
 
+Point acceleration and plane distances
+--------------------------------------
+
+The N-panel **Use Numba** option accelerates Point mode when Numba JIT is
+available. It avoids allocating the full particle-by-attractor vector arrays.
+Disable it for NumPy. Line and Plane modes continue to use NumPy. A compilation
+failure warns and falls back before changing the resultant force.
+
+Plane mode uses absolute distance for both Max. Distance and Decay. Direction
+is given by the side of the plane, so equal distances on opposite sides have
+equal force magnitudes. Fractional Decay values work on both sides. A particle
+exactly on the plane receives zero plane force. These corrections can change
+scenes that relied on the former signed-distance behavior.

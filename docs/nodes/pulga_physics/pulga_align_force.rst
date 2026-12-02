@@ -29,7 +29,7 @@ Options
 
 **Mode**: Algorithm used to calculate attractions. Offers '**Brute Force**' and '**Kd-tree**'
 
-- **Kd-tree**: this is the fastest mode but in order to work it needs 'Scipy' and 'Cython' dependencies to be installed. In this mode the attraction continues even if the vertices are colliding
+- **Kd-tree**: accelerated neighbor queries using SciPy. Cython is not a runtime requirement.
 
     .. image:: https://github.com/nortikin/sverchok/assets/14288520/b87f2ad1-e8e3-4937-adab-6baa99c3bbc6
       :target: https://github.com/nortikin/sverchok/assets/14288520/b87f2ad1-e8e3-4937-adab-6baa99c3bbc6

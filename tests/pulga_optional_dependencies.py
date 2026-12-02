@@ -36,7 +36,8 @@ assert (dependencies.numba is not None) == ('numba' in allowed)
 assert core.HAS_NUMBA_INTEGRATION == ('numba' in allowed and mode != 'jit-off')
 if core.HAS_NUMBA_INTEGRATION:
     os.environ['PULGA_REQUIRE_NUMBA'] = '1'
-suite = unittest.defaultTestLoader.discover(str(Path(__file__).parent), 'pulga_springs*_tests.py')
+suite = unittest.TestSuite(unittest.defaultTestLoader.discover(str(Path(__file__).parent), pattern)
+    for pattern in ('pulga_springs*_tests.py', 'pulga_force_audit_tests.py'))
 result = unittest.TextTestRunner(verbosity=2).run(suite)
 if not result.wasSuccessful():
     raise RuntimeError(f'Pulga dependency checks failed: {mode}')

@@ -39,7 +39,7 @@ Options
 
 **Algorithm**: Algorithm used to calculate collisions. Offers '**Brute Force**' and '**Kd-tree**'
 
-- **Kd-tree**: this is the fastest mode but in order to work it needs '**Scipy**' and '**Cython**' dependencies to be installed. In this mode the attraction continues even if the vertices are colliding
+- **Kd-tree**: accelerated neighbor queries using SciPy. Cython is not a runtime requirement.
 
     .. image:: https://github.com/nortikin/sverchok/assets/14288520/b87f2ad1-e8e3-4937-adab-6baa99c3bbc6
       :target: https://github.com/nortikin/sverchok/assets/14288520/b87f2ad1-e8e3-4937-adab-6baa99c3bbc6
@@ -104,7 +104,7 @@ when Magnitude and radius-bound inputs have different lengths.
 Place Fit before loads in the joined Forces list to let subsequent forces
 use the new mass in the same iteration. Fit is a dynamic operation and is
 not supported by :doc:`pulga_equilibrium_solver`. It needs no Numba. Without
-SciPy or Cython, the node falls back to Brute Force.
+SciPy, the node falls back to Brute Force.
 
 Attraction uses the updated mass product in both Brute Force and Kd-tree
 modes when it follows Fit in the Forces list.
