@@ -48,6 +48,44 @@ class ForceAuditTests(unittest.TestCase):
                 for result in results[1:]:
                     np.testing.assert_allclose(result, results[0], atol=1e-12)
 
+    def test_attraction_after_fit_uses_current_radii(self):
+        backends = (False, True) if core.scipy is not None else (False,)
+        for distance, radius in ((2.1, 1.2), (1.9, .8)):
+            for fit_kd in backends:
+                for attraction_kd in backends:
+                    with self.subTest(distance=distance, fit_kd=fit_kd, attraction_kd=attraction_kd):
+                        fit = core.SvFitForceMk2([.2], [.1], [3.], 'Absolute', fit_kd)
+                        attraction = core.SvAttractionForce([1.], [2.], [10.], True, attraction_kd)
+                        ps = system([[0., 0., 0.], [distance, 0., 0.]], [fit, attraction])
+                        ps.relations_update()
+                        fit.add(ps)
+                        np.testing.assert_allclose(ps.rads, radius)
+                        attraction.add(ps)
+                        expected = 0. if distance < 2*radius else radius**6 / distance**2
+                        np.testing.assert_allclose(ps.force_resultant,
+                            [[expected, 0., 0.], [-expected, 0., 0.]], atol=2e-12, rtol=2e-12)
+
+    def test_align_cutoff_uses_actual_distance_in_both_backends(self):
+        backends = (False, True) if core.scipy is not None else (False,)
+        for distance, cutoff in ((2., 2.), (30000., 20000.), (15000., 20000.),
+                                 (.5, 1.), (0., 0.), (0., 1.)):
+            for strength in ([1.], [1., 2.]):
+                for decay in (0., 1.):
+                    for kd in backends:
+                        with self.subTest(distance=distance, cutoff=cutoff, strength=strength,
+                                          decay=decay, kd=kd):
+                            force = core.SvAlignForce(strength, [decay], [cutoff], kd)
+                            velocity = np.array([[1., 2., 0.], [3., 4., 0.]])
+                            ps = system([[0., 0., 0.], [distance, 0., 0.]], [force], velocity=velocity)
+                            ps.relations_update()
+                            force.add(ps)
+                            expected = np.zeros((2, 3))
+                            if distance < cutoff:
+                                scale = np.broadcast_to(np.array(strength), (2,)) / (
+                                    np.clip(distance, 1e-6, 1e4)**decay * 2)
+                                expected = velocity[::-1] * scale[:, None]
+                            np.testing.assert_allclose(ps.force_resultant, expected, atol=2e-12, rtol=2e-12)
+
     def test_plane_symmetry_fractional_decay_and_cutoff(self):
         for decay in (-.5, 0., .5, 1., 2.):
             force = core.SvAttractorsPlaneForce([[0., 0., 0.]], [[0., 0., 1.]],

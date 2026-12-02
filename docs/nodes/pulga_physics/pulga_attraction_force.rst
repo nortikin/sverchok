@@ -63,6 +63,8 @@ Strength accepts a scalar or a repeat-last per-particle list. A particle's
 Strength scales its influence on the other particle in each pair. The two
 algorithms use the same distance cutoff and radii-based overlap test for
 **Stop when colliding**. Mass affects force magnitude, not contact distance.
+If Fit precedes Attraction, both algorithms use the radii updated by Fit in
+that iteration, including when particles begin or cease to overlap.
 Coincident particles contribute zero attraction because no direction is defined.
 
 Kd-tree requires SciPy only. Brute Force works without SciPy, but allocates

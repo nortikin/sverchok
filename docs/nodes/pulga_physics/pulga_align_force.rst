@@ -36,6 +36,10 @@ Options
 
 - **Brute-Force**: This mode is much slower but does not need any dependencies to work.
 
+Both algorithms select neighbors using actual distance strictly below
+**Max. Distance**. Distance clipping for force weights does not extend the
+influence range. Particles exactly at the cutoff are excluded in both modes.
+
 Examples
 --------
 

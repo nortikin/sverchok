@@ -803,10 +803,15 @@ class SvAttractionForce():
 
     def add_brute_force(self, ps):
         relations = ps.relations
+        mask = relations.dist < self.max_distance
         if self.stop_on_collide:
-            mask = np.all((relations.dist < self.max_distance, relations.attract_mask), axis=0)
-        else:
-            mask = relations.dist < self.max_distance
+            if ps.size_change:
+                # Fit can grow/shrink particles after relations_update. Use
+                # the current radii, as the Kd-tree implementation does.
+                first, second = relations.indexes.T
+                mask &= relations.dist >= ps.rads[first] + ps.rads[second]
+            else:
+                mask &= relations.attract_mask
         mask &= relations.dist > 0
         index_non_inter = ps.relations.indexes[mask]
         id0 = index_non_inter[:, 0]
@@ -886,7 +891,7 @@ class SvAlignForce():
 
     def add_brute_force(self, ps):
         relations = ps.relations
-        mask = relations.dist_cor < self.max_distance
+        mask = relations.dist < self.max_distance
         id0 = relations.indexes[mask, 0]
         id1 = relations.indexes[mask, 1]
         dist2 = np.power(relations.dist_cor[mask], self.decay)
@@ -910,7 +915,9 @@ class SvAlignForce():
         if len(indexes) > 0:
             dif_v = ps.verts[indexes[:, 0], :] - ps.verts[indexes[:, 1], :]
             dist = np.linalg.norm(dif_v, axis=1)
-            dist_cor = np.clip(dist, 1e-6, 1e4)
+            active = dist < self.max_distance
+            indexes = indexes[active]
+            dist_cor = np.clip(dist[active], 1e-6, 1e4)
             id0 = indexes[:, 0]
             id1 = indexes[:, 1]
             dist2 = np.power(dist_cor, self.decay)
