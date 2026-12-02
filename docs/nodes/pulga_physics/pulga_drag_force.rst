@@ -40,3 +40,16 @@ Examples
 * Pulga Physics-> :doc:`Pulga Physics Solver </nodes/pulga_physics/pulga_physics_solver>`
 * Pulga Physics-> :doc:`Pulga Vector Force </nodes/pulga_physics/pulga_vector_force>`
 * Pulga Physics-> :doc:`Pulga Timed Force </nodes/pulga_physics/pulga_timed_force>`
+
+Acceleration and matching
+-------------------------
+
+**Use Numba** in the N-panel is enabled by default when JIT is available.
+Disable it to use NumPy. Both paths use the same force law and support scalar
+or repeat-last per-particle Magnitude and Exponent values. If Fit changes
+radii, drag uses the current radii in that iteration when placed after Fit.
+
+With Exponent = 1, the force simplifies to ``-velocity * Magnitude * radius**2``.
+The NumPy implementation uses this expression directly. Other exponents retain
+the speed-dependent law. Compilation errors warn and fall back before force
+accumulation; runtime errors propagate without retrying partially applied forces.

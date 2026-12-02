@@ -21,7 +21,7 @@ from bpy.props import  FloatProperty, EnumProperty
 from sverchok.node_tree import SverchCustomTreeNode
 from sverchok.data_structure import (enum_item_4, updateNode, zip_long_repeat)
 from sverchok.utils.pulga_physics_modular_core import SvFitForceMk2
-from sverchok.dependencies import scipy, Cython
+from sverchok.dependencies import scipy
 
 class SvPulgaFitForceNodeMk2(SverchCustomTreeNode, bpy.types.Node):
     """
@@ -60,7 +60,7 @@ class SvPulgaFitForceNodeMk2(SverchCustomTreeNode, bpy.types.Node):
 
     def draw_buttons(self, context, layout):
         layout.prop(self, 'mode')
-        if scipy is not None and Cython is not None:
+        if scipy is not None:
             layout.prop(self, 'algorithm')
 
     def process(self):
@@ -71,7 +71,7 @@ class SvPulgaFitForceNodeMk2(SverchCustomTreeNode, bpy.types.Node):
         min_rad_in = self.inputs["Min Radius"].sv_get(deepcopy=False)
         max_rad_in = self.inputs["Max Radius"].sv_get(deepcopy=False)
         forces_out = []
-        use_kdtree = self.algorithm == "Kd-tree" and scipy is not None and Cython is not None
+        use_kdtree = self.algorithm == "Kd-tree" and scipy is not None
         for force in zip_long_repeat(forces_in, min_rad_in, max_rad_in):
             forces_out.append(SvFitForceMk2(*force, self.mode, use_kdtree=use_kdtree))
         self.outputs[0].sv_set([forces_out])

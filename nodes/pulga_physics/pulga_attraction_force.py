@@ -22,7 +22,7 @@ from bpy.props import BoolProperty, EnumProperty, FloatProperty
 from sverchok.node_tree import SverchCustomTreeNode
 from sverchok.data_structure import zip_long_repeat, enum_item_4, updateNode
 from sverchok.utils.pulga_physics_modular_core import SvAttractionForce
-from sverchok.dependencies import scipy, Cython
+from sverchok.dependencies import scipy
 
 
 class SvPulgaAttractionForceNode(SverchCustomTreeNode, bpy.types.Node):
@@ -63,7 +63,7 @@ class SvPulgaAttractionForceNode(SverchCustomTreeNode, bpy.types.Node):
         self.outputs.new('SvPulgaForceSocket', "Force")
 
     def draw_buttons(self, context, layout):
-        if scipy is not None and Cython is not None:
+        if scipy is not None:
             layout.prop(self, 'mode')
         layout.prop(self, 'stop_on_collide')
 
@@ -74,7 +74,7 @@ class SvPulgaAttractionForceNode(SverchCustomTreeNode, bpy.types.Node):
         strength = self.inputs["Strength"].sv_get(deepcopy=False)
         decay = self.inputs["Decay"].sv_get(deepcopy=False)
         max_distance = self.inputs["Max Distance"].sv_get(deepcopy=False)
-        use_kdtree = self.mode in "Kd-tree" and scipy is not None and Cython is not None
+        use_kdtree = self.mode in "Kd-tree" and scipy is not None
         forces_out = []
         for force_params in zip_long_repeat(strength, decay, max_distance):
             forces_out.append(SvAttractionForce(*force_params, stop_on_collide=self.stop_on_collide, use_kdtree=use_kdtree))

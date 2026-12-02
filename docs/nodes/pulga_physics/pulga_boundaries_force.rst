@@ -334,3 +334,11 @@ it is not required by the boundary force itself. Increasing U/V resolution
 improves the Fast approximation, while **Precise** uses numerical projection
 onto the original parametric surface with independent **Initial Samples U**
 and **Initial Samples V** (SciPy).
+
+Translated spherical constraints
+--------------------------------
+
+Sphere and Sphere Surface project around the supplied Center, including when
+it is away from the origin. Sphere accounts for particle radius. Sphere Surface
+uses the sphere radius directly; a particle exactly at Center is projected in
+the positive X direction. This fixes earlier projections that omitted Center.

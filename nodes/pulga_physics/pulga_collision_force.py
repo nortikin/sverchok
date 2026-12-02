@@ -22,7 +22,7 @@ from bpy.props import EnumProperty, FloatProperty
 from sverchok.node_tree import SverchCustomTreeNode
 from sverchok.data_structure import (enum_item_4, updateNode)
 from sverchok.utils.pulga_physics_modular_core import SvCollisionForce
-from sverchok.dependencies import scipy, Cython
+from sverchok.dependencies import scipy
 from sverchok.data_structure import zip_long_repeat
 from sverchok.utils.pulga_self_edge_collision import SvSelfEdgeCollisionForce
 from sverchok.utils.pulga_collision_domains import SvSelfPolygonCollisionForce, HAS_NUMBA
@@ -88,7 +88,7 @@ class SvPulgaCollisionForceNode(SverchCustomTreeNode, bpy.types.Node):
 
     def draw_buttons(self, context, layout):
         layout.prop(self, 'collision_domain', text='')
-        if self.collision_domain == 'VERTS' and scipy is not None and Cython is not None:
+        if self.collision_domain == 'VERTS' and scipy is not None:
             layout.prop(self, 'mode')
 
     def draw_buttons_ext(self, context, layout):
@@ -121,7 +121,7 @@ class SvPulgaCollisionForceNode(SverchCustomTreeNode, bpy.types.Node):
         forces_in = self.inputs["Strength"].sv_get(deepcopy=False)
 
         forces_out = []
-        use_kdtree = self.mode in "Kd-tree" and scipy is not None and Cython is not None
+        use_kdtree = self.mode in "Kd-tree" and scipy is not None
         for force in forces_in:
             forces_out.append(SvCollisionForce(force, use_kdtree=use_kdtree))
         self.outputs[0].sv_set([forces_out])
