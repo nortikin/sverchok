@@ -241,6 +241,7 @@
 <li class="toctree-l3"><a class="reference internal" href="pulga_boundaries_force.html">Pulga Boundaries Force</a></li>
 <li class="toctree-l3"><a class="reference internal" href="pulga_collision_force.html">Pulga Collision Force</a></li>
 <li class="toctree-l3"><a class="reference internal" href="pulga_drag_force.html">Pulga Drag Force</a></li>
+<li class="toctree-l3"><a class="reference internal" href="pulga_equilibrium_solver.html">Pulga Equilibrium Solver</a></li>
 <li class="toctree-l3"><a class="reference internal" href="pulga_fit_force.html">Pulga Fit Force</a></li>
 <li class="toctree-l3"><a class="reference internal" href="pulga_inflate_force.html">Pulga Inflate Force</a></li>
 <li class="toctree-l3"><a class="reference internal" href="pulga_obstacle_force.html">Pulga Obstacle Force</a></li>
@@ -417,7 +418,9 @@
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#functionality">Functionality</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#input-output">Input &amp; Output</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#accumulative">Accumulative:</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#use-numba">Use Numba</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#examples">Examples</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#dynamic-and-static-solving">Dynamic and static solving</a></li>
 </ul>
             </nav>
         </div>
@@ -517,6 +520,14 @@ calculate intersections, mass and surface</p></td>
 <p><strong>Reset</strong>: Takes back the system to the initial state.</p>
 <p><strong>Update</strong>: Runs one Node-Tree update.</p>
 <p><strong>Pause</strong>: Pauses nodes calculations and ignores ui changes.</p>
+</section>
+<section id="use-numba">
+<h2>Use Numba<a class="headerlink" href="#use-numba" title="Link to this heading">#</a></h2>
+<p>The <strong>Use Numba</strong> checkbox in the node editor sidebar (N panel) is enabled by
+default. With Numba available, it accelerates the velocity and position update
+in each iteration. Disable it to use NumPy for that step. The solver also uses
+NumPy when Numba is unavailable or the particle data is incompatible with the
+compiled calculation. The first Numba evaluation may include compilation time.</p>
 </section>
 <section id="examples">
 <h2>Examples<a class="headerlink" href="#examples" title="Link to this heading">#</a></h2>
@@ -669,6 +680,20 @@ calculate intersections, mass and surface</p></td>
 <a class="reference external image-reference" href="https://github.com/nortikin/sverchok/assets/14288520/ef3685f0-fae4-4eb7-83d8-caf6b4ce8451"><img alt="https://github.com/nortikin/sverchok/assets/14288520/ef3685f0-fae4-4eb7-83d8-caf6b4ce8451" src="https://github.com/nortikin/sverchok/assets/14288520/ef3685f0-fae4-4eb7-83d8-caf6b4ce8451" />
 </a>
 </section>
+<section id="dynamic-and-static-solving">
+<h2>Dynamic and static solving<a class="headerlink" href="#dynamic-and-static-solving" title="Link to this heading">#</a></h2>
+<p>This solver advances velocity and then position with unit time steps. Forces
+are evaluated in list order. Use <a class="reference internal" href="pulga_equilibrium_solver.html"><span class="doc">Pulga Equilibrium Solver</span></a> for a static
+spring balance with a force tolerance and convergence diagnostics. Dynamic
+iterations are not a static convergence criterion; high stiffness or small
+mass can require velocity limiting and damping.</p>
+<p>The core’s Use Numba switch and Springs’ switch are independent. They need no
+SciPy, and disabled JIT uses NumPy. Compilation failures warn and fall back
+before the kernel changes state. Runtime failures propagate. Accumulated
+radius changes update mass from the current density; independent systems
+keep separate pin and speed-limit state. Recorded NumPy iterations are
+snapshots, so later steps do not change earlier outputs.</p>
+</section>
 </section>
 
 
@@ -721,7 +746,9 @@ calculate intersections, mass and surface</p></td>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#functionality">Functionality</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#input-output">Input &amp; Output</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#accumulative">Accumulative:</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#use-numba">Use Numba</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#examples">Examples</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#dynamic-and-static-solving">Dynamic and static solving</a></li>
 </ul>
   </nav></div>
 

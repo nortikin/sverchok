@@ -50,7 +50,7 @@
     <link rel="index" title="Index" href="../../genindex.html" />
     <link rel="search" title="Search" href="../../search.html" />
     <link rel="next" title="Pulga Inflate Force" href="pulga_inflate_force.html" />
-    <link rel="prev" title="Pulga Drag Force" href="pulga_drag_force.html" />
+    <link rel="prev" title="Pulga Equilibrium Solver" href="pulga_equilibrium_solver.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
   <meta name="docsearch:version" content="1, 4, 0" />
@@ -241,6 +241,7 @@
 <li class="toctree-l3"><a class="reference internal" href="pulga_boundaries_force.html">Pulga Boundaries Force</a></li>
 <li class="toctree-l3"><a class="reference internal" href="pulga_collision_force.html">Pulga Collision Force</a></li>
 <li class="toctree-l3"><a class="reference internal" href="pulga_drag_force.html">Pulga Drag Force</a></li>
+<li class="toctree-l3"><a class="reference internal" href="pulga_equilibrium_solver.html">Pulga Equilibrium Solver</a></li>
 <li class="toctree-l3 current active"><a class="current reference internal" href="#">Pulga Fit Force</a></li>
 <li class="toctree-l3"><a class="reference internal" href="pulga_inflate_force.html">Pulga Inflate Force</a></li>
 <li class="toctree-l3"><a class="reference internal" href="pulga_obstacle_force.html">Pulga Obstacle Force</a></li>
@@ -418,6 +419,7 @@
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#input">Input</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#options">Options</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#examples">Examples</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#mk2-mass-and-migration">MK2 mass and migration</a></li>
 </ul>
             </nav>
         </div>
@@ -433,6 +435,8 @@
 <h1>Pulga Fit Force<a class="headerlink" href="#pulga-fit-force" title="Link to this heading">#</a></h1>
 <a class="reference external image-reference" href="https://github.com/nortikin/sverchok/assets/14288520/d9cd470f-710c-47d1-9050-2b184bcc0426"><img alt="https://github.com/nortikin/sverchok/assets/14288520/d9cd470f-710c-47d1-9050-2b184bcc0426" src="https://github.com/nortikin/sverchok/assets/14288520/d9cd470f-710c-47d1-9050-2b184bcc0426" />
 </a>
+<p>The current menu entry uses MK2. It updates the particle mass when the
+radius changes. Replacing a legacy node can change the simulation.</p>
 <section id="functionality">
 <h2>Functionality<a class="headerlink" href="#functionality" title="Link to this heading">#</a></h2>
 <a class="reference external image-reference" href="https://github.com/nortikin/sverchok/assets/14288520/40199133-8b1c-490d-abb9-318c127a2916"><img alt="https://github.com/nortikin/sverchok/assets/14288520/40199133-8b1c-490d-abb9-318c127a2916" src="https://github.com/nortikin/sverchok/assets/14288520/40199133-8b1c-490d-abb9-318c127a2916" />
@@ -520,6 +524,24 @@
 <li><p>Viz-&gt; <a class="reference internal" href="../viz/viewer_draw_mk4.html"><span class="doc">Viewer Draw</span></a></p></li>
 </ul>
 </section>
+<section id="mk2-mass-and-migration">
+<h2>MK2 mass and migration<a class="headerlink" href="#mk2-mass-and-migration" title="Link to this heading">#</a></h2>
+<p>The output is a Pulga Force object. MK2 updates <code class="docutils literal notranslate"><span class="pre">mass</span> <span class="pre">=</span> <span class="pre">density</span> <span class="pre">*</span> <span class="pre">radius**3</span></code>
+after changing radii, for both algorithms. Percent mode also accepts integer
+Magnitude values. Object lists repeat the last item instead of truncating
+when Magnitude and radius-bound inputs have different lengths.</p>
+<p>Place Fit before loads in the joined Forces list to let subsequent forces
+use the new mass in the same iteration. Fit is a dynamic operation and is
+not supported by <a class="reference internal" href="pulga_equilibrium_solver.html"><span class="doc">Pulga Equilibrium Solver</span></a>. It needs no Numba. Without
+SciPy or Cython, the node falls back to Brute Force.</p>
+<p>Attraction uses the updated mass product in both Brute Force and Kd-tree
+modes when it follows Fit in the Forces list.</p>
+<p>Existing files keep the legacy node, which leaves mass unchanged. Sverchok’s
+Replace Node action preserves connections, Magnitude, bounds, Mode and
+Algorithm when upgrading to MK2. Check the changed dynamics after replacing.
+See <code class="docutils literal notranslate"><span class="pre">04</span> <span class="pre">Arranging</span> <span class="pre">circles</span> <span class="pre">in</span> <span class="pre">a</span> <span class="pre">circle.json</span></code> in <code class="docutils literal notranslate"><span class="pre">json_examples/Pulga</span> <span class="pre">physics</span></code>
+for a dynamic example combining Fit MK2, collision and an edge obstacle.</p>
+</section>
 </section>
 
 
@@ -534,12 +556,12 @@
                   
 <div class="prev-next-area">
     <a class="left-prev"
-       href="pulga_drag_force.html"
+       href="pulga_equilibrium_solver.html"
        title="previous page">
       <i class="fa-solid fa-angle-left"></i>
       <div class="prev-next-info">
         <p class="prev-next-subtitle">previous</p>
-        <p class="prev-next-title">Pulga Drag Force</p>
+        <p class="prev-next-title">Pulga Equilibrium Solver</p>
       </div>
     </a>
     <a class="right-next"
@@ -573,6 +595,7 @@
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#input">Input</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#options">Options</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#examples">Examples</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#mk2-mass-and-migration">MK2 mass and migration</a></li>
 </ul>
   </nav></div>
 

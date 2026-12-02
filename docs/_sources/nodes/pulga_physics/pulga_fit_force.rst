@@ -4,6 +4,9 @@ Pulga Fit Force
 .. image:: https://github.com/nortikin/sverchok/assets/14288520/d9cd470f-710c-47d1-9050-2b184bcc0426
   :target: https://github.com/nortikin/sverchok/assets/14288520/d9cd470f-710c-47d1-9050-2b184bcc0426
 
+The current menu entry uses MK2. It updates the particle mass when the
+radius changes. Replacing a legacy node can change the simulation.
+
 Functionality
 -------------
 
@@ -89,3 +92,25 @@ Arranging circles with attraction and collision.
 * Pulga Physics-> :doc:`Pulga Drag Force </nodes/pulga_physics/pulga_drag_force>`
 * Pulga Physics-> :doc:`Pulga Boundaries Force </nodes/pulga_physics/pulga_boundaries_force>`
 * Viz-> :doc:`Viewer Draw </nodes/viz/viewer_draw_mk4>`
+
+MK2 mass and migration
+----------------------
+
+The output is a Pulga Force object. MK2 updates ``mass = density * radius**3``
+after changing radii, for both algorithms. Percent mode also accepts integer
+Magnitude values. Object lists repeat the last item instead of truncating
+when Magnitude and radius-bound inputs have different lengths.
+
+Place Fit before loads in the joined Forces list to let subsequent forces
+use the new mass in the same iteration. Fit is a dynamic operation and is
+not supported by :doc:`pulga_equilibrium_solver`. It needs no Numba. Without
+SciPy or Cython, the node falls back to Brute Force.
+
+Attraction uses the updated mass product in both Brute Force and Kd-tree
+modes when it follows Fit in the Forces list.
+
+Existing files keep the legacy node, which leaves mass unchanged. Sverchok's
+Replace Node action preserves connections, Magnitude, bounds, Mode and
+Algorithm when upgrading to MK2. Check the changed dynamics after replacing.
+See ``04 Arranging circles in a circle.json`` in ``json_examples/Pulga physics``
+for a dynamic example combining Fit MK2, collision and an edge obstacle.

@@ -1,0 +1,756 @@
+
+<!DOCTYPE html>
+
+
+<html lang="en" data-content_root="../../" >
+
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>Pulga Equilibrium Solver &#8212; Sverchok 1, 4, 0 documentation</title>
+  
+  
+  
+  <script data-cfasync="false">
+    document.documentElement.dataset.mode = localStorage.getItem("mode") || "";
+    document.documentElement.dataset.theme = localStorage.getItem("theme") || "";
+  </script>
+  <!--
+    this give us a css class that will be invisible only if js is disabled
+  -->
+  <noscript>
+    <style>
+      .pst-js-only { display: none !important; }
+
+    </style>
+  </noscript>
+  
+  <!-- Loaded before other Sphinx assets -->
+  <link href="../../_static/styles/theme.css?digest=90905a2f556bf617f1a9" rel="stylesheet" />
+<link href="../../_static/styles/pydata-sphinx-theme.css?digest=90905a2f556bf617f1a9" rel="stylesheet" />
+
+    <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=03e43079" />
+    <link rel="stylesheet" type="text/css" href="../../_static/styles/sphinx-book-theme.css?v=4418a689" />
+    <link rel="stylesheet" type="text/css" href="../../_static/custom.css?v=337302ae" />
+  
+  <!-- So that users can add custom icons -->
+  <script defer src="../../_static/scripts/fontawesome.js?digest=90905a2f556bf617f1a9"></script>
+  <!-- Pre-loaded scripts that we'll load fully later -->
+  <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=90905a2f556bf617f1a9" />
+<link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=90905a2f556bf617f1a9" />
+
+    <script src="../../_static/documentation_options.js?v=c14129a0"></script>
+    <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="../../_static/scripts/sphinx-book-theme.js?v=fab101a9"></script>
+    <script>DOCUMENTATION_OPTIONS.pagename = 'nodes/pulga_physics/pulga_equilibrium_solver';</script>
+    <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
+    <link rel="icon" href="../../_static/sverchock_icon_b.ico"/>
+    <link rel="index" title="Index" href="../../genindex.html" />
+    <link rel="search" title="Search" href="../../search.html" />
+    <link rel="next" title="Pulga Fit Force" href="pulga_fit_force.html" />
+    <link rel="prev" title="Pulga Drag Force" href="pulga_drag_force.html" />
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <meta name="docsearch:language" content="en"/>
+  <meta name="docsearch:version" content="1, 4, 0" />
+  
+    
+    <script src="../../_static/searchtools.js"></script>
+    <script src="../../_static/language_data.js"></script>
+    <script src="../../searchindex.js"></script>
+  
+  </head>
+  <body data-default-mode="">
+  
+  
+  <div id="pst-skip-link" class="skip-link d-print-none"><a href="#main-content">Skip to main content</a></div>
+
+  
+  <div id="pst-scroll-pixel-helper"></div>
+  
+  <button type="button" class="btn rounded-pill" id="pst-back-to-top">
+    <i class="fa-solid fa-arrow-up"></i>Back to top</button>
+  
+  
+  
+  
+  <dialog id="pst-search-dialog">
+    
+<form class="bd-search d-flex align-items-center"
+      action="../../search.html"
+      method="get">
+  <i class="fa-solid fa-magnifying-glass"></i>
+  <input type="search"
+         class="form-control"
+         name="q"
+         placeholder="Search..."
+         aria-label="Search..."
+         autocomplete="off"
+         autocorrect="off"
+         autocapitalize="off"
+         spellcheck="false"/>
+  <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd>K</kbd></span>
+</form>
+  </dialog>
+
+  <div class="pst-async-banner-revealer d-none">
+  <aside id="bd-header-version-warning" class="d-none d-print-none" aria-label="Version warning"></aside>
+</div>
+
+  
+    <header id="pst-header" class="bd-header navbar navbar-expand-lg bd-navbar d-print-none">
+<div class="bd-header__inner bd-page-width">
+  <button class="pst-navbar-icon sidebar-toggle primary-toggle" aria-label="Site navigation">
+    <span class="fa-solid fa-bars"></span>
+  </button>
+  
+  
+  <div class="col-lg-9 navbar-header-items">
+    
+    
+    <div class="navbar-header-items__end">
+      
+        <div class="navbar-item navbar-persistent--container">
+          
+
+<button class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button>
+        </div>
+      
+      
+    </div>
+    
+  </div>
+  
+  
+    <div class="navbar-persistent--mobile">
+
+<button class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button>
+    </div>
+  
+
+  
+    <button class="pst-navbar-icon sidebar-toggle secondary-toggle" aria-label="On this page">
+      <span class="fa-solid fa-outdent"></span>
+    </button>
+  
+</div>
+
+    </header>
+  
+
+  <div class="bd-container">
+    <div class="bd-container__inner bd-page-width">
+      
+      
+      
+      <dialog id="pst-primary-sidebar-modal"></dialog>
+      <div id="pst-primary-sidebar" class="bd-sidebar-primary bd-sidebar">
+        
+
+  
+  <div class="sidebar-header-items sidebar-primary__section">
+    
+    
+    
+    
+  </div>
+  
+    <div class="sidebar-primary-items__start sidebar-primary__section">
+        <div class="sidebar-primary-item">
+
+  
+    
+  
+
+<a class="navbar-brand logo" href="../../main.html">
+  
+  
+  
+  
+  
+    
+    
+      
+    
+    
+    <img src="../../_static/title_big_b.svg" class="logo__image only-light" alt="Sverchok 1, 4, 0 documentation - Home"/>
+    <img src="../../_static/title_big_b.svg" class="logo__image only-dark pst-js-only" alt="Sverchok 1, 4, 0 documentation - Home"/>
+  
+  
+</a></div>
+        <div class="sidebar-primary-item">
+
+<button class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button></div>
+        <div class="sidebar-primary-item"><nav class="bd-links bd-docs-nav" aria-label="Main">
+    <div class="bd-toc-item navbar-nav active">
+        <ul class="current nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="../../introduction/introduction.html">Introduction</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../installation/installation.html">Installation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../user_interface/user_interface.html">User interface</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../tree_evaluation_system.html">Node tree evaluation system</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../data_structure/data_structure_index.html">Data structure</a></li>
+<li class="toctree-l1 current active has-children"><a class="reference internal" href="../../nodes.html">Nodes</a><details open="open"><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul class="current">
+<li class="toctree-l2"><a class="reference internal" href="../generator/generator_index.html">Generators</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../generators_extended/generators_extended_index.html">Generators Extended</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../curve/curve_index.html">Curves</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../surface/surface_index.html">Surfaces</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../field/field_index.html">Fields</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../solid/solid_index.html">Solids</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../spatial/spatial_index.html">Spatial</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../transforms/transforms_index.html">Transforms</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../analyzer/analyzer_index.html">Analyzers</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../modifier_change/modifier_change_index.html">Modifier Change</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../modifier_make/modifier_make_index.html">Modifier Make</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../CAD/CAD_index.html">CAD</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../number/number_index.html">Number</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../vector/vector_index.html">Vector</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../matrix/matrix_index.html">Matrix</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../quaternion/quaternion_index.html">Quaternion</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../color/color_index.html">Color</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../logic/logic_index.html">Logic</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../list_main/list_main_index.html">List Main</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../list_struct/list_struct_index.html">List Structure</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../list_masks/list_masks_index.html">List Masks</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../list_mutators/list_mutators_index.html">List Mutators</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../dictionary/dictionary_index.html">Dictionary</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../viz/viz_index.html">Viz</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../text/text_index.html">Text</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../script/script_index.html">Script</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../scene/scene_index.html">Scene</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../object_nodes/object_nodes_index.html">Object</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../layout/layout_index.html">Layout</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../network/network_index.html">Network</a></li>
+<li class="toctree-l2 current active has-children"><a class="reference internal" href="pulga_physics_index.html">Pulga Physics</a><details open="open"><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul class="current">
+<li class="toctree-l3"><a class="reference internal" href="pulga_align_force.html">Pulga Align Force</a></li>
+<li class="toctree-l3"><a class="reference internal" href="pulga_angle_force.html">Pulga Angle Force</a></li>
+<li class="toctree-l3"><a class="reference internal" href="pulga_attraction_force.html">Pulga Attraction Force</a></li>
+<li class="toctree-l3"><a class="reference internal" href="pulga_attractors_force_mk2.html">Pulga Attractors Force</a></li>
+<li class="toctree-l3"><a class="reference internal" href="pulga_boundaries_force.html">Pulga Boundaries Force</a></li>
+<li class="toctree-l3"><a class="reference internal" href="pulga_collision_force.html">Pulga Collision Force</a></li>
+<li class="toctree-l3"><a class="reference internal" href="pulga_drag_force.html">Pulga Drag Force</a></li>
+<li class="toctree-l3 current active"><a class="current reference internal" href="#">Pulga Equilibrium Solver</a></li>
+<li class="toctree-l3"><a class="reference internal" href="pulga_fit_force.html">Pulga Fit Force</a></li>
+<li class="toctree-l3"><a class="reference internal" href="pulga_inflate_force.html">Pulga Inflate Force</a></li>
+<li class="toctree-l3"><a class="reference internal" href="pulga_obstacle_force.html">Pulga Obstacle Force</a></li>
+<li class="toctree-l3"><a class="reference internal" href="pulga_physics_lite.html">Pulga Physics Lite</a></li>
+<li class="toctree-l3"><a class="reference internal" href="pulga_physics_solver.html">Pulga Physics Solver</a></li>
+<li class="toctree-l3"><a class="reference internal" href="pulga_pin_force.html">Pulga Pin Force</a></li>
+<li class="toctree-l3"><a class="reference internal" href="pulga_random_force.html">Pulga Random Force</a></li>
+<li class="toctree-l3"><a class="reference internal" href="pulga_springs_force.html">Pulga Springs Force</a></li>
+<li class="toctree-l3"><a class="reference internal" href="pulga_timed_force.html">Pulga Timed Force</a></li>
+<li class="toctree-l3"><a class="reference internal" href="pulga_vector_force.html">Pulga Vector Force</a></li>
+<li class="toctree-l3"><a class="reference internal" href="pulga_vortex_force.html">Pulga Vortex Force</a></li>
+</ul>
+</details></li>
+<li class="toctree-l2"><a class="reference internal" href="../exchange/exchange_index.html">Exchange</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../svg/svg_index.html">SVG</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../dxf/dxf_index.html">DXF</a></li>
+</ul>
+</details></li>
+<li class="toctree-l1"><a class="reference internal" href="../../tutorials/tutorials.html">Tutorials</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../tutorials/celling.html">Celling design</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../contributing/contributing_to_sverchok.html">Contributing to sverchok</a></li>
+</ul>
+
+    </div>
+</nav></div>
+    </div>
+  
+  
+  <div class="sidebar-primary-items__end sidebar-primary__section">
+      <div class="sidebar-primary-item">
+<div id="ethical-ad-placement"
+      class="flat"
+      data-ea-publisher="readthedocs"
+      data-ea-type="readthedocs-sidebar"
+      data-ea-manual="true">
+</div></div>
+  </div>
+
+
+      </div>
+      
+      <main id="main-content" class="bd-main" role="main">
+        
+        
+
+<div class="sbt-scroll-pixel-helper"></div>
+
+          <div class="bd-content">
+            <div class="bd-article-container">
+              
+              <div class="bd-header-article d-print-none">
+<div class="header-article-items header-article__inner">
+  
+    <div class="header-article-items__start">
+      
+        <div class="header-article-item"><button class="sidebar-toggle primary-toggle btn btn-sm" title="Toggle primary sidebar" data-bs-placement="bottom" data-bs-toggle="tooltip">
+  <span class="fa-solid fa-bars"></span>
+</button></div>
+      
+    </div>
+  
+  
+    <div class="header-article-items__end">
+      
+        <div class="header-article-item">
+
+<div class="article-header-buttons">
+
+
+
+
+
+<div class="dropdown dropdown-download-buttons">
+  <button class="btn dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Download this page">
+    <i class="fas fa-download"></i>
+  </button>
+  <ul class="dropdown-menu">
+      
+      
+      
+      <li><a href="../../_sources/nodes/pulga_physics/pulga_equilibrium_solver.rst" target="_blank"
+   class="btn btn-sm btn-download-source-button dropdown-item"
+   title="Download source file"
+   data-bs-placement="left" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-file"></i>
+  </span>
+<span class="btn__text-container">.rst</span>
+</a>
+</li>
+      
+      
+      
+      
+      <li>
+<button onclick="window.print()"
+  class="btn btn-sm btn-download-pdf-button dropdown-item"
+  title="Print to PDF"
+  data-bs-placement="left" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-file-pdf"></i>
+  </span>
+<span class="btn__text-container">.pdf</span>
+</button>
+</li>
+      
+  </ul>
+</div>
+
+
+
+
+<button onclick="toggleFullScreen()"
+  class="btn btn-sm btn-fullscreen-button pst-navbar-icon"
+  title="Fullscreen mode"
+  data-bs-placement="bottom" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-expand"></i>
+  </span>
+
+</button>
+
+
+
+<div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
+  <button class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg fa-fw" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg fa-fw" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg fa-fw" data-mode="auto" title="System Settings"></i>
+  </button>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <li><button class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg fa-fw me-1"></i>System Settings</button></li>
+    <li><button class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg fa-fw me-1"></i>Light</button></li>
+    <li><button class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg fa-fw me-1"></i>Dark</button></li>
+  </ul>
+</div>
+
+
+<button class="btn btn-sm pst-navbar-icon search-button search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+    <i class="fa-solid fa-magnifying-glass fa-lg"></i>
+</button>
+<button class="sidebar-toggle secondary-toggle btn btn-sm pst-navbar-icon" title="Toggle secondary sidebar" data-bs-placement="bottom" data-bs-toggle="tooltip">
+    <span class="fa-solid fa-list"></span>
+</button>
+</div></div>
+      
+    </div>
+  
+</div>
+</div>
+              
+              
+
+<div id="jb-print-docs-body" class="onlyprint">
+    <h1>Pulga Equilibrium Solver</h1>
+    <!-- Table of contents -->
+    <div id="print-main-content">
+        <div id="jb-print-toc">
+            
+            <div>
+                <h2> Contents </h2>
+            </div>
+            <nav aria-label="Page">
+                <ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#inputs">Inputs</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#supported-forces">Supported forces</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#properties-and-n-panel">Properties and N-panel</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#methods-and-optional-dependencies">Methods and optional dependencies</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#outputs-and-convergence">Outputs and convergence</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#pretension-and-limitations">Pretension and limitations</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#examples">Examples</a></li>
+</ul>
+            </nav>
+        </div>
+    </div>
+</div>
+
+              
+                
+<div id="searchbox"></div>
+                <article class="bd-article">
+                  
+  <section id="pulga-equilibrium-solver">
+<h1>Pulga Equilibrium Solver<a class="headerlink" href="#pulga-equilibrium-solver" title="Link to this heading">#</a></h1>
+<p>Find a static balance of axial springs, constant vector loads and prescribed
+positions. Unlike <a class="reference internal" href="pulga_physics_solver.html"><span class="doc">Pulga Physics Solver</span></a>, this node minimizes potential
+energy without advancing velocity or time. It does not need damping or a time
+step. Each evaluation starts from <strong>Initial_Pos</strong>; it does not accumulate state.</p>
+<section id="inputs">
+<h2>Inputs<a class="headerlink" href="#inputs" title="Link to this heading">#</a></h2>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Socket</p></th>
+<th class="head"><p>Meaning</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Initial_Pos</p></td>
+<td><p>Finite XYZ coordinates, grouped by object. Also defines automatic spring
+rest lengths.</p></td>
+</tr>
+<tr class="row-odd"><td><p>Forces</p></td>
+<td><p>A list of Springs, constant Vector Force and Pin Force objects per
+system.</p></td>
+</tr>
+<tr class="row-even"><td><p>Radius (rads_in)</p></td>
+<td><p>Non-negative radius, one value or repeated to the particle count.
+Default 1.</p></td>
+</tr>
+<tr class="row-odd"><td><p>Density</p></td>
+<td><p>Non-negative density, one value or repeated to the particle count.
+Default 1.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Particle mass is <code class="docutils literal notranslate"><span class="pre">density</span> <span class="pre">*</span> <span class="pre">radius**3</span></code> (the Pulga convention). It affects
+mass-proportional vector loads only; inertia is absent from static equilibrium.
+Use positive mass for dynamic simulations.</p>
+</section>
+<section id="supported-forces">
+<h2>Supported forces<a class="headerlink" href="#supported-forces" title="Link to this heading">#</a></h2>
+<ul class="simple">
+<li><p><a class="reference internal" href="pulga_springs_force.html"><span class="doc">Pulga Springs Force</span></a>: one stiffness, rest length and Clamp value or one
+per edge. The same axial force law as the dynamic solver is used.</p></li>
+<li><p><a class="reference internal" href="pulga_vector_force.html"><span class="doc">Pulga Vector Force</span></a>: MK2 constant vectors with scalar or per-particle
+Strength. <strong>Proportional to Mass</strong> multiplies by the input mass. Legacy
+constant-vector objects are also accepted with their original load law.</p></li>
+<li><p><a class="reference internal" href="pulga_pin_force.html"><span class="doc">Pulga Pin Force</span></a>: indices or a Boolean mask, with XYZ or selected axes.
+<strong>Pins Goal</strong> prescribes only the constrained coordinates. With no goal,
+those coordinates keep their initial values. One goal can be broadcast to
+every pin; otherwise provide one XYZ goal per selected vertex.</p></li>
+</ul>
+<p>Vector fields, Fit, drag, collision, attraction, timed forces and all other
+force types raise an error. They are not silently ignored. Combine supported
+forces with List Join at level 2, so that each solver receives one force list.</p>
+</section>
+<section id="properties-and-n-panel">
+<h2>Properties and N-panel<a class="headerlink" href="#properties-and-n-panel" title="Link to this heading">#</a></h2>
+<p><strong>Method</strong> selects NumPy, SciPy Newton or Auto. <strong>Force Tolerance</strong> is an
+absolute, strictly positive force tolerance (default <code class="docutils literal notranslate"><span class="pre">1e-6</span></code>, minimum
+<code class="docutils literal notranslate"><span class="pre">1e-12</span></code>). It is not a position tolerance or a relative error. <strong>Max
+Iterations</strong> limits accepted displacement steps and must be at least one.</p>
+<p><strong>Use Numba</strong> is in the node editor sidebar (N-panel) and is enabled by
+default. It compiles spring energy, gradient and tangent evaluation for any
+method. It does not compile the whole minimizer or sparse factorization.</p>
+</section>
+<section id="methods-and-optional-dependencies">
+<h2>Methods and optional dependencies<a class="headerlink" href="#methods-and-optional-dependencies" title="Link to this heading">#</a></h2>
+<p><strong>NumPy</strong> uses a limited-memory BFGS energy minimizer and a backtracking line
+search. It works without SciPy or Numba. <strong>SciPy Newton</strong> assembles a sparse
+tangent stiffness, solves for a displacement and uses the same line search.
+It requires SciPy and reports an error if it is explicitly selected without
+SciPy. An invalid or non-descent Newton direction falls back to NumPy.</p>
+<p><strong>Auto</strong> starts with NumPy. If SciPy is available, it compares residuals after
+50 and 100 iterations. It tries Newton once if improvement is less than a
+factor of four and the residual remains above eight times the tolerance.
+It continues from the current shape. It returns to NumPy if Newton cannot
+find a descent step or fails to halve its best residual over three successive
+steps. Above 20,000 free coordinates, Auto stays with NumPy and does not
+prepare or factorize a sparse tangent. The explicit SciPy method has no such
+size cutoff. Auto is a heuristic, not a guarantee of faster convergence.</p>
+<p>Numba is independent of SciPy. With neither installed, NumPy and Auto still
+work. With <code class="docutils literal notranslate"><span class="pre">NUMBA_DISABLE_JIT=1</span></code>, the compiled path is disabled. The first
+JIT evaluation can be slower because of compilation. A Numba compilation
+error emits a warning and uses NumPy before changing any solver state.
+Runtime errors are propagated rather than retried after partial execution.
+No fastmath or parallel force accumulation is used.</p>
+</section>
+<section id="outputs-and-convergence">
+<h2>Outputs and convergence<a class="headerlink" href="#outputs-and-convergence" title="Link to this heading">#</a></h2>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Socket</p></th>
+<th class="head"><p>Meaning</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Vertices</p></td>
+<td><p>Latest accepted positions, including prescribed pin coordinates.</p></td>
+</tr>
+<tr class="row-odd"><td><p>Pins Reactions</p></td>
+<td><p>Support forces, in vertex order for vertices having at least one fixed
+axis. Free components are zero.</p></td>
+</tr>
+<tr class="row-even"><td><p>Residual</p></td>
+<td><p>Maximum absolute unbalanced force over free coordinate components. Zero
+when there are no free coordinates.</p></td>
+</tr>
+<tr class="row-odd"><td><p>Converged</p></td>
+<td><p>True only when Residual is at most Force Tolerance.</p></td>
+</tr>
+<tr class="row-even"><td><p>Iterations</p></td>
+<td><p>Number of accepted steps; zero if the initial state already satisfies
+the tolerance or cannot move.</p></td>
+</tr>
+<tr class="row-odd"><td><p>Status</p></td>
+<td><p>Converged, Maximum iterations reached, Line search stalled, Non-finite
+residual, or Unbalanced load with no active springs.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>A reaction is the force exerted by the support on the particles. At a
+converged, supported solution, reactions plus external loads sum to zero
+within the remaining free-force imbalance. An all-fixed system has zero
+residual even if its reactions are nonzero. An empty system converges in
+zero steps. An unsupported loaded system must not be treated as equilibrated.</p>
+<p>When iterations run out or the line search stalls, the latest positions are
+returned with <strong>Converged = False</strong>. Inspect all four diagnostic outputs.
+A larger iteration count cannot repair an unsupported load, an impossible
+Clamp-limited balance, or a spring with positive rest length and coincident
+endpoints. Invalid inputs and unsupported forces produce node errors.</p>
+</section>
+<section id="pretension-and-limitations">
+<h2>Pretension and limitations<a class="headerlink" href="#pretension-and-limitations" title="Link to this heading">#</a></h2>
+<p>Automatic rest lengths come from the initial geometry before applying Pin
+Goals. Specify shorter positive rest lengths to introduce pretension, or
+move supports using Pin Goals. A linked Length input explicitly sets rest
+lengths, including zero. Unlinked Length = 0 calculates them automatically.</p>
+<p>Clamp limits signed extension to <code class="docutils literal notranslate"><span class="pre">rest_length</span> <span class="pre">*</span> <span class="pre">Clamp</span></code>; it limits force,
+not displacement. All-zero Clamp disables the limit. If any Clamp is positive,
+a zero entry in that per-edge array gives that edge zero force capacity.
+The energy has a quadratic part and a linear continuation past the Clamp
+threshold. Its derivative changes at the threshold.</p>
+<p>Springs resist both extension and compression; these are not tension-only
+cables. There is no bending stiffness, self-contact, material yielding or
+structural stability certification. Slack geometry, mechanisms, compression
+and insufficient supports can produce singular tangents or multiple equilibria.
+Newton avoids solving tangents with empty free-coordinate columns, rejects
+non-finite data and catches reported rank deficiency. This does not make an
+underconstrained structure stable.</p>
+</section>
+<section id="examples">
+<h2>Examples<a class="headerlink" href="#examples" title="Link to this heading">#</a></h2>
+<p>Use <strong>Examples &gt; Pulga physics</strong> in the Sverchok editor, or import the JSON
+files from <code class="docutils literal notranslate"><span class="pre">json_examples/Pulga</span> <span class="pre">physics</span></code>. The static examples use current
+nodes and English frames in functional order. Viewer Draw displays the chain
+and grids. The Stethoscope displays Residual, Converged, Iterations and Status
+in that order.</p>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>File</p></th>
+<th class="head"><p>Demonstration</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>01 hanging chain.json</p></td>
+<td><p>Thirteen vertices with end supports and downward particle loads.</p></td>
+</tr>
+<tr class="row-odd"><td><p>02 four corner net.json</p></td>
+<td><p>A square spring net supported at all four corners. Change the integer
+Number node to vary both grid dimensions.</p></td>
+</tr>
+<tr class="row-even"><td><p>03 pin goals grid.json</p></td>
+<td><p>The same grid with alternating corner heights prescribed by Pin Goals.
+Saved force tolerance is 1e-5.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>The chain and four-corner net use force tolerance <code class="docutils literal notranslate"><span class="pre">1e-6</span></code>. Pin Goals uses
+<code class="docutils literal notranslate"><span class="pre">1e-5</span></code> so that NumPy and Auto also converge on coarse 5x5 grids with stiffness 500.
+Its frame label and saved solver setting show that tolerance; the regression
+tests use it unchanged at 5x5 and 9x9.</p>
+<p>The grid pins are computed as <code class="docutils literal notranslate"><span class="pre">[0,</span> <span class="pre">n-1,</span> <span class="pre">n*(n-1),</span> <span class="pre">n*n-1]</span></code> and remain correct
+when the resolution changes. Keep <code class="docutils literal notranslate"><span class="pre">n</span> <span class="pre">&gt;=</span> <span class="pre">2</span></code>. The grid span stays fixed; loads are
+per particle, so changing resolution also changes total load. These examples
+are demonstrations, not a mesh-independent continuum discretization.</p>
+<p><strong>01 hanging chain.json</strong></p>
+<p>Thirteen particles form a spring chain with both ends pinned under constant
+downward loads. The Number node controls the particle count, and the Formula
+node keeps the first and last particles pinned when the count changes. The
+viewport shows the resulting sagging chain beside its node tree.</p>
+<a class="reference external image-reference" href="https://github.com/user-attachments/assets/1a5bfd66-7005-496c-9fb4-d7bbebac612a"><img alt="Hanging chain node tree and a sagging chain of thirteen particles with two fixed end supports." src="https://github.com/user-attachments/assets/1a5bfd66-7005-496c-9fb4-d7bbebac612a" />
+</a>
+<p><strong>02 four corner net.json</strong></p>
+<p>A square spring net is supported at all four corners under constant downward
+loads. The Number node controls both grid dimensions, and the Formula node
+updates the four corner pin indices automatically. The viewport shows the
+net sagging between its supports.</p>
+<a class="reference external image-reference" href="https://github.com/user-attachments/assets/3ed4dc4c-b0f3-47af-967a-403baaa2b54e"><img alt="Four-corner spring net node tree with its resolution control and the resulting sagging grid in the viewport." src="https://github.com/user-attachments/assets/3ed4dc4c-b0f3-47af-967a-403baaa2b54e" />
+</a>
+<p><strong>03 pin goals grid.json</strong></p>
+<p>The List Input node supplies the four corner positions to <strong>Pins Goal</strong>.
+Alternating corner heights prescribe the supports, producing a twisted spring
+net under the applied vector load. Change the goal coordinates to move the
+supports; the Number node controls grid resolution and the corner indices
+update automatically.</p>
+<a class="reference external image-reference" href="https://github.com/user-attachments/assets/f082703c-9d38-48b7-94ba-9d68d248effc"><img alt="Pin Goals grid node tree with four corner goal positions and the resulting twisted spring net in the viewport." src="https://github.com/user-attachments/assets/f082703c-9d38-48b7-94ba-9d68d248effc" />
+</a>
+</section>
+</section>
+
+
+                </article>
+              
+
+              
+              
+              
+              
+                <footer class="prev-next-footer d-print-none">
+                  
+<div class="prev-next-area">
+    <a class="left-prev"
+       href="pulga_drag_force.html"
+       title="previous page">
+      <i class="fa-solid fa-angle-left"></i>
+      <div class="prev-next-info">
+        <p class="prev-next-subtitle">previous</p>
+        <p class="prev-next-title">Pulga Drag Force</p>
+      </div>
+    </a>
+    <a class="right-next"
+       href="pulga_fit_force.html"
+       title="next page">
+      <div class="prev-next-info">
+        <p class="prev-next-subtitle">next</p>
+        <p class="prev-next-title">Pulga Fit Force</p>
+      </div>
+      <i class="fa-solid fa-angle-right"></i>
+    </a>
+</div>
+                </footer>
+              
+            </div>
+            
+            
+              
+                <dialog id="pst-secondary-sidebar-modal"></dialog>
+                <div id="pst-secondary-sidebar" class="bd-sidebar-secondary bd-toc"><div class="sidebar-secondary-items sidebar-secondary__inner">
+
+
+  <div class="sidebar-secondary-item"><div
+    id="pst-page-navigation-heading-2"
+    class="page-toc tocsection onthispage">
+    <i class="fa-solid fa-list"></i> Contents
+  </div>
+  <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
+    <ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#inputs">Inputs</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#supported-forces">Supported forces</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#properties-and-n-panel">Properties and N-panel</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#methods-and-optional-dependencies">Methods and optional dependencies</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#outputs-and-convergence">Outputs and convergence</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#pretension-and-limitations">Pretension and limitations</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#examples">Examples</a></li>
+</ul>
+  </nav></div>
+
+</div></div>
+              
+            
+          </div>
+          <footer class="bd-footer-content">
+            
+<div class="bd-footer-content__inner container">
+  
+  <div class="footer-item">
+    
+<p class="component-author">
+By Author name not set
+</p>
+
+  </div>
+  
+  <div class="footer-item">
+    
+
+  <p class="copyright">
+    
+      © Copyright 2014...2026, sverchok team.
+      <br/>
+    
+  </p>
+
+  </div>
+  
+  <div class="footer-item">
+    
+  </div>
+  
+  <div class="footer-item">
+    
+  </div>
+  
+</div>
+          </footer>
+        
+
+      </main>
+    </div>
+  </div>
+  
+  <!-- Scripts loaded after <body> so the DOM is not blocked -->
+  <script defer src="../../_static/scripts/bootstrap.js?digest=90905a2f556bf617f1a9"></script>
+<script defer src="../../_static/scripts/pydata-sphinx-theme.js?digest=90905a2f556bf617f1a9"></script>
+
+  <footer class="bd-footer">
+  </footer>
+  </body>
+</html>

@@ -241,6 +241,7 @@
 <li class="toctree-l3"><a class="reference internal" href="pulga_boundaries_force.html">Pulga Boundaries Force</a></li>
 <li class="toctree-l3"><a class="reference internal" href="pulga_collision_force.html">Pulga Collision Force</a></li>
 <li class="toctree-l3"><a class="reference internal" href="pulga_drag_force.html">Pulga Drag Force</a></li>
+<li class="toctree-l3"><a class="reference internal" href="pulga_equilibrium_solver.html">Pulga Equilibrium Solver</a></li>
 <li class="toctree-l3"><a class="reference internal" href="pulga_fit_force.html">Pulga Fit Force</a></li>
 <li class="toctree-l3"><a class="reference internal" href="pulga_inflate_force.html">Pulga Inflate Force</a></li>
 <li class="toctree-l3"><a class="reference internal" href="pulga_obstacle_force.html">Pulga Obstacle Force</a></li>
@@ -418,6 +419,7 @@
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#input">Input</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#options">Options</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#examples">Examples</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#mk2-matching-and-migration">MK2 matching and migration</a></li>
 </ul>
             </nav>
         </div>
@@ -433,6 +435,9 @@
 <h1>Pulga Vector Force<a class="headerlink" href="#pulga-vector-force" title="Link to this heading">#</a></h1>
 <a class="reference external image-reference" href="https://github.com/nortikin/sverchok/assets/14288520/ad3d3efd-64e7-400b-89cc-337a5bb1eee0"><img alt="https://github.com/nortikin/sverchok/assets/14288520/ad3d3efd-64e7-400b-89cc-337a5bb1eee0" src="https://github.com/nortikin/sverchok/assets/14288520/ad3d3efd-64e7-400b-89cc-337a5bb1eee0" />
 </a>
+<p>The current menu entry uses MK2. Its <strong>Proportional to Mass</strong> option also
+works for vector fields. Replacing a legacy node copies this setting,
+so field-based simulations can change when deliberately upgraded.</p>
 <section id="functionality">
 <h2>Functionality<a class="headerlink" href="#functionality" title="Link to this heading">#</a></h2>
 <p>This node creates a force to be applied with the <a class="reference internal" href="pulga_physics_solver.html"><span class="doc">Pulga Physics-&gt;Pulga Physics Solver</span></a> node.</p>
@@ -547,6 +552,24 @@
 <li><p>Viz-&gt; <a class="reference internal" href="../viz/viewer_draw_mk4.html"><span class="doc">Viewer Draw</span></a></p></li>
 </ul>
 </section>
+<section id="mk2-matching-and-migration">
+<h2>MK2 matching and migration<a class="headerlink" href="#mk2-matching-and-migration" title="Link to this heading">#</a></h2>
+<p>Vectors and Strength are matched by repeating the last item, then fitted to
+the particle count. Integer vectors accept fractional Strength without an
+in-place integer cast. Vector fields are evaluated at the current positions;
+Strength repeats per particle and the mass switch has the same meaning for
+fields and constant vectors. The output is a Pulga Force object.</p>
+<p>With <strong>Proportional to Mass</strong> enabled, acceleration is independent of mass.
+With it disabled, a fixed force produces acceleration inversely proportional
+to the current mass. Fit MK2 can update that mass during a dynamic step.
+Only constant vectors are supported by <a class="reference internal" href="pulga_equilibrium_solver.html"><span class="doc">Pulga Equilibrium Solver</span></a>.</p>
+<p>Existing files keep the original node from <code class="docutils literal notranslate"><span class="pre">old_nodes</span></code>. Use Sverchok’s
+Replace Node action to upgrade to MK2; socket connections, Force, Strength
+and the mass switch are copied. The old field mass switch was inverted and
+old constant-vector matching could fail for integer or mismatched arrays.
+Deliberate replacement therefore can change a legacy simulation’s result.
+See <a class="reference internal" href="pulga_fit_force.html"><span class="doc">Pulga Fit Force</span></a> for a dynamic example using changing radii.</p>
+</section>
 </section>
 
 
@@ -600,6 +623,7 @@
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#input">Input</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#options">Options</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#examples">Examples</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#mk2-matching-and-migration">MK2 matching and migration</a></li>
 </ul>
   </nav></div>
 

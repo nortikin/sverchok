@@ -241,6 +241,7 @@
 <li class="toctree-l3"><a class="reference internal" href="pulga_boundaries_force.html">Pulga Boundaries Force</a></li>
 <li class="toctree-l3"><a class="reference internal" href="pulga_collision_force.html">Pulga Collision Force</a></li>
 <li class="toctree-l3"><a class="reference internal" href="pulga_drag_force.html">Pulga Drag Force</a></li>
+<li class="toctree-l3"><a class="reference internal" href="pulga_equilibrium_solver.html">Pulga Equilibrium Solver</a></li>
 <li class="toctree-l3"><a class="reference internal" href="pulga_fit_force.html">Pulga Fit Force</a></li>
 <li class="toctree-l3"><a class="reference internal" href="pulga_inflate_force.html">Pulga Inflate Force</a></li>
 <li class="toctree-l3"><a class="reference internal" href="pulga_obstacle_force.html">Pulga Obstacle Force</a></li>
@@ -417,6 +418,7 @@
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#functionality">Functionality</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#input">Input</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#examples">Examples</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#axes-goals-and-static-solving">Axes, goals and static solving</a></li>
 </ul>
             </nav>
         </div>
@@ -446,7 +448,7 @@
 <a class="reference external image-reference" href="https://github.com/nortikin/sverchok/assets/14288520/08c46707-59ab-440c-bd9c-0904f939d107"><img alt="https://github.com/nortikin/sverchok/assets/14288520/08c46707-59ab-440c-bd9c-0904f939d107" src="https://github.com/nortikin/sverchok/assets/14288520/08c46707-59ab-440c-bd9c-0904f939d107" />
 </a>
 </li>
-<li><p><strong>Axis</strong>: Axis to restrict. It can be defined with the drop-down menu or a list from a list from 0 to 6 to define the axis restriction per pin. (0 = XYZ, 1 = XY, 2 = XZ, 3 = YZ, 4 = X, 5 = Y, 6 = Z )</p>
+<li><p><strong>Axis</strong>: Axis to restrict. It can be defined with the drop-down menu or a list from a list from 0 to 6 to define the axis restriction for this force. (0 = XYZ, 1 = XY, 2 = XZ, 3 = YZ, 4 = X, 5 = Y, 6 = Z )</p>
 <a class="reference external image-reference" href="https://github.com/nortikin/sverchok/assets/14288520/fd1b527d-03b9-4df4-b904-bf58ff6a09dd"><img alt="https://github.com/nortikin/sverchok/assets/14288520/fd1b527d-03b9-4df4-b904-bf58ff6a09dd" src="https://github.com/nortikin/sverchok/assets/14288520/fd1b527d-03b9-4df4-b904-bf58ff6a09dd" />
 </a>
 </li>
@@ -509,6 +511,22 @@
 <a class="reference external image-reference" href="https://raw.githubusercontent.com/vicdoval/sverchok/docs_images/images_for_docs/pulga_physics/pulga_pin_force/blender_sverchok_pulga_pin_force_example_02.png"><img alt="https://raw.githubusercontent.com/vicdoval/sverchok/docs_images/images_for_docs/pulga_physics/pulga_pin_force/blender_sverchok_pulga_pin_force_example_02.png" src="https://raw.githubusercontent.com/vicdoval/sverchok/docs_images/images_for_docs/pulga_physics/pulga_pin_force/blender_sverchok_pulga_pin_force_example_02.png" />
 </a>
 </section>
+<section id="axes-goals-and-static-solving">
+<h2>Axes, goals and static solving<a class="headerlink" href="#axes-goals-and-static-solving" title="Link to this heading">#</a></h2>
+<p>One axis selection applies to the entire Pin Force; use separate Pin Force
+nodes for groups with different constraints. Boolean masks must match the
+particle count. Empty pin lists select no vertices. The Force output works
+with both solvers.</p>
+<p>In the dynamic solver, Pin Goals retain legacy behavior: the whole goal XYZ
+position is assigned before integration, while velocity and resultant force
+are restricted only on the selected axes. Pin forces act in list order, so
+place them after loads when measuring reactions. Multiple Pin Force objects
+retain the dynamic solver’s order-dependent reaction behavior.</p>
+<p>In <a class="reference internal" href="pulga_equilibrium_solver.html"><span class="doc">Pulga Equilibrium Solver</span></a>, only the selected goal coordinates are
+prescribed. Reactions from all constraints are assembled together and listed
+in vertex order, with free components zero. See <code class="docutils literal notranslate"><span class="pre">03</span> <span class="pre">pin</span> <span class="pre">goals</span> <span class="pre">grid.json</span></code>
+in <code class="docutils literal notranslate"><span class="pre">json_examples/Pulga</span> <span class="pre">physics</span></code> for resolution-independent corner pins.</p>
+</section>
 </section>
 
 
@@ -561,6 +579,7 @@
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#functionality">Functionality</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#input">Input</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#examples">Examples</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#axes-goals-and-static-solving">Axes, goals and static solving</a></li>
 </ul>
   </nav></div>
 

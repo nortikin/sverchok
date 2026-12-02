@@ -241,6 +241,7 @@
 <li class="toctree-l3"><a class="reference internal" href="pulga_boundaries_force.html">Pulga Boundaries Force</a></li>
 <li class="toctree-l3"><a class="reference internal" href="pulga_collision_force.html">Pulga Collision Force</a></li>
 <li class="toctree-l3"><a class="reference internal" href="pulga_drag_force.html">Pulga Drag Force</a></li>
+<li class="toctree-l3"><a class="reference internal" href="pulga_equilibrium_solver.html">Pulga Equilibrium Solver</a></li>
 <li class="toctree-l3"><a class="reference internal" href="pulga_fit_force.html">Pulga Fit Force</a></li>
 <li class="toctree-l3"><a class="reference internal" href="pulga_inflate_force.html">Pulga Inflate Force</a></li>
 <li class="toctree-l3"><a class="reference internal" href="pulga_obstacle_force.html">Pulga Obstacle Force</a></li>
@@ -416,7 +417,9 @@
                 <ul class="pst-show_toc_level nav section-nav flex-column">
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#functionality">Functionality</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#input">Input</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#options">Options</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#examples">Examples</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#static-equilibrium-and-compilation">Static equilibrium and compilation</a></li>
 </ul>
             </nav>
         </div>
@@ -454,6 +457,13 @@
 <li><p><strong>Rest Length</strong>: Springs rest length, if set to 0 the rest length will be calculated from the initial position.</p></li>
 <li><p><strong>Clamp</strong>: Constrain maximum difference each iteration. If set to 0 no clap will be applied</p></li>
 </ul>
+</section>
+<section id="options">
+<h2>Options<a class="headerlink" href="#options" title="Link to this heading">#</a></h2>
+<p><strong>Use Numba</strong> is in the node editor sidebar (N panel) and is enabled by default.
+Springs uses NumPy when this option is disabled, Numba JIT is unavailable,
+or the inputs require NumPy’s broadcasting or data types.
+The first Numba evaluation may take longer while the function compiles.</p>
 </section>
 <section id="examples">
 <span id="pulga-springs-force-examples"></span><h2>Examples<a class="headerlink" href="#examples" title="Link to this heading">#</a></h2>
@@ -522,6 +532,20 @@
 <a class="reference external image-reference" href="https://github.com/nortikin/sverchok/assets/14288520/16dd65d0-b235-4a76-aa14-69cc6aff0273"><img alt="https://github.com/nortikin/sverchok/assets/14288520/16dd65d0-b235-4a76-aa14-69cc6aff0273" src="https://github.com/nortikin/sverchok/assets/14288520/16dd65d0-b235-4a76-aa14-69cc6aff0273" />
 </a>
 </section>
+<section id="static-equilibrium-and-compilation">
+<h2>Static equilibrium and compilation<a class="headerlink" href="#static-equilibrium-and-compilation" title="Link to this heading">#</a></h2>
+<p>The Force output also works with <a class="reference internal" href="pulga_equilibrium_solver.html"><span class="doc">Pulga Equilibrium Solver</span></a>. An unlinked
+Length of zero derives rest lengths from the initial positions. A linked
+Length explicitly supplies rest lengths. Stiffness, Length and Clamp can be
+scalar lists or per-edge arrays. All-zero Clamp disables clamping; otherwise
+its per-edge limit is Rest Length multiplied by Clamp.</p>
+<p>Numba is independent of SciPy. JIT-disabled installations use NumPy. If
+compilation fails, a warning reports the fallback before forces are modified.
+Runtime kernel errors propagate; a partly applied force is never silently
+retried. Both routes preserve repeated endpoint accumulation order and use
+float64 without fastmath or parallel reductions.</p>
+<p>Small examples are in <code class="docutils literal notranslate"><span class="pre">json_examples/Pulga</span> <span class="pre">physics</span></code> and the Examples menu.</p>
+</section>
 </section>
 
 
@@ -573,7 +597,9 @@
     <ul class="pst-show_toc_level nav section-nav flex-column">
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#functionality">Functionality</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#input">Input</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#options">Options</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#examples">Examples</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#static-equilibrium-and-compilation">Static equilibrium and compilation</a></li>
 </ul>
   </nav></div>
 
