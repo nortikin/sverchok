@@ -470,7 +470,7 @@ radius changes. Replacing a legacy node can change the simulation.</p>
 <h2>Options<a class="headerlink" href="#options" title="Link to this heading">#</a></h2>
 <p><strong>Algorithm</strong>: Algorithm used to calculate collisions. Offers ‘<strong>Brute Force</strong>’ and ‘<strong>Kd-tree</strong>’</p>
 <ul>
-<li><p><strong>Kd-tree</strong>: this is the fastest mode but in order to work it needs ‘<strong>Scipy</strong>’ and ‘<strong>Cython</strong>’ dependencies to be installed. In this mode the attraction continues even if the vertices are colliding</p>
+<li><p><strong>Kd-tree</strong>: accelerated neighbor queries using SciPy. Cython is not a runtime requirement.</p>
 <blockquote>
 <div><a class="reference external image-reference" href="https://github.com/nortikin/sverchok/assets/14288520/b87f2ad1-e8e3-4937-adab-6baa99c3bbc6"><img alt="https://github.com/nortikin/sverchok/assets/14288520/b87f2ad1-e8e3-4937-adab-6baa99c3bbc6" src="https://github.com/nortikin/sverchok/assets/14288520/b87f2ad1-e8e3-4937-adab-6baa99c3bbc6" />
 </a>
@@ -533,7 +533,7 @@ when Magnitude and radius-bound inputs have different lengths.</p>
 <p>Place Fit before loads in the joined Forces list to let subsequent forces
 use the new mass in the same iteration. Fit is a dynamic operation and is
 not supported by <a class="reference internal" href="pulga_equilibrium_solver.html"><span class="doc">Pulga Equilibrium Solver</span></a>. It needs no Numba. Without
-SciPy or Cython, the node falls back to Brute Force.</p>
+SciPy, the node falls back to Brute Force.</p>
 <p>Attraction uses the updated mass product in both Brute Force and Kd-tree
 modes when it follows Fit in the Forces list.</p>
 <p>Existing files keep the legacy node, which leaves mass unchanged. Sverchok’s

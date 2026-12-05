@@ -424,6 +424,7 @@
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#plane">Plane</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#plane-inputs">Plane Inputs</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#examples">Examples</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#point-acceleration-and-plane-distances">Point acceleration and plane distances</a></li>
 </ul>
             </nav>
         </div>
@@ -558,6 +559,18 @@
 <li><p>Pulga Physics-&gt; <a class="reference internal" href="pulga_physics_solver.html"><span class="doc">Pulga Physics Solver</span></a></p></li>
 </ul>
 </section>
+<section id="point-acceleration-and-plane-distances">
+<h2>Point acceleration and plane distances<a class="headerlink" href="#point-acceleration-and-plane-distances" title="Link to this heading">#</a></h2>
+<p>The N-panel <strong>Use Numba</strong> option accelerates Point mode when Numba JIT is
+available. It avoids allocating the full particle-by-attractor vector arrays.
+Disable it for NumPy. Line and Plane modes continue to use NumPy. A compilation
+failure warns and falls back before changing the resultant force.</p>
+<p>Plane mode uses absolute distance for both Max. Distance and Decay. Direction
+is given by the side of the plane, so equal distances on opposite sides have
+equal force magnitudes. Fractional Decay values work on both sides. A particle
+exactly on the plane receives zero plane force. These corrections can change
+scenes that relied on the former signed-distance behavior.</p>
+</section>
 </section>
 
 
@@ -616,6 +629,7 @@
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#plane">Plane</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#plane-inputs">Plane Inputs</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#examples">Examples</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#point-acceleration-and-plane-distances">Point acceleration and plane distances</a></li>
 </ul>
   </nav></div>
 

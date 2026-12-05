@@ -370,7 +370,15 @@ process, you can get zip archive from the <a class="reference external" href="ht
 But when you update addon with button inside nodes N panel it takes from main branch. Because active development
 occurs inside master <a class="reference external" href="https://github.com/nortikin/sverchok/archive/refs/heads/master.zip">you can download zip archive with latest changes from main GitHub page</a>.
 Also watchout on <a class="reference external" href="https://github.com/nortikin/sverchok">main page in branches</a>.</p>
-<p>After the Sverchok archive is downloaded open property window in Blender (<kbd class="kbd docutils literal notranslate">Ctrl</kbd>+<kbd class="kbd docutils literal notranslate">Alt</kbd>+<kbd class="kbd docutils literal notranslate">U</kbd>):</p>
+<p>If you downloaded the master ZIP, go straight to the Blender installation steps below.
+For a release source ZIP with a dot in its top-level folder name, such as <code class="docutils literal notranslate"><span class="pre">sverchok-4.2</span></code>,
+extract the ZIP and rename that folder to <code class="docutils literal notranslate"><span class="pre">sverchok</span></code>. Zip the folder itself so the new
+archive has a single top-level folder and contains <code class="docutils literal notranslate"><span class="pre">sverchok/__init__.py</span></code>.
+Select this new ZIP when installing in Blender.</p>
+<p>If you already installed the 4.2 archive and Blender reports <code class="docutils literal notranslate"><span class="pre">No</span> <span class="pre">module</span> <span class="pre">named</span> <span class="pre">'sverchok-4'</span></code>,
+rename <code class="docutils literal notranslate"><span class="pre">sverchok-4.2</span></code> to <code class="docutils literal notranslate"><span class="pre">sverchok</span></code> in Blender’s user add-ons directory
+(<code class="docutils literal notranslate"><span class="pre">4.2/scripts/addons</span></code>), restart Blender, and enable Sverchok again.</p>
+<p>To install the archive, open the property window in Blender (<kbd class="kbd docutils literal notranslate">Ctrl</kbd>+<kbd class="kbd docutils literal notranslate">Alt</kbd>+<kbd class="kbd docutils literal notranslate">U</kbd>):</p>
 <img alt="https://user-images.githubusercontent.com/5783432/118532329-849b4600-b74f-11eb-9751-5a12446cf6b2.jpg" src="https://user-images.githubusercontent.com/5783432/118532329-849b4600-b74f-11eb-9751-5a12446cf6b2.jpg" />
 <p>Choose add-on tab, push <em>install from file</em> button and choose downloaded ZIP archive file:</p>
 <img alt="https://user-images.githubusercontent.com/28003269/125616217-76604b16-fddc-4d51-b144-127e1443104f.png" src="https://user-images.githubusercontent.com/28003269/125616217-76604b16-fddc-4d51-b144-127e1443104f.png" />

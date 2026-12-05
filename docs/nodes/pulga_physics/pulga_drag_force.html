@@ -418,6 +418,7 @@
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#functionality">Functionality</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#input">Input</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#examples">Examples</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#acceleration-and-matching">Acceleration and matching</a></li>
 </ul>
             </nav>
         </div>
@@ -465,6 +466,17 @@
 <li><p>Pulga Physics-&gt; <a class="reference internal" href="pulga_vector_force.html"><span class="doc">Pulga Vector Force</span></a></p></li>
 <li><p>Pulga Physics-&gt; <a class="reference internal" href="pulga_timed_force.html"><span class="doc">Pulga Timed Force</span></a></p></li>
 </ul>
+</section>
+<section id="acceleration-and-matching">
+<h2>Acceleration and matching<a class="headerlink" href="#acceleration-and-matching" title="Link to this heading">#</a></h2>
+<p><strong>Use Numba</strong> in the N-panel is enabled by default when JIT is available.
+Disable it to use NumPy. Both paths use the same force law and support scalar
+or repeat-last per-particle Magnitude and Exponent values. If Fit changes
+radii, drag uses the current radii in that iteration when placed after Fit.</p>
+<p>With Exponent = 1, the force simplifies to <code class="docutils literal notranslate"><span class="pre">-velocity</span> <span class="pre">*</span> <span class="pre">Magnitude</span> <span class="pre">*</span> <span class="pre">radius**2</span></code>.
+The NumPy implementation uses this expression directly. Other exponents retain
+the speed-dependent law. Compilation errors warn and fall back before force
+accumulation; runtime errors propagate without retrying partially applied forces.</p>
 </section>
 </section>
 
@@ -518,6 +530,7 @@
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#functionality">Functionality</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#input">Input</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#examples">Examples</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#acceleration-and-matching">Acceleration and matching</a></li>
 </ul>
   </nav></div>
 

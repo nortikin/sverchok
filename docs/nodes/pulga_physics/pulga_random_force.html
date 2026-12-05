@@ -418,6 +418,7 @@
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#functionality">Functionality</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#input">Input</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#examples">Examples</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#independent-seeded-streams">Independent seeded streams</a></li>
 </ul>
             </nav>
         </div>
@@ -477,6 +478,15 @@
 <a class="reference external image-reference" href="https://github.com/nortikin/sverchok/assets/14288520/1605073d-6577-4f31-a5e6-2faf22c64e69"><img alt="https://github.com/nortikin/sverchok/assets/14288520/1605073d-6577-4f31-a5e6-2faf22c64e69" src="https://github.com/nortikin/sverchok/assets/14288520/1605073d-6577-4f31-a5e6-2faf22c64e69" />
 </a>
 </section>
+<section id="independent-seeded-streams">
+<h2>Independent seeded streams<a class="headerlink" href="#independent-seeded-streams" title="Link to this heading">#</a></h2>
+<p>Each force owns a seeded random stream. It does not reseed NumPy’s global
+generator, and adding another Random Force cannot change its sequence.
+Magnitude and Variation repeat their last value to match the particle count.
+A single force preserves the previous seeded sequence for the same parameters.
+Scenes with multiple Random Force nodes may change because their streams are
+now independent instead of sharing global generator state.</p>
+</section>
 </section>
 
 
@@ -529,6 +539,7 @@
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#functionality">Functionality</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#input">Input</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#examples">Examples</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#independent-seeded-streams">Independent seeded streams</a></li>
 </ul>
   </nav></div>
 
