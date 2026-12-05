@@ -95,7 +95,9 @@ Install Sverchok like any other Blender addon.
 
 ### Troubleshooting Installation Errors
 
-If installing from a release zip containing a folder named `sverchok-master.x.y.z`, rename it to `sverchok-master` since folder names with dots are invalid Python package names.
+If the release source ZIP contains a folder with a dot in its name, such as `sverchok-4.2`, extract the ZIP and rename that folder to `sverchok`. Zip the folder itself so the new archive has a single top-level folder and contains `sverchok/__init__.py`. Select the new ZIP in Blender.
+
+If Blender already reports `No module named 'sverchok-4'`, rename `sverchok-4.2` to `sverchok` in Blender's user add-ons directory (`4.2/scripts/addons`), restart Blender, and enable Sverchok again.
 
 If using releases from [here](https://github.com/nortikin/sverchok/releases), note that these versioned zips are intended for testing older Sverchok versions with legacy .blend files and Blender versions, not for initial installations.
 
