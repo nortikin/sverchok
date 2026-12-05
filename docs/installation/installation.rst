@@ -12,7 +12,17 @@ But when you update addon with button inside nodes N panel it takes from main br
 occurs inside master `you can download zip archive with latest changes from main GitHub page <https://github.com/nortikin/sverchok/archive/refs/heads/master.zip>`_.
 Also watchout on `main page in branches <https://github.com/nortikin/sverchok>`_.
 
-After the Sverchok archive is downloaded open property window in Blender (:kbd:`Ctrl+Alt+U`):
+If you downloaded the master ZIP, go straight to the Blender installation steps below.
+For a release source ZIP with a dot in its top-level folder name, such as ``sverchok-4.2``,
+extract the ZIP and rename that folder to ``sverchok``. Zip the folder itself so the new
+archive has a single top-level folder and contains ``sverchok/__init__.py``.
+Select this new ZIP when installing in Blender.
+
+If you already installed the 4.2 archive and Blender reports ``No module named 'sverchok-4'``,
+rename ``sverchok-4.2`` to ``sverchok`` in Blender's user add-ons directory
+(``4.2/scripts/addons``), restart Blender, and enable Sverchok again.
+
+To install the archive, open the property window in Blender (:kbd:`Ctrl+Alt+U`):
 
 .. image:: https://user-images.githubusercontent.com/5783432/118532329-849b4600-b74f-11eb-9751-5a12446cf6b2.jpg
 
