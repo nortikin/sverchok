@@ -422,17 +422,14 @@ def _restore_polygons(vertices, faces, origins, cut_edges, source_faces, toleran
         if v != start or len(polygon) != len(successor):
             return None  # multiple loops / hole, cannot express as one n-gon
         coords = vertices[polygon]
-        total_area = np.zeros(3)
-        for j in range(len(coords)):
-            total_area += np.cross(coords[j], coords[(j + 1) % len(coords)])
+        total_area = np.cross(coords, np.roll(coords, -1, axis=0)).sum(axis=0)
         ng_area = .5 * np.linalg.norm(total_area)
         tri_area = 0.0
         for fi in indices:
-            tri = faces[fi]
-            for j in range(1, len(tri) - 1):
-                tri_area += .5 * np.linalg.norm(np.cross(
-                    vertices[tri[j]] - vertices[tri[0]],
-                    vertices[tri[j + 1]] - vertices[tri[0]]))
+            xyz = vertices[faces[fi]]
+            legs_a = xyz[1:-1] - xyz[0]
+            legs_b = xyz[2:] - xyz[0]
+            tri_area += .5 * float(np.linalg.norm(np.cross(legs_a, legs_b), axis=1).sum())
         if abs(ng_area - tri_area) > max(tolerance * 10 * max(1.0, np.sqrt(tri_area)), tri_area * 1e-7):
             return None
         return polygon
@@ -457,72 +454,94 @@ def _restore_polygons(vertices, faces, origins, cut_edges, source_faces, toleran
 
 def _simplify_interior_cut_vertices(vertices, faces, origins, cut_edges, original_vertex_count,
                                     source_faces, tolerance):
-    """Remove redundant seam vertices left by temporary triangulation.
+    """Remove redundant seam vertices incrementally, avoiding repeated full scans.
 
-    Never remove source vertices or points shared by different source faces;
-    only degree-two collinear seam vertices strictly inside a source n-gon.
-    Removing a vertex updates every incident polygon at once, preventing
-    T-junctions. The resulting cut-edge set is reconstructed accordingly.
+    This is equivalent to the original smallest-eligible-vertex iteration. Face
+    membership only changes for the removed vertex, and cut adjacency only for
+    its two seam neighbours. A heap maintains deterministic candidate order.
     """
+    from heapq import heappush, heappop
+
     source_faces = [list(map(int, f)) for f in source_faces]
     faces = [list(f) for f in faces]
     marked = set(cut_edges)
-    while True:
-        by_vertex = {}
-        for idx, face in enumerate(faces):
-            for v in face:
-                by_vertex.setdefault(int(v), set()).add(idx)
-        chain_neighbors = {}
-        for a, b in marked:
-            chain_neighbors.setdefault(a, set()).add(b)
-            chain_neighbors.setdefault(b, set()).add(a)
-        candidate = None
-        for v in sorted(chain_neighbors):
-            if v < original_vertex_count or v not in by_vertex:
-                continue
-            neighbors = chain_neighbors[v]
-            if len(neighbors) != 2:
-                continue
-            n0, n1 = sorted(neighbors)
-            incident = by_vertex[v]
-            if len(incident) != 2 or len({int(origins[i]) for i in incident}) != 1:
-                continue
-            oid = int(origins[next(iter(incident))])
-            if len(source_faces[oid]) < 3:
-                continue
-            # It must be strictly in the source face interior, never on an
-            # original edge, including a boundary shared with another face.
-            polygon = source_faces[oid]
-            on_border = any(_on_edge_3d(vertices[v], vertices[polygon[j]],
-                                     vertices[polygon[(j+1) % len(polygon)]], tolerance)
-                            for j in range(len(polygon)))
-            if on_border:
-                continue
-            if any(len(faces[i]) < 4 for i in incident):
-                continue
-            if any({faces[i][(faces[i].index(v)-1) % len(faces[i])],
-                     faces[i][(faces[i].index(v)+1) % len(faces[i])]} != neighbors
-                   for i in incident):
-                continue
-            a, b, p = vertices[n0], vertices[n1], vertices[v]
-            vec = b-a
-            dist_sq = float(np.dot(vec,vec))
-            if dist_sq <= tolerance * tolerance:
-                continue
-            factor = float(np.dot(p-a,vec) / dist_sq)
-            if not (0.0 < factor < 1.0) or np.linalg.norm(p-(a+factor*vec)) > tolerance:
-                continue
-            candidate = (v, n0, n1, incident)
-            break
-        if candidate is None:
-            break
-        v, n0, n1, incident = candidate
+    by_vertex = {}
+    for idx, face in enumerate(faces):
+        for v in face:
+            by_vertex.setdefault(int(v), set()).add(idx)
+    chain_neighbors = {}
+    for a, b in marked:
+        chain_neighbors.setdefault(a, set()).add(b)
+        chain_neighbors.setdefault(b, set()).add(a)
+
+    # Cache only classification independent of subsequent face changes.
+    on_border_cache = {}
+    queue = []
+    scheduled = set()
+
+    def enqueue(v):
+        if v < original_vertex_count or v in scheduled or len(chain_neighbors.get(v, ())) != 2:
+            return
+        if len(by_vertex.get(v, ())) != 2:
+            return
+        heappush(queue, v)
+        scheduled.add(v)
+
+    for v in chain_neighbors:
+        enqueue(v)
+
+    while queue:
+        v = heappop(queue)
+        scheduled.remove(v)
+        if v < original_vertex_count or v not in by_vertex:
+            continue
+        neighbors = chain_neighbors.get(v, ())
+        if len(neighbors) != 2:
+            continue
+        n0, n1 = sorted(neighbors)
+        incident = by_vertex[v]
+        if len(incident) != 2 or len({int(origins[i]) for i in incident}) != 1:
+            continue
+        oid = int(origins[next(iter(incident))])
+        polygon = source_faces[oid]
+        if len(polygon) < 3:
+            continue
+        if v not in on_border_cache:
+            on_border_cache[v] = any(
+                _on_edge_3d(vertices[v], vertices[polygon[j]],
+                            vertices[polygon[(j+1) % len(polygon)]], tolerance)
+                for j in range(len(polygon)))
+        if on_border_cache[v]:
+            continue
+        if any(len(faces[i]) < 4 for i in incident):
+            continue
+        if any({faces[i][(faces[i].index(v)-1) % len(faces[i])],
+                 faces[i][(faces[i].index(v)+1) % len(faces[i])]} != neighbors
+               for i in incident):
+            continue
+        a, b, p = vertices[n0], vertices[n1], vertices[v]
+        vec = b - a
+        dist_sq = float(np.dot(vec, vec))
+        if dist_sq <= tolerance * tolerance:
+            continue
+        factor = float(np.dot(p-a, vec) / dist_sq)
+        if not (0.0 < factor < 1.0) or np.linalg.norm(p - (a + factor * vec)) > tolerance:
+            continue
+
         for fi in incident:
             faces[fi].remove(v)
-        marked.discard(_edge_key(v, n0))
-        marked.discard(_edge_key(v, n1))
-        marked.add(_edge_key(n0, n1))
-    # Keep all original input IDs stable, remove unused *new* vertices.
+        del by_vertex[v]
+        marked.discard(_edge_key(v,n0))
+        marked.discard(_edge_key(v,n1))
+        marked.add(_edge_key(n0,n1))
+        chain_neighbors[n0].discard(v)
+        chain_neighbors[n1].discard(v)
+        chain_neighbors[n0].add(n1)
+        chain_neighbors[n1].add(n0)
+        del chain_neighbors[v]
+        enqueue(n0)
+        enqueue(n1)
+
     used = {int(x) for face in faces for x in face}
     kept = list(range(original_vertex_count)) + sorted(i for i in used if i >= original_vertex_count)
     rename = {old: new for new, old in enumerate(kept)}

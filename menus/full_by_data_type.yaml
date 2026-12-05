@@ -187,6 +187,7 @@
         - SvCSGBooleanNodeMK2
         - SvManifoldBooleanNode
         - SvInternalBooleanNode
+        - SvMeshBooleanNpNode
         - SvWafelNode
         - ---
         - SvStraightSkeleton2DOffset
