@@ -119,7 +119,7 @@ class SvSurfaceNormalsNode(SverchCustomTreeNode, bpy.types.Node):
         v_min = surface.get_v_min()
         v_max = surface.get_v_max()
         u_len = u_max - u_min
-        v_len = v_max - u_min
+        v_len = v_max - v_min
         us = (us - u_min) % u_len + u_min
         vs = (vs - v_min) % v_len + v_min
         return us, vs
@@ -162,6 +162,11 @@ class SvSurfaceNormalsNode(SverchCustomTreeNode, bpy.types.Node):
                     src_us = repeat_last_for_length(src_us, maxlen)
                     src_vs = repeat_last_for_length(src_vs, maxlen)
                     us, vs = np.array(src_us), np.array(src_vs)
+
+                if self.clamp_mode == 'CLAMP':
+                    us, vs = self._clamp(surface, us, vs)
+                elif self.clamp_mode == 'WRAP':
+                    us, vs = self._wrap(surface, us, vs)
 
                 data = surface.derivatives_data_array(us, vs)
 
