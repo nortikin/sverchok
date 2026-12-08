@@ -181,6 +181,10 @@ class PulgaSpringsNodeTests(unittest.TestCase):
                             self.assertLessEqual(solver.outputs['Residual'].sv_get()[0][0], solver.tolerance)
 
     def test_examples_category_discovered(self):
-        from sverchok.ui.sv_examples_menu import example_categories_names
-        self.assertIn('Pulga physics', [name for _, name in example_categories_names()])
-        self.assertIsNotNone(bpy.types.Menu.bl_rna_get_subclass_py('SV_MT_PyMenu_Pulga_physics'))
+        from sverchok.ui import sv_examples_menu as menu
+        self.assertIn('Pulga physics', [name for _, name in menu.example_categories_names()])
+        root = next(key for key in menu._catalog.roots if key[0] == 'Sverchok')
+        key = (root[0], root[1], ('Pulga physics',))
+        self.assertIn(key, menu._catalog.folders)
+        cls = menu.submenu_classes[key]
+        self.assertIs(bpy.types.Menu.bl_rna_get_subclass_py(cls.bl_idname), cls)
