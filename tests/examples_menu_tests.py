@@ -6,7 +6,7 @@ import json
 import tempfile
 import unittest
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import Mock, call, patch
 from zipfile import ZipFile
 
 import bpy
@@ -174,3 +174,57 @@ class ExampleMenuRegistrationTests(unittest.TestCase):
         menu.add_extra_examples(provider, self.root / 'A')
         with patch.object(menu, 'scan_catalog', side_effect=AssertionError('Unexpected scan')):
             self.assertEqual(len(menu._catalog.search(provider + ' example')), 1)
+
+
+class ExampleMainMenuTests(unittest.TestCase):
+    def test_builtin_categories_are_flat_and_external_libraries_are_grouped(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            for name in ('core/Geometry/Deep/example.json', 'core/Pulga/example.json',
+                         'core/root.json', 'external/Geometry/example.zip'):
+                path = root / name
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text('{}')
+            catalog = scan_catalog([('Sverchok', root / 'core'),
+                                    ('Open3d', root / 'external')])
+            core, external = catalog.roots
+            geometry, pulga = catalog.folders[core].children
+            layout = Mock()
+            with patch.object(menu, '_catalog', catalog):
+                menu._draw_examples_menu(layout)
+            self.assertEqual(layout.mock_calls, [
+                call.menu(menu_identifier(geometry), text='Geometry', icon='FILE_FOLDER'),
+                call.menu(menu_identifier(pulga), text='Pulga', icon='FILE_FOLDER'),
+                call.operator('node.tree_importer_silent', text='root.json'),
+                call.menu(menu_identifier(external), text='Open3d', icon='FILE_FOLDER'),
+                call.separator(),
+                call.row(),
+                call.row().operator('node.sv_search_examples', icon='VIEWZOOM'),
+                call.operator('node.sv_refresh_examples', icon='FILE_REFRESH'),
+            ])
+            self.assertEqual(layout.row.return_value.operator_context, 'INVOKE_DEFAULT')
+            self.assertEqual(menu.SV_OT_RefreshExamples.bl_label, 'Update Examples')
+
+    def test_builtin_only_and_empty_menu(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            (root / 'Geometry').mkdir()
+            (root / 'Geometry' / 'example.json').write_text('{}')
+            catalog = scan_catalog([('Sverchok', root)])
+            layout = Mock()
+            with patch.object(menu, '_catalog', catalog):
+                menu._draw_examples_menu(layout)
+            layout.menu.assert_called_once_with(
+                menu_identifier(catalog.folders[catalog.roots[0]].children[0]),
+                text='Geometry', icon='FILE_FOLDER')
+            layout.row.return_value.operator.assert_called_once_with(
+                'node.sv_search_examples', icon='VIEWZOOM')
+            layout.prop.assert_not_called()
+
+            empty = scan_catalog([])
+            layout = Mock()
+            with patch.object(menu, '_catalog', empty):
+                menu._draw_examples_menu(layout)
+            layout.menu.assert_not_called()
+            layout.label.assert_called_once_with(text='No examples found')
+            layout.operator.assert_called_once_with('node.sv_refresh_examples', icon='FILE_REFRESH')
