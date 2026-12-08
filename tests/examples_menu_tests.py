@@ -128,7 +128,6 @@ class ExampleMenuRegistrationTests(unittest.TestCase):
         self.assertIs(bpy.types.Menu.bl_rna_get_subclass_py(cls_a.bl_idname), cls_a)
         self.assertIs(bpy.types.Menu.bl_rna_get_subclass_py(cls_b.bl_idname), cls_b)
         menu.extra_examples.pop(a)  # Existing extensions use this direct API.
-        self.assertEqual(menu._refresh_timer(), menu.REFRESH_INTERVAL)
         self.assertNotIn(key_a, menu.submenu_classes)
         self.assertIsNone(bpy.types.Menu.bl_rna_get_subclass_py(cls_a.bl_idname))
         self.assertIs(menu.submenu_classes[key_b], cls_b)
@@ -144,7 +143,10 @@ class ExampleMenuRegistrationTests(unittest.TestCase):
         key = (provider, canonical_root(root), ('Nested', 'Deep'))
         self.assertNotIn(key, menu.submenu_classes)
         path = self.put('A/Nested/Deep/example.json')
-        menu._refresh_timer()
+        # Filesystem changes alone do not modify the cached catalog.
+        self.assertNotIn(key, menu.submenu_classes)
+        self.assertEqual(menu._catalog.search(provider + ' nested deep example'), [])
+        menu.refresh_examples()
         cls = menu.submenu_classes[key]
         self.assertIs(bpy.types.Menu.bl_rna_get_subclass_py(cls.bl_idname), cls)
         self.assertEqual(len(menu._catalog.search(provider + ' nested deep example')), 1)
@@ -154,4 +156,20 @@ class ExampleMenuRegistrationTests(unittest.TestCase):
         menu._refresh_timer()
         self.assertNotIn(key, menu.submenu_classes)
         self.assertIsNone(bpy.types.Menu.bl_rna_get_subclass_py(cls.bl_idname))
-        self.assertTrue(bpy.app.timers.is_registered(menu._refresh_timer))
+
+    def test_direct_mapping_registration_and_removal(self):
+        provider = self.providers[0]
+        self.put('A/Shared/example.json')
+        root = self.root / 'A'
+        key = (provider, canonical_root(root), ('Shared',))
+        menu.extra_examples[provider] = root
+        self.assertIn(key, menu.submenu_classes)
+        del menu.extra_examples[provider]
+        self.assertNotIn(key, menu.submenu_classes)
+
+    def test_cached_search_does_not_scan_filesystem(self):
+        provider = self.providers[0]
+        self.put('A/Shared/example.json')
+        menu.add_extra_examples(provider, self.root / 'A')
+        with patch.object(menu, 'scan_catalog', side_effect=AssertionError('Unexpected scan')):
+            self.assertEqual(len(menu._catalog.search(provider + ' example')), 1)
