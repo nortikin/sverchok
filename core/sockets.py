@@ -27,13 +27,15 @@ from bpy.props import StringProperty, BoolProperty, FloatVectorProperty, IntProp
 from bpy.types import NodeTree, NodeSocket
 
 from sverchok.core.socket_conversions import ConversionPolicies
-from sverchok.core.socket_data import sv_get_socket, sv_set_socket, sv_forget_socket
+from sverchok.core.socket_data import (
+    sv_get_socket, sv_set_socket, sv_forget_socket, sv_set_raw_output_socket,
+    sv_get_raw_output_socket, sv_forget_raw_output_socket, _NO_CACHED_DATA)
 from sverchok.core.sv_custom_exceptions import SvNoDataError
 
 from sverchok.data_structure import (
     enum_item_4,
     get_other_socket, replace_socket,
-    SIMPLE_DATA_TYPES,
+    SIMPLE_DATA_TYPES, get_data_nesting_level,
     flatten_data, graft_data, map_at_level, wrap_data, unwrap_data)
 
 from sverchok.settings import get_param
@@ -119,6 +121,40 @@ class SV_MT_SocketOptionsMenu(bpy.types.Menu):
         layout = self.layout
         if hasattr(context.socket, 'draw_menu_items'):
             context.socket.draw_menu_items(context, layout)
+
+def _preview_flatten_data(data, target_level, data_types, max_items=2):
+    level = get_data_nesting_level(data, data_types)
+    if level < target_level:
+        raise TypeError("Insufficient nesting for flatten")
+    if level == target_level:
+        return data[:max_items]
+    result = []
+    for item in data[:max_items]:
+        result.extend(_preview_flatten_data(item, target_level, data_types, max_items - len(result)))
+        if len(result) == max_items:
+            break
+    return result
+
+
+def _preview_graft_data(data, item_level, data_types, max_items=2):
+    level = get_data_nesting_level(data, data_types)
+    if level < item_level:
+        raise TypeError("Insufficient nesting for graft")
+    if level == item_level:
+        return [data]
+    return [_preview_graft_data(item, item_level, data_types, max_items) for item in data[:max_items]]
+
+
+def _preview_graft_2(data, max_items=2):
+    level = get_data_nesting_level(data, STANDARD_TYPES)
+    if level == 0:
+        raise TypeError("Topology requires a list")
+    sample = data[:max_items]
+    if level == 1:
+        minimum = min(sample)
+        return [[item - minimum for item in sample]]
+    return [_preview_graft_2(item, max_items) for item in sample]
+
 
 class SvSocketProcessing():
     """
@@ -254,11 +290,64 @@ class SvSocketProcessing():
     def can_wrap(self):
         return self.is_output or self.allow_wrap
 
+    flatten_data_types = SIMPLE_DATA_TYPES
+    graft_data_types = SIMPLE_DATA_TYPES
+    graft_item_level = 0
+
+    def get_flatten_data_types(self):
+        return self.flatten_data_types
+
+    def get_graft_data_types(self):
+        return self.graft_data_types
+
+    def _preview_postprocess_output(self, data, flags):
+        result = data
+        if flags['use_flatten_topology']:
+            result = _preview_flatten_data(data, 3, self.get_flatten_data_types())
+        if flags['use_flatten'] or flags['use_simplify']:
+            level = 1 if flags['use_flatten'] else 2
+            result = _preview_flatten_data(data, level, self.get_flatten_data_types())
+        if flags['use_graft']:
+            result = _preview_graft_data(result, self.graft_item_level, self.get_graft_data_types())
+        elif flags['use_graft_2']:
+            result = _preview_graft_2(result)
+        if flags['use_unwrap']:
+            result = unwrap_data(result)
+        if flags['use_wrap']:
+            result = wrap_data(result)
+        return result
+
+    def is_menu_option_valid(self, prop_name):
+        if not self.is_output or getattr(self, prop_name, False):
+            return True
+        data = sv_get_raw_output_socket(self)
+        if data is _NO_CACHED_DATA:
+            return True
+        flags = {name: getattr(self, name, False) for name in (
+            'use_flatten_topology', 'use_flatten', 'use_simplify', 'use_graft',
+            'use_graft_2', 'use_wrap', 'use_unwrap')}
+        flags[prop_name] = True
+        for first, second in [('use_flatten', 'use_simplify'), ('use_unwrap', 'use_wrap')]:
+            if prop_name == first:
+                flags[second] = False
+            elif prop_name == second:
+                flags[first] = False
+        try:
+            len(self._preview_postprocess_output(data, flags))
+        except Exception:
+            return False
+        return True
+
+    def _draw_menu_prop(self, layout, prop_name):
+        col = layout.column()
+        col.enabled = self.is_menu_option_valid(prop_name)
+        col.prop(self, prop_name)
+
     def draw_simplify_modes(self, layout):
         if self.can_flatten():
-            layout.prop(self, 'use_flatten')
+            self._draw_menu_prop(layout, 'use_flatten')
         if self.can_simplify():
-            layout.prop(self, 'use_simplify')
+            self._draw_menu_prop(layout, 'use_simplify')
 
     def preprocess_input(self, data):
         result = data
@@ -303,14 +392,14 @@ class SvSocketProcessing():
 
     def draw_menu_items(self, context, layout):
         if self.can_flatten_topology():
-            layout.prop(self, 'use_flatten_topology')
+            self._draw_menu_prop(layout, 'use_flatten_topology')
         self.draw_simplify_modes(layout)
         if self.can_graft():
-            layout.prop(self, 'use_graft')
+            self._draw_menu_prop(layout, 'use_graft')
         if self.can_unwrap():
-            layout.prop(self, 'use_unwrap')
+            self._draw_menu_prop(layout, 'use_unwrap')
         if self.can_wrap():
-            layout.prop(self, 'use_wrap')
+            self._draw_menu_prop(layout, 'use_wrap')
 
     def copy_options(self, other):
         for identifier, prop in SvSocketProcessing.__annotations__.items():
@@ -451,10 +540,19 @@ class SvSocketCommon(SvSocketProcessing):
     def sv_set(self, data):
         """Set data, provide context in case the node can be evaluated several times in different context"""
         if self.is_output:
-            data = self.postprocess_output(data)
-
-        # it's expensive to call sv_get method to update the number in other places
-        self.objects_number = len(data)
+            raw_data = data
+            try:
+                data = self.postprocess_output(raw_data)
+                self.objects_number = len(data)
+            except Exception:
+                sv_set_raw_output_socket(self, raw_data)
+                raise
+            if data is raw_data:
+                sv_forget_raw_output_socket(self)
+            else:
+                sv_set_raw_output_socket(self, raw_data)
+        else:
+            self.objects_number = len(data)
 
         sv_set_socket(self, data)
 
@@ -678,6 +776,8 @@ class SvMatrixSocket(NodeSocket, SvSocketCommon):
     quick_link_to_node = 'SvMatrixInNodeMK4'
     nesting_level: IntProperty(default=1)
 
+    flatten_data_types = graft_data_types = (Matrix,)
+
     def do_flatten(self, data):
         return flatten_data(data, 1, data_types=(Matrix,))
 
@@ -740,6 +840,8 @@ class SvVerticesSocket(SocketDomain, NodeSocket, SvSocketCommon):
             c1.prop(self, "expanded", icon='TRIA_DOWN', text="")
             row = c2.row(align=True)
             row.template_component_menu(prop_origin, prop_name, name=self.label or self.name)
+
+    graft_item_level = 1
 
     def do_graft(self, data):
         return graft_data(data, item_level=1)
@@ -806,6 +908,8 @@ class SvQuaternionSocket(NodeSocket, SvSocketCommon):
             c1.prop(self, "expanded", icon='TRIA_DOWN', text="")
             row = c2.row(align=True)
             row.template_component_menu(prop_origin, prop_name, name=self.label or self.name)
+
+    flatten_data_types = graft_data_types = (Quaternion,)
 
     def do_flatten(self, data):
         return flatten_data(data, 1, data_types=(Quaternion,))
@@ -980,15 +1084,15 @@ class SvStringsSocket(SocketDomain, NodeSocket, SvSocketCommon):
     def draw_menu_items(self, context, layout):
         self.draw_simplify_modes(layout)
         if self.can_flatten_topology():
-            layout.prop(self, 'use_flatten_topology')
+            self._draw_menu_prop(layout, 'use_flatten_topology')
         if self.can_graft():
-            layout.prop(self, 'use_graft')
+            self._draw_menu_prop(layout, 'use_graft')
             if not self.use_flatten:
-                layout.prop(self, 'use_graft_2')
+                self._draw_menu_prop(layout, 'use_graft_2')
         if self.can_unwrap():
-            layout.prop(self, 'use_unwrap')
+            self._draw_menu_prop(layout, 'use_unwrap')
         if self.can_wrap():
-            layout.prop(self, 'use_wrap')
+            self._draw_menu_prop(layout, 'use_wrap')
 
     def do_flat_topology(self, data):
         return flatten_data(data, 3)
@@ -998,6 +1102,8 @@ class SvStringsSocket(SocketDomain, NodeSocket, SvSocketCommon):
 
     def do_simplify(self, data):
         return flatten_data(data, 2)
+
+    graft_data_types = STANDARD_TYPES
 
     def do_graft(self, data):
         return graft_data(data, item_level=0, data_types = STANDARD_TYPES)
@@ -1135,6 +1241,8 @@ class SvDictionarySocket(NodeSocket, SvSocketCommon):
     color = (1.0, 1.0, 1.0, 1.0)
     quick_link_to_node = 'SvDictionaryIn'
 
+    flatten_data_types = graft_data_types = (dict,)
+
     def do_flatten(self, data):
         return flatten_data(data, 1, data_types=(dict,))
 
@@ -1169,6 +1277,8 @@ class SvSurfaceSocket(NodeSocket, SvSocketCommon):
 
     color = (0.4, 0.2, 1.0, 1.0)
 
+    flatten_data_types = graft_data_types = (SvSurface,)
+
     def do_flatten(self, data):
         return flatten_data(data, 1, data_types=(SvSurface,))
 
@@ -1196,6 +1306,8 @@ class SvCurveSocket(NodeSocket, SvSocketCommon):
         super().draw_menu_items(context, layout)
         layout.prop(self, 'reparametrize')
 
+    flatten_data_types = graft_data_types = (SvCurve,)
+
     def do_flatten(self, data):
         return flatten_data(data, 1, data_types=(SvCurve,))
 
@@ -1222,6 +1334,8 @@ class SvScalarFieldSocket(NodeSocket, SvSocketCommon):
     color = (0.9, 0.4, 0.1, 1.0)
     default_conversion_name = ConversionPolicies.FIELD.conversion_name
 
+    flatten_data_types = graft_data_types = (SvScalarField,)
+
     def do_flatten(self, data):
         return flatten_data(data, 1, data_types=(SvScalarField,))
 
@@ -1235,6 +1349,8 @@ class SvVectorFieldSocket(NodeSocket, SvSocketCommon):
 
     color = (0.1, 0.1, 0.9, 1.0)
     default_conversion_name = ConversionPolicies.FIELD.conversion_name
+
+    flatten_data_types = graft_data_types = (SvVectorField,)
 
     def do_flatten(self, data):
         return flatten_data(data, 1, data_types=(SvVectorField,))
@@ -1253,6 +1369,12 @@ class SvSolidSocket(NodeSocket, SvSocketCommon):
         from sverchok.dependencies import FreeCAD
         import Part
         return flatten_data(data, 1, data_types=(Part.Shape,))
+
+    def get_flatten_data_types(self):
+        import Part
+        return (Part.Shape,)
+
+    get_graft_data_types = get_flatten_data_types
 
     def do_graft(self, data):
         from sverchok.dependencies import FreeCAD
