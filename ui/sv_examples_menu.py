@@ -5,7 +5,7 @@
 # SPDX-License-Identifier: GPL3
 # License-Filename: LICENSE
 
-import logging
+from collections.abc import MutableMapping
 from os.path import basename
 from zipfile import BadZipFile
 from pathlib import Path
@@ -98,15 +98,41 @@ class SW_OT_Orbit_Around_Selection(Operator):
             bpy.context.preferences.inputs.use_mouse_depth_navigate = bpy.context.preferences.inputs.use_rotate_around_active
         return {'FINISHED'}
 
-logger = logging.getLogger('sverchok')
+class ExampleLibraries(MutableMapping):
+    """Legacy mapping API with synchronous updates on provider changes.
 
-# Keep this mapping and the old factory public: existing extensions modify
-# the mapping directly and register their own category classes.
-extra_examples = {}
+    Old add-ons use extra_examples.pop() during unregister. Treat this like
+    remove_extra_examples(), without polling the filesystem in the background.
+    """
+    def __init__(self):
+        self._paths = {}
+
+    def __getitem__(self, provider):
+        return self._paths[provider]
+
+    def __setitem__(self, provider, path):
+        self._paths[provider] = Path(path)
+        refresh_examples()
+
+    def __delitem__(self, provider):
+        del self._paths[provider]
+        refresh_examples()
+
+    def __iter__(self):
+        return iter(self._paths)
+
+    def __len__(self):
+        return len(self._paths)
+
+    def copy(self):
+        return self._paths.copy()
+
+
+# Existing extensions retain their own legacy submenu classes.
+extra_examples = ExampleLibraries()
 submenu_classes = {}  # Only classes owned by Sverchok, keyed by catalog key.
 _catalog = Catalog((), {}, ())
 _registered = False
-REFRESH_INTERVAL = 3.0
 
 
 def _libraries():
@@ -147,8 +173,8 @@ def _make_catalog_menu(key):
 def refresh_examples():
     """Rescan and reconcile only changed menu classes, outside UI drawing.
 
-    Call from Blender's main thread (e.g. an add-on register function).
-    The timer also detects direct changes to the legacy mapping and disk.
+    Call from Blender's main thread during registration, library changes or
+    an explicit user refresh. Normal drawing and searching use the index.
     """
     global _catalog
     if not _registered:
@@ -174,26 +200,14 @@ def refresh_examples():
     _catalog = new_catalog
 
 
-def _refresh_timer():
-    if not _registered:
-        return None
-    try:
-        refresh_examples()
-    except Exception:
-        logger.exception("Could not refresh Sverchok examples")
-    return REFRESH_INTERVAL
-
-
 def add_extra_examples(provider, path):
     """Register or replace an example library; retains the legacy API."""
-    extra_examples[provider] = Path(path)
-    refresh_examples()
+    extra_examples[provider] = path
 
 
 def remove_extra_examples(provider):
     """Unregister a provider without touching other libraries."""
     extra_examples.pop(provider, None)
-    refresh_examples()
 
 
 def example_categories_names():
@@ -284,7 +298,7 @@ class SV_MT_LayoutsExamples(bpy.types.Menu):
 
 
 # Blender's dynamic enum requires Python to keep references to its strings.
-# Use a snapshot for the duration of a search, independent of timer refreshes.
+# Use a snapshot for the duration of a search, independent of catalog changes.
 _search_items = []
 _search_paths = {}
 
@@ -307,7 +321,6 @@ class SV_OT_SearchExamples(bpy.types.Operator):
 
     def invoke(self, context, event):
         global _search_items, _search_paths
-        refresh_examples()
         _search_paths = {}
         _search_items = []
         for number, item in enumerate(_catalog.examples):
@@ -322,8 +335,7 @@ class SV_OT_SearchExamples(bpy.types.Operator):
 
     def execute(self, context):
         item = _search_paths.get(self.example)
-        # Revalidate against disk and the registered libraries before import.
-        refresh_examples()
+        # Check the current index; the importer checks the selected file on disk.
         if item is None or item not in _catalog.examples:
             self.report({'WARNING'}, "Example is no longer available")
             return {'CANCELLED'}
@@ -449,7 +461,6 @@ def register():
         bpy.utils.register_class(cls)
     _registered = True
     refresh_examples()
-    bpy.app.timers.register(_refresh_timer, first_interval=REFRESH_INTERVAL, persistent=True)
     bpy.types.NODE_HT_header.append(node_examples_pulldown)
     bpy.types.NODE_HT_header.append(node_settings_pulldown)
 
@@ -457,8 +468,6 @@ def register():
 def unregister():
     global _registered, _catalog
     _registered = False
-    if bpy.app.timers.is_registered(_refresh_timer):
-        bpy.app.timers.unregister(_refresh_timer)
     bpy.types.NODE_HT_header.remove(node_settings_pulldown)
     bpy.types.NODE_HT_header.remove(node_examples_pulldown)
     for cls in reversed(list(submenu_classes.values())):
