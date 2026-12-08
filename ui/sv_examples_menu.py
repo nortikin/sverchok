@@ -266,35 +266,25 @@ class SV_MT_LayoutsExamples(bpy.types.Menu):
         return _in_sverchok_editor(context)
 
     def draw(self, context):
-        layout = self.layout
-        row = layout.row()
-        row.operator_context = 'INVOKE_DEFAULT'
-        row.operator('node.sv_search_examples', icon='VIEWZOOM')
-        layout.operator('node.sv_refresh_examples', icon='FILE_REFRESH')
-        row = layout.row(align=True)
-        row.prop(context.window_manager, 'sv_examples_search_string', icon='VIEWZOOM', text="")
-        if context.window_manager.sv_examples_search_string:
-            row.operator('wm.sv_examples_clear_search', text="", icon='X')
-        layout.separator()
+        _draw_examples_menu(self.layout)
 
-        query = context.window_manager.sv_examples_search_string.strip()
-        if query:
-            examples = _catalog.search(query)
-            if not examples:
-                layout.label(text="No examples found")
-            previous = None
-            for example in examples:
-                key = (example.provider, example.root)
-                if key != previous:
-                    layout.label(text=example.provider)
-                    previous = key
-                _draw_example(layout, example, ' / '.join(example.relative))
+
+def _draw_examples_menu(layout):
+    """Show built-in categories directly, with external libraries grouped."""
+    for key in _catalog.roots:
+        if key[0] == 'Sverchok':
+            _draw_folder(layout, key)
         else:
-            for key in _catalog.roots:
-                layout.menu(menu_identifier(key), text=_catalog.folders[key].label,
-                            icon='FILE_FOLDER')
-            if not _catalog.roots:
-                layout.label(text="No examples found")
+            layout.menu(menu_identifier(key), text=_catalog.folders[key].label,
+                        icon='FILE_FOLDER')
+    if not _catalog.roots:
+        layout.label(text="No examples found")
+
+    layout.separator()
+    row = layout.row()
+    row.operator_context = 'INVOKE_DEFAULT'
+    row.operator('node.sv_search_examples', icon='VIEWZOOM')
+    layout.operator('node.sv_refresh_examples', icon='FILE_REFRESH')
 
 
 # Blender's dynamic enum requires Python to keep references to its strings.
@@ -345,7 +335,7 @@ class SV_OT_SearchExamples(bpy.types.Operator):
 class SV_OT_RefreshExamples(bpy.types.Operator):
     """Refresh registered example libraries from disk now"""
     bl_idname = 'node.sv_refresh_examples'
-    bl_label = "Refresh Examples"
+    bl_label = "Update Examples"
 
     @classmethod
     def poll(cls, context):
@@ -408,37 +398,12 @@ class SvNodeTreeImporterSilent(bpy.types.Operator):
         return {'FINISHED'}
 
 
-# Operators for search functionality
-class SV_OT_ToggleExamplesSearch(bpy.types.Operator):
-    """Toggle between search and categories view"""
-    bl_idname = "wm.sv_examples_toggle_search"
-    bl_label = "Toggle Examples Search"
-
-    def execute(self, context):
-        wm = context.window_manager
-        wm.sv_examples_show_search = not wm.sv_examples_show_search
-        if not wm.sv_examples_show_search:
-            wm.sv_examples_search_string = ""  # Clear search when switching to categories
-        return {'FINISHED'}
-
-
-class SV_OT_ClearExamplesSearch(bpy.types.Operator):
-    """Clear search string"""
-    bl_idname = "wm.sv_examples_clear_search"
-    bl_label = "Clear Examples Search"
-
-    def execute(self, context):
-        context.window_manager.sv_examples_search_string = ""
-        return {'FINISHED'}
-
 classes = [
     SW_OT_Orbit_Around_Selection,
     SW_OT_Console,
     SV_MT_LayoutsExamples,
     SV_MT_LayoutsSplash,
     SvNodeTreeImporterSilent,
-    SV_OT_ToggleExamplesSearch,
-    SV_OT_ClearExamplesSearch,
     SV_OT_SearchExamples,
     SV_OT_RefreshExamples,
 ]
@@ -447,16 +412,6 @@ classes = [
 
 def register():
     global _registered
-    bpy.types.WindowManager.sv_examples_search_string = bpy.props.StringProperty(
-        name="Search Examples",
-        description="Search through Sverchok examples",
-        default=""
-    )
-    bpy.types.WindowManager.sv_examples_show_search = bpy.props.BoolProperty(
-        name="Show Search",
-        description="Show search field instead of categories",
-        default=False
-    )
     for cls in classes:
         bpy.utils.register_class(cls)
     _registered = True
@@ -478,5 +433,3 @@ def unregister():
     _search_paths.clear()
     for cls in reversed(classes):
         bpy.utils.unregister_class(cls)
-    del bpy.types.WindowManager.sv_examples_search_string
-    del bpy.types.WindowManager.sv_examples_show_search
