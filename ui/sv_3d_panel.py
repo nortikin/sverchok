@@ -72,6 +72,7 @@ class SV_UL_NodeTreePropertyList(bpy.types.UIList):
 
                 row.operator('node.popup_edit_label', text='', icon='GREASEPENCIL').prop_index = index
                 row.prop(item, 'show_tree', text='', icon=f"RESTRICT_VIEW_{'OFF' if item.show_tree else 'ON'}")
+                
 
         elif prop.type == 'NODE':
             row_space = row.row()
@@ -181,6 +182,7 @@ class Sv3dPropItem(bpy.types.PropertyGroup):
                 scale_x = 6.5 if bpy.context.preferences.addons.get(sverchok.__name__).preferences.over_sized_buttons else 5.0
                 row.ui_units_x = scale_x
                 row.operator('node.sverchok_bake_all', text='B').node_tree_name = list_item.tree_name
+                row.operator('node.sverchok_update_current', text='U').node_group = list_item.tree_name
                 row.prop(tree, 'sv_show',
                          icon=f"RESTRICT_VIEW_{'OFF' if tree.sv_show else 'ON'}", text=' ')
                 row.prop(tree, 'sv_animate', icon='ANIM', text=' ')

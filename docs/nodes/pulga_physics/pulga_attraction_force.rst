@@ -34,7 +34,7 @@ Options
 
 **Mode**: Algorithm used to calculate attractions. Offers '**Brute Force**' and '**Kd-tree**'
 
-- **Kd-tree**: this is the fastest mode but in order to work it needs '**Scipy**' and '**Cython**' dependencies to be installed. In this mode the attraction continues even if the vertices are colliding
+- **Kd-tree**: accelerated neighbor queries using SciPy. Cython is not a runtime requirement.
 
     .. image:: https://github.com/nortikin/sverchok/assets/14288520/b87f2ad1-e8e3-4937-adab-6baa99c3bbc6
       :target: https://github.com/nortikin/sverchok/assets/14288520/b87f2ad1-e8e3-4937-adab-6baa99c3bbc6
@@ -55,3 +55,18 @@ Example
 * Viz-> :doc:`Viewer Draw </nodes/viz/viewer_draw_mk4>`
 * Pulga Physics-> :doc:`Pulga Physics Solver </nodes/pulga_physics/pulga_physics_solver>`
 * Pulga Physics-> :doc:`Pulga Drag Force </nodes/pulga_physics/pulga_drag_force>`
+
+Matching and backend consistency
+--------------------------------
+
+Strength accepts a scalar or a repeat-last per-particle list. A particle's
+Strength scales its influence on the other particle in each pair. The two
+algorithms use the same distance cutoff and radii-based overlap test for
+**Stop when colliding**. Mass affects force magnitude, not contact distance.
+If Fit precedes Attraction, both algorithms use the radii updated by Fit in
+that iteration, including when particles begin or cease to overlap.
+Coincident particles contribute zero attraction because no direction is defined.
+
+Kd-tree requires SciPy only. Brute Force works without SciPy, but allocates
+all particle pairs and can require substantial memory for large systems.
+Pair indices widen automatically beyond the signed 16-bit vertex range.

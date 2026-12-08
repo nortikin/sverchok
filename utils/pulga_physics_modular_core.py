@@ -5,6 +5,9 @@
 # SPDX-License-Identifier: GPL3
 # License-Filename: LICENSE
 
+from math import sqrt
+import warnings
+
 import numpy as np
 from mathutils.bvhtree import BVHTree
 from sverchok.utils.modules.vector_math_utils import angle_between, unit_vector
@@ -13,9 +16,24 @@ if FreeCAD is not None:
     import Part
     from  FreeCAD import Base
 from sverchok.utils.surface.freecad import is_solid_face_surface
-from sverchok.dependencies import scipy
+from sverchok.dependencies import numba, scipy
 from sverchok.utils.sv_mesh_utils import polygons_to_edges_np
 from sverchok.utils.modules.edge_utils import adjacent_faces_number
+
+
+def _compile_numba(kernel, arguments):
+    """Compile before calling a kernel which mutates particle state.
+
+    Only compilation errors recover to NumPy. Runtime errors propagate; retrying
+    after a kernel has started could apply some forces or steps twice.
+    """
+    try:
+        kernel.compile(tuple(numba.typeof(value) for value in arguments))
+    except numba.core.errors.NumbaError as error:
+        warnings.warn(f"Pulga Numba compilation failed; using NumPy: {error}",
+                      RuntimeWarning, stacklevel=2)
+        return False
+    return True
 
 def np_dot(u, v, axis=1):
     return np.sum(u * v, axis=axis)
@@ -25,11 +43,15 @@ def reflect(v1, mirror):
     dot2 = 2 * np.sum(mirror * v1, axis=1)
     return v1 - (dot2[:, np.newaxis] * mirror)
 
+def _pair_index_dtype(n):
+    return np.int16 if n <= np.iinfo(np.int16).max + 1 else np.int32
+
+
 def cross_indices3(n):
     '''create crossed indices'''
 
     nu = np.sum(np.arange(n, dtype=np.int64))
-    ind = np.zeros((nu, 2), dtype=np.int16)
+    ind = np.zeros((nu, 2), dtype=_pair_index_dtype(n))
     c = 0
     for i in range(n-1):
         l = n-i-1
@@ -133,8 +155,34 @@ def bvh_safe_check(verts, pols):
                 raise Exception(f"Index {c} should be less than vertices length ({len_v})")
 
 
+def _accumulate_point_attractors(verts, points, strengths, cutoffs, decays, resultant):
+    for i in range(len(verts)):
+        sx = sy = sz = 0.0
+        for j in range(len(points)):
+            x = verts[i, 0] - points[j, 0]
+            y = verts[i, 1] - points[j, 1]
+            z = verts[i, 2] - points[j, 2]
+            distance = sqrt(x*x + y*y + z*z)
+            if distance > cutoffs[j] or distance == 0:
+                continue
+            denominator = min(1e4, max(1e-2, distance ** decays[j]))
+            sx -= x * strengths[j] / denominator
+            sy -= y * strengths[j] / denominator
+            sz -= z * strengths[j] / denominator
+        resultant[i, 0] += sx
+        resultant[i, 1] += sy
+        resultant[i, 2] += sz
+
+
+_point_attractors_numba = None
+if numba is not None and not numba.config.DISABLE_JIT:
+    _point_attractors_numba = numba.njit(
+        cache=True, boundscheck=True, error_model="numpy")(_accumulate_point_attractors)
+HAS_NUMBA_ATTRACTORS = _point_attractors_numba is not None
+
+
 class SvAttractorsForce():
-    def __init__(self, location, strength, clamp, decay_power):
+    def __init__(self, location, strength, clamp, decay_power, use_numba=True):
 
         np_location = np.array(location)
         np_strength = np.array(strength)
@@ -146,21 +194,39 @@ class SvAttractorsForce():
         self.use_attractors = np.any(params[1] != 0)
         self.clamp = params[2]
         self.decay = params[3]
+        self.use_numba = use_numba
 
 
 
     def setup(self, ps):
-        pass
+        self._numba_ready = False
+        self._numba_parameters = None
+        if self.use_numba and HAS_NUMBA_ATTRACTORS:
+            self._numba_parameters = tuple(np.ascontiguousarray(value, dtype=np.float64)
+                for value in (self.points, self.strength, self.clamp, self.decay))
 
 
     def add(self, ps):
         if not self.use_attractors:
             return
+        if (self._numba_parameters is not None and ps.verts.shape == (ps.v_len, 3)
+                and ps.verts.dtype == np.float64 and ps.force_resultant.dtype == np.float64
+                and ps.force_resultant.shape == ps.verts.shape
+                and ps.force_resultant.flags.writeable):
+            arguments = (ps.verts, *self._numba_parameters, ps.force_resultant)
+            if not self._numba_ready:
+                self._numba_ready = _compile_numba(_point_attractors_numba, arguments)
+                if not self._numba_ready:
+                    self._numba_parameters = None
+            if self._numba_ready:
+                _point_attractors_numba(*arguments)
+                return
         v_attract = ps.verts[np.newaxis, :, :] - self.points[:, np.newaxis, :]
         dist_attract = np.linalg.norm(v_attract, axis=2)
         mask = dist_attract > self.clamp[:, np.newaxis]
         mask_true = np.invert(mask)
-        dist_attract2 = np.power(dist_attract, self.decay[:, np.newaxis])
+        dist_attract2 = np.power(np.where(dist_attract == 0, 1., dist_attract),
+                                self.decay[:, np.newaxis])
         dist_attract_cor = np.clip(dist_attract2[mask_true], 1e-2, 1e4)
 
         v_attract *= self.strength[:, np.newaxis, np.newaxis]
@@ -250,18 +316,16 @@ class SvAttractorsPlaneForce():
             return
 
         v_attract = ps.verts[np.newaxis, :, :] - self.points[:, np.newaxis, :]
-        dist_attract = np_dot(v_attract, self.normal[:, np.newaxis, :], axis=2)
-
-        mask = dist_attract > self.clamp[:, np.newaxis]
-        mask_true = np.invert(mask)
-        plane_side = dist_attract < 0
-        dist_attract2 = np.power(dist_attract, self.decay[:, np.newaxis])
-        dist_attract_cor = np.clip(dist_attract2, 1e-2, 1e4)
-        dist_attract_cor[plane_side] *= -1
-
-        v_attract_normal = self.normal[:, np.newaxis, :] / dist_attract_cor[:, :, np.newaxis] * self.strength[:, np.newaxis, np.newaxis]
-        v_attract[mask_true] = -v_attract_normal[mask_true]
-        v_attract[mask, :] = 0
+        signed_distance = np_dot(v_attract, self.normal[:, np.newaxis, :], axis=2)
+        distance = np.abs(signed_distance)
+        active = (distance <= self.clamp[:, np.newaxis]) & (distance != 0)
+        # Substitute one only for inactive entries; negative/fractional powers
+        # never evaluate at zero or at a signed distance.
+        powered = np.power(np.where(active, distance, 1.), self.decay[:, np.newaxis])
+        denominator = np.clip(powered, 1e-2, 1e4)
+        scale = -np.sign(signed_distance) * self.strength[:, np.newaxis] / denominator
+        scale[~active] = 0
+        v_attract = self.normal[:, np.newaxis, :] * scale[:, :, np.newaxis]
 
         r_attract = np.sum(v_attract, axis=0)
         ps.force_resultant += r_attract
@@ -382,7 +446,7 @@ class SvBoundingSphereForce():
         dist = np.linalg.norm(vs, axis=1)
         mask = dist + ps.rads > self.radius
         vs_normal = vs[mask]/dist[mask, np.newaxis]
-        ps.verts[mask] = vs_normal*(self.radius - ps.rads[mask])[:,np.newaxis]
+        ps.verts[mask] = self.center + vs_normal*(self.radius - ps.rads[mask])[:,np.newaxis]
 
         ps.vel[mask] = project_on_plane(ps.vel[mask], vs_normal)
         ps.force_resultant[mask] = project_on_plane(ps.force_resultant[mask], vs_normal)
@@ -405,10 +469,10 @@ class SvBoundingSphereSurfaceForce():
         vs = ps.verts - self.center
         dist = np.linalg.norm(vs, axis=1)
         mask = dist == 0
-        vs[mask]=ps.verts[mask]+[[1,0,0]]
+        vs[mask] = [1., 0., 0.]
         dist[mask] = 1
         vs_normal = vs/dist[:, np.newaxis]
-        ps.verts = vs_normal * self.radius
+        ps.verts = self.center + vs_normal * self.radius
 
         ps.vel = project_on_plane(ps.vel, vs_normal)
         ps.force_resultant = project_on_plane(ps.force_resultant, vs_normal)
@@ -483,6 +547,8 @@ class SvBoundingMeshForce():
 
 class SvBoundingSolidForce():
     def __init__(self, solid, volume=False):
+        # Keep the full solid for reliable inside/outside tests.
+        self.volume_shape = solid if isinstance(solid, Part.Solid) else None
 
         if isinstance(solid, Part.Solid):
             self.shape = solid.OuterShell
@@ -500,9 +566,24 @@ class SvBoundingSolidForce():
         vertex = Part.Vertex(Base.Vector(v))
 
         dist = self.shape.distToShape(vertex)
-        if str(dist[2][0][0]) == "b'Face'":
+        # 'Face'/'Edge'/'Vertex' or b'Face'/b'Edge'/b'Vertex'.
+        # The old str(bytes) comparison mistakenly classified str 'Face'
+        # as a vertex, causing "Sequence index out of range".
+        if len(dist) < 3 or not dist[1] or not dist[2] or not dist[2][0]:
+            raise RuntimeError(
+                'Pulga Boundaries Solid: FreeCAD distToShape did not return '
+                'a valid closest point and subelement.'
+            )
+        element_type = dist[2][0][0]
+        if isinstance(element_type, bytes):
+            element_type = element_type.decode('utf-8', errors='replace')
+        elif not isinstance(element_type, str):
+            element_type = str(element_type)
+        if element_type.startswith("b'") and element_type.endswith("'"):
+            element_type = element_type[2:-1]
+        if element_type == 'Face':
             normal = self.shape.Faces[dist[2][0][1]].normalAt(*dist[2][0][2])
-        elif str(dist[2][0][0]) == "b'Edge'":
+        elif element_type == 'Edge':
             edge = self.shape.Edges[dist[2][0][1]]
             vector = self.shape.Edges[dist[2][0][1]].valueAt(dist[2][0][2])
             face_list = self.shape.ancestorsOfType(edge, Part.Face)
@@ -525,7 +606,7 @@ class SvBoundingSolidForce():
                 normal[2] /= count
             else:
                 normal = [0, 0, 1]
-        else:
+        elif element_type == 'Vertex':
             vertex = self.shape.Vertexes[dist[2][0][1]]
             face_list = self.shape.ancestorsOfType(vertex, Part.Face)
             normal = [0, 0, 0]
@@ -547,6 +628,11 @@ class SvBoundingSolidForce():
                 normal[2] /= count
             else:
                 normal = [0, 0, 1]
+        else:
+            raise RuntimeError(
+                'Pulga Boundaries Solid: unsupported FreeCAD closest '
+                f'subelement {element_type!r}'
+            )
         return dist[1][0][0], normal
 
     def find(self, verts):
@@ -562,20 +648,17 @@ class SvBoundingSolidForce():
             norm[2] = normal[2]
 
     def find_masked(self, verts, mask):
-        v_nearest = self.nearest
-        v_normals = self.normals
-        for v, near, norm in zip(verts[mask], v_nearest[mask], v_normals[mask]):
-            nearest, normal = self.find_closest(v)
-            near[0] = nearest[0]
-            near[1] = nearest[1]
-            near[2] = nearest[2]
-            norm[0] = normal[0]
-            norm[1] = normal[1]
-            norm[2] = normal[2]
+        # Boolean indexing (self.nearest[mask]) returns a COPY in NumPy.
+        # Write by the original particle index so add_volume reads the results.
+        for i in np.flatnonzero(mask):
+            nearest, normal = self.find_closest(verts[i])
+            self.nearest[i] = nearest
+            self.normals[i] = normal
 
     def is_outside(self, verts):
 
-        return np.array([not self.shape.isInside(Base.Vector(v), 1e-6, False) for v in verts], dtype=np.bool_)
+        inside_shape = self.volume_shape if self.volume_shape is not None else self.shape
+        return np.array([not inside_shape.isInside(Base.Vector(v), 1e-6, False) for v in verts], dtype=np.bool_)
     def setup(self, ps):
         self.nearest = np.zeros(ps.verts.shape, dtype=np.float64)
         self.normals = np.zeros(ps.verts.shape, dtype=np.float64)
@@ -611,15 +694,18 @@ class SvRandomForce():
         self.random_variation = random_variation
 
     def setup(self, ps):
-        np.random.seed(int(self.seed))
-        self.random_v = self.random_force * np.random.random((ps.v_len, 3)) - self.random_force / 2
+        self._random = np.random.RandomState(int(self.seed))
+        self._force, self._variation = numpy_fit_long_repeat(
+            [self.random_force, self.random_variation], ps.v_len)
+        self.random_variate = np.any(self._variation > 1e-6)
+        self.random_v = self._force * self._random.random_sample((ps.v_len, 3)) - self._force / 2
 
 
     def add(self, ps):
 
         if self.random_variate:
-            random_var = 2 * self.random_force * np.random.random((ps.v_len, 3)) - self.random_force
-            self.random_v = self.random_v * (1 - self.random_variation) + random_var * self.random_variation
+            random_var = 2 * self._force * self._random.random_sample((ps.v_len, 3)) - self._force
+            self.random_v = self.random_v * (1 - self._variation) + random_var * self._variation
         ps.force_resultant += self.random_v
 
 
@@ -717,10 +803,16 @@ class SvAttractionForce():
 
     def add_brute_force(self, ps):
         relations = ps.relations
+        mask = relations.dist < self.max_distance
         if self.stop_on_collide:
-            mask = np.all((relations.dist < self.max_distance, relations.attract_mask), axis=0)
-        else:
-            mask = relations.dist < self.max_distance
+            if ps.size_change:
+                # Fit can grow/shrink particles after relations_update. Use
+                # the current radii, as the Kd-tree implementation does.
+                first, second = relations.indexes.T
+                mask &= relations.dist >= ps.rads[first] + ps.rads[second]
+            else:
+                mask &= relations.attract_mask
+        mask &= relations.dist > 0
         index_non_inter = ps.relations.indexes[mask]
         id0 = index_non_inter[:, 0]
         id1 = index_non_inter[:, 1]
@@ -732,6 +824,8 @@ class SvAttractionForce():
         att = self.f_magnitude
         len0, len1 = [att, att] if self.uniform_magnitude else [att[id1], att[id0]]
 
+        if not self.uniform_magnitude:
+            len0, len1 = len0[:, np.newaxis], len1[:, np.newaxis]
         np.add.at(ps.force_resultant, id0, -direction * len0)
         np.add.at(ps.force_resultant, id1, direction * len1)
 
@@ -745,25 +839,21 @@ class SvAttractionForce():
             dif_v = ps.verts[id0, :] - ps.verts[id1, :]
 
             dist = np.linalg.norm(dif_v, axis=1)
+            active = (dist > 0) & (dist < self.max_distance)
             if self.stop_on_collide:
-                collide_mask = dist > ps.mass[id0] * ps.mass[id1]
-                dist_cor = np.clip(dist[collide_mask], 1e-6, 1e4)
-                dist2 = np.power(dist[collide_mask], self.decay)[:, np.newaxis]
-                normal_v = dif_v[collide_mask] / dist_cor[:, np.newaxis]
-                id0 = indexes[collide_mask, 0]
-                id1 = indexes[collide_mask, 1]
-                mass_product = (ps.mass[id0] * ps.mass[id1])
-            else:
-
-                mass_product = ps.mass[id0] * ps.mass[id1]
-                dist_cor = np.clip(dist, 1e-6, 1e4)
-                dist2 = np.power(dist, self.decay)[:, np.newaxis]
-                normal_v = dif_v / dist_cor[:, np.newaxis]
+                active &= dist >= ps.rads[id0] + ps.rads[id1]
+            id0, id1 = id0[active], id1[active]
+            mass_product = ps.mass[id0] * ps.mass[id1]
+            dist_cor = np.clip(dist[active], 1e-6, 1e4)
+            dist2 = np.power(dist[active], self.decay)[:, np.newaxis]
+            normal_v = dif_v[active] / dist_cor[:, np.newaxis]
 
             direction = normal_v / dist2 * mass_product[:, np.newaxis]
 
             att = self.f_magnitude
             len0, len1 = [att, att] if self.uniform_magnitude else [att[id1], att[id0]]
+            if not self.uniform_magnitude:
+                len0, len1 = len0[:, np.newaxis], len1[:, np.newaxis]
             np.add.at(ps.force_resultant, id0, -direction * len0)
             np.add.at(ps.force_resultant, id1, direction * len1)
 
@@ -801,7 +891,7 @@ class SvAlignForce():
 
     def add_brute_force(self, ps):
         relations = ps.relations
-        mask = relations.dist_cor < self.max_distance
+        mask = relations.dist < self.max_distance
         id0 = relations.indexes[mask, 0]
         id1 = relations.indexes[mask, 1]
         dist2 = np.power(relations.dist_cor[mask], self.decay)
@@ -825,7 +915,9 @@ class SvAlignForce():
         if len(indexes) > 0:
             dif_v = ps.verts[indexes[:, 0], :] - ps.verts[indexes[:, 1], :]
             dist = np.linalg.norm(dif_v, axis=1)
-            dist_cor = np.clip(dist, 1e-6, 1e4)
+            active = dist < self.max_distance
+            indexes = indexes[active]
+            dist_cor = np.clip(dist[active], 1e-6, 1e4)
             id0 = indexes[:, 0]
             id1 = indexes[:, 1]
             dist2 = np.power(dist_cor, self.decay)
@@ -868,7 +960,7 @@ class SvFitForce():
 
     def setup(self, ps):
         ps.aware = True
-        self.all_range = np.arange(ps.v_len, dtype=np.int16)
+        self.all_range = np.arange(ps.v_len, dtype=np.intp)
 
         for need in self.needs:
             ps.relations.needed[need] = True
@@ -915,13 +1007,64 @@ class SvFitForce():
             ps.rads = np.clip(ps.rads, self.min_radius, self.max_radius)
 
 
+class SvFitForceMk2(SvFitForce):
+    def __init__(self, magnitude, min_radius, max_radius, mode, use_kdtree=False):
+        super().__init__(np.asarray(magnitude, dtype=float), min_radius, max_radius,
+                         mode, use_kdtree)
+
+    def setup(self, ps):
+        super().setup(ps)
+        self.all_range = np.arange(ps.v_len, dtype=np.intp)
+
+    def add_brute_force(self, ps):
+        super().add_brute_force(ps)
+        self._update_mass(ps)
+
+    def add_kdt(self, ps):
+        super().add_kdt(ps)
+        self._update_mass(ps)
+
+    def _update_mass(self, ps):
+        ps.mass = ps.density * np.power(ps.rads, 3)
+        # Relations are prepared before forces run. Later Attraction forces
+        # must see the new masses in both Brute Force and Kd-tree modes.
+        if 'mass_product' in ps.relations.needed:
+            first, second = ps.relations.indexes.T
+            ps.relations.mass_product = ps.mass[first] * ps.mass[second]
+
+
+def _accumulate_drag(velocity, radii, magnitude, exponent, linear, resultant):
+    for i in range(len(velocity)):
+        x, y, z = velocity[i, 0], velocity[i, 1], velocity[i, 2]
+        radius = radii[0 if len(radii) == 1 else i]
+        coefficient = magnitude[0 if len(magnitude) == 1 else i] * radius * radius
+        if linear:
+            resultant[i, 0] -= x * coefficient
+            resultant[i, 1] -= y * coefficient
+            resultant[i, 2] -= z * coefficient
+        else:
+            speed = sqrt(x*x + y*y + z*z)
+            denominator = speed if speed else 1.
+            power = denominator ** exponent[0 if len(exponent) == 1 else i]
+            resultant[i, 0] -= (x / denominator) * power * coefficient
+            resultant[i, 1] -= (y / denominator) * power * coefficient
+            resultant[i, 2] -= (z / denominator) * power * coefficient
+
+
+_drag_numba = None
+if numba is not None and not numba.config.DISABLE_JIT:
+    _drag_numba = numba.njit(cache=True, boundscheck=True, error_model="numpy")(_accumulate_drag)
+HAS_NUMBA_DRAG = _drag_numba is not None
+
+
 class SvDragForce():
 
-    def __init__(self, drag_force, exponent):
+    def __init__(self, drag_force, exponent, use_numba=True):
 
         self.magnitude = np.array(drag_force)
         self.surf = 0
         self.exponent = exponent
+        self.use_numba = use_numba
         self.add = self.add_size_change
 
 
@@ -932,32 +1075,62 @@ class SvDragForce():
         else:
             self.ap_magnitude = numpy_fit_long_repeat([self.magnitude], ps.v_len)[0]
         if len(self.exponent) < 2:
-            self.ap_exponent = self.exponent
+            self.ap_exponent = np.asarray(self.exponent)
         else:
-            self.ap_exponent = numpy_fit_long_repeat([self.exponent], ps.v_len)[0]
+            self.ap_exponent = numpy_fit_long_repeat([np.asarray(self.exponent)], ps.v_len)[0]
 
+        self._linear = bool(np.all(self.ap_exponent == 1))
         self.surf = np.power(ps.rads, 2)
         if not size_change:
             self.constant = (self.ap_magnitude * self.surf)[:, np.newaxis]
 
-            self.add = self.add_constant_size
+            self._add_numpy = self.add_constant_size
         else:
-            self.add = self.add_size_change
-            self.ap_magnitude = self.magnitude[:, np.newaxis]
+            self._add_numpy = self.add_size_change
+        self.add = self._add_numpy
+        self._numba_ready = False
+        if self.use_numba and HAS_NUMBA_DRAG:
+            self._numba_parameters = tuple(np.ascontiguousarray(value, dtype=np.float64)
+                for value in (self.ap_magnitude, self.ap_exponent))
+            self.add = self.add_accelerated
+
+    def add_accelerated(self, ps):
+        if (ps.vel.shape != (ps.v_len, 3) or ps.vel.dtype != np.float64
+                or ps.rads.ndim != 1 or ps.rads.size not in (1, ps.v_len)
+                or ps.rads.dtype != np.float64
+                or ps.force_resultant.shape != ps.vel.shape
+                or ps.force_resultant.dtype != np.float64
+                or not ps.force_resultant.flags.writeable):
+            self._add_numpy(ps)
+            return
+        arguments = (ps.vel, ps.rads, *self._numba_parameters, self._linear, ps.force_resultant)
+        if not self._numba_ready:
+            self._numba_ready = _compile_numba(_drag_numba, arguments)
+            if not self._numba_ready:
+                self.add = self._add_numpy
+        if self._numba_ready:
+            _drag_numba(*arguments)
+        else:
+            self._add_numpy(ps)
 
     def add_size_change(self, ps):
+        self.surf = np.power(ps.rads, 2)
+        if self._linear:
+            ps.force_resultant -= ps.vel * (self.ap_magnitude * self.surf)[:, np.newaxis]
+            return
         vel_mag = np.linalg.norm(ps.vel, axis=1)
         vel_mag_zero = vel_mag == 0
         vel_mag[vel_mag_zero] = 1
         vel_mag2 = np.power(vel_mag, self.ap_exponent)
         vel_norm = ps.vel/vel_mag[:, np.newaxis]
-        self.surf = np.power(ps.rads, 2)
-        drag = -vel_norm * self.ap_magnitude * vel_mag2[:, np.newaxis] * self.surf[:, np.newaxis]
+        drag = -vel_norm * self.ap_magnitude[:, np.newaxis] * vel_mag2[:, np.newaxis] * self.surf[:, np.newaxis]
 
         ps.force_resultant += drag
 
     def add_constant_size(self, ps):
-
+        if self._linear:
+            ps.force_resultant -= ps.vel * self.constant
+            return
         vel_mag = np.linalg.norm(ps.vel, axis=1)
         vel_mag_zero = vel_mag == 0
         vel_mag[vel_mag_zero] = 1
@@ -1007,6 +1180,46 @@ class SvWorldForce():
         ps.force_resultant += self.force_final
 
 
+class SvWorldForceMk2():
+    def __init__(self, force, strength, mass_proportional):
+        strength, vectors = numpy_match_long_repeat([
+            np.asarray(strength, dtype=float), np.asarray(force, dtype=float)])
+        self.force = vectors * strength[:, np.newaxis]
+        self.mass_proportional = mass_proportional
+
+    def _matched_force(self, vertex_count):
+        if len(self.force) == 1:
+            return self.force
+        return numpy_fit_long_repeat([self.force], vertex_count)[0]
+
+    def load_for(self, vertex_count, mass):
+        force = self._matched_force(vertex_count)
+        return force * mass[:, np.newaxis] if self.mass_proportional else force
+
+    def setup(self, ps):
+        self.force_final = self._matched_force(ps.v_len)
+        if self.mass_proportional and ps.size_change:
+            self.add = self.apply_mass_proportional
+        elif self.mass_proportional:
+            self.force_final = self.force_final * ps.mass[:, np.newaxis]
+            self.add = self.apply_constant
+        elif self.force_final.shape == (1, 3) and np.count_nonzero(self.force_final) == 1:
+            self.axis = int(np.flatnonzero(self.force_final[0])[0])
+            self.component = self.force_final[0, self.axis]
+            self.add = self.apply_axis
+        else:
+            self.add = self.apply_constant
+
+    def apply_mass_proportional(self, ps):
+        ps.force_resultant += self.force_final * ps.mass[:, np.newaxis]
+
+    def apply_constant(self, ps):
+        ps.force_resultant += self.force_final
+
+    def apply_axis(self, ps):
+        ps.force_resultant[:, self.axis] += self.component
+
+
 
 class SvFieldForce():
     def __init__(self, field, strength, mass_proportional):
@@ -1053,6 +1266,26 @@ class SvFieldForce():
         self.add_func(ps)
 
 
+class SvFieldForceMk2():
+    def __init__(self, field, strength, mass_proportional):
+        self.field = field
+        self.mass_proportional = mass_proportional
+        self.strength = np.asarray(strength)
+        self.active = np.any(self.strength != 0)
+
+    def setup(self, ps):
+        self.strength_per_particle = numpy_fit_long_repeat([self.strength], ps.v_len)[0]
+
+    def add(self, ps):
+        if not self.active:
+            return
+        components = self.field.evaluate_grid(ps.verts[:, 0], ps.verts[:, 1], ps.verts[:, 2])
+        for axis, values in enumerate(components):
+            if self.mass_proportional:
+                values = np.multiply(values, ps.mass)
+            ps.force_resultant[:, axis] += values * self.strength_per_particle
+
+
 def pin_type_get(pin_type):
 
     if isinstance(pin_type[0], str):
@@ -1073,51 +1306,101 @@ def pin_type_get(pin_type):
 
 class SvPinForce():
     def __init__(self, indices, pin_type, pins_goal_pos, use_pins_goal):
-
         self.pins = np.array(indices)
-        self.unpinned = []
         self.use_pins_goal = use_pins_goal
         self.pins_goal_pos = np.array(pins_goal_pos)
         self.pin_force = True
         self.pin_type = pin_type_get(pin_type)
 
     def setup(self, ps):
-        if self.pins.dtype == np.int32:
-            if len(self.pins) == len(ps.verts):
-                self.pins = self.pins == 1
-                self.unpinned = np.invert(self.pins)
-            else:
-                self.unpinned = np.ones(len(ps.verts), dtype=np.bool_)
-                self.unpinned[self.pins] = False
-        for axis in self.pin_type:
-            ps.vel[self.pins, axis] = 0
+        pins = self.pins
+        if pins.size == 0:
+            pins = np.empty(0, dtype=np.intp)
+        if pins.dtype == np.int32 and len(pins) == len(ps.verts):
+            pins = pins == 1
+        if pins.dtype == np.bool_ and pins.ndim == 1:
+            if pins.size not in (0, len(ps.verts)):
+                raise IndexError("Pin mask must match the number of vertices")
+            pins = np.flatnonzero(pins)
+
+        self._pin_indices = pins
+        self._free_axes = tuple(axis for axis in range(3) if axis not in self.pin_type)
+        if self._free_axes:
+            self._pinned_components = (pins[..., np.newaxis], self.pin_type)
+        else:
+            self._pinned_components = (pins, slice(None))
+        ps.vel[self._pinned_components] = 0
 
     def add(self, ps):
         if self.use_pins_goal:
-            ps.verts[self.pins, :] = self.pins_goal_pos
-        ps.params["Pins Reactions"][self.pins] = -ps.force_resultant[self.pins]
-        for i in range(3):
-            if not i in self.pin_type:
-                ps.params["Pins Reactions"][:, i] = 0
-        for axis in self.pin_type:
+            ps.verts[self._pin_indices, :] = self.pins_goal_pos
+        components = self._pinned_components
+        reactions = ps.params["Pins Reactions"]
+        reactions[components] = -ps.force_resultant[components]
+        # Preserve the order-dependent reactions of multiple Pin forces.
+        for axis in self._free_axes:
+            reactions[:, axis] = 0
+        ps.vel[components] = 0
+        ps.force_resultant[components] = 0
+        ps.params['unpinned'][self._pin_indices] = False
 
-            ps.vel[self.pins, axis] = 0
-            ps.force_resultant[self.pins, axis] = 0
 
-        ps.params['unpinned'][self.pins] = False
+def _accumulate_spring_forces(verts, first, second, rest, stiffness, limits,
+                              use_clamp, resultant, contributions):
+    for edge in range(len(first)):
+        a, b = first[edge], second[edge]
+        dx = verts[a, 0] - verts[b, 0]
+        dy = verts[a, 1] - verts[b, 1]
+        dz = verts[a, 2] - verts[b, 2]
+        distance = sqrt(dx * dx + dy * dy + dz * dz)
+        extension = distance - rest[0 if len(rest) == 1 else edge]
+        if use_clamp:
+            limit = limits[0 if len(limits) == 1 else edge]
+            extension = np.minimum(np.maximum(extension, -limit), limit)
+
+        denominator = distance if distance != 0.0 else 1.0
+        strength = extension * stiffness[0 if len(stiffness) == 1 else edge]
+        fx = (dx / denominator) * strength
+        fy = (dy / denominator) * strength
+        fz = (dz / denominator) * strength
+
+        resultant[a, 0] -= fx
+        resultant[a, 1] -= fy
+        resultant[a, 2] -= fz
+        contributions[edge, 0] = fx
+        contributions[edge, 1] = fy
+        contributions[edge, 2] = fz
+
+    # NumPy subtracts all first endpoints before adding the second endpoints.
+    # Preserve that order for vertices shared by several springs.
+    for edge in range(len(second)):
+        b = second[edge]
+        resultant[b, 0] += contributions[edge, 0]
+        resultant[b, 1] += contributions[edge, 1]
+        resultant[b, 2] += contributions[edge, 2]
+
+
+if numba is not None and not numba.config.DISABLE_JIT:
+    _accumulate_spring_forces_numba = numba.njit(cache=True, boundscheck=True)(
+        _accumulate_spring_forces)
+else:
+    _accumulate_spring_forces_numba = None
 
 
 class SvSpringsForce():
-    def __init__(self, springs, spring_k, fixed_len, clamp, use_fix_len):
+    def __init__(self, springs, spring_k, fixed_len, clamp, use_fix_len, use_numba=True):
         self.springs = np.array(springs)
         self.spring_k = np.array(spring_k)
         self.use_fix_len = use_fix_len
+        self.use_numba = use_numba
         self.fixed_len = fixed_len
         self.dist_rest = fixed_len
         self.clamp = np.array(clamp)
         self.use_clamp = np.any(self.clamp > 0)
 
     def setup(self, ps):
+        if not self.springs.size:
+            self.springs = np.empty((0, 2), dtype=np.intp)
         if self.use_fix_len or self.fixed_len[0] > 0:
             self.dist_rest = self.fixed_len
             self.clamp_distance = self.dist_rest * self.clamp
@@ -1125,10 +1408,41 @@ class SvSpringsForce():
             self.dist_rest = calc_rest_length(ps.verts, self.springs)
             self.clamp_distance = self.dist_rest * self.clamp
 
+        self._numba_parameters = None
+        self._numba_ready = False
+        if self.use_numba and _accumulate_spring_forces_numba is not None:
+            parameters = [np.asarray(value) for value in
+                          (self.dist_rest, self.spring_k, self.clamp_distance)]
+            if all(value.ndim == 1 and value.size in (1, len(self.springs))
+                   and value.dtype.kind in "bifu" and value.dtype.itemsize <= 8
+                   for value in parameters):
+                self._numba_parameters = tuple(
+                    np.ascontiguousarray(value, dtype=np.float64) for value in parameters)
+                self._spring_contributions = np.empty((len(self.springs), 3), dtype=np.float64)
+
+        self._id0, self._id1 = self.springs.T
+
     def add(self, ps):
 
-        id0 = self.springs[:, 0]
-        id1 = self.springs[:, 1]
+        id0 = self._id0
+        id1 = self._id1
+
+        # Other dtypes and broadcasting shapes keep NumPy's existing semantics.
+        if (self._numba_parameters is not None
+                and self.springs.dtype.kind in "iu"
+                and ps.verts.ndim == 2 and ps.verts.shape[1] == 3
+                and ps.verts.dtype == np.float64):
+            rest, stiffness, limits = self._numba_parameters
+            arguments = (
+                ps.verts, id0, id1, rest, stiffness, limits,
+                self.use_clamp, ps.force_resultant, self._spring_contributions)
+            if not self._numba_ready:
+                self._numba_ready = _compile_numba(_accumulate_spring_forces_numba, arguments)
+                if not self._numba_ready:
+                    self._numba_parameters = None
+            if self._numba_ready:
+                _accumulate_spring_forces_numba(*arguments)
+                return
 
         dif_v = ps.verts[id0, :] - ps.verts[id1, :]
         dist = np.linalg.norm(dif_v, axis=1)
@@ -1278,7 +1592,12 @@ class SvTimedForce():
             self.use_pins_goal = force.use_pins_goal
 
     def setup(self, ps):
-        self.force.setup(ps)
+        if hasattr(self, 'pin_force') and not (self.start <= ps.iteration < self.end):
+            velocity = ps.vel.copy()
+            self.force.setup(ps)
+            ps.vel[:] = velocity
+        else:
+            self.force.setup(ps)
 
 
     def add(self, ps):
@@ -1382,7 +1701,40 @@ def limit_speed(np_vel, max_vel):
     ''''constrain speed magniture'''
     vel_mag = np.linalg.norm(np_vel, axis=1)
     vel_exceded = vel_mag > max_vel
-    np_vel[vel_exceded] = np_vel[vel_exceded] / vel_mag[vel_exceded, np.newaxis] * max_vel
+    limits = max_vel if len(max_vel) == 1 else max_vel[vel_exceded, np.newaxis]
+    np_vel[vel_exceded] = np_vel[vel_exceded] / vel_mag[vel_exceded, np.newaxis] * limits
+
+
+def _integrate_particles(verts, vel, force, mass, max_vel, limit_velocity):
+    """Advance one solver step while keeping particle data in a single loop."""
+    for i in range(len(verts)):
+        particle_mass = mass[0 if len(mass) == 1 else i]
+        vx = vel[i, 0] + force[i, 0] / particle_mass
+        vy = vel[i, 1] + force[i, 1] / particle_mass
+        vz = vel[i, 2] + force[i, 2] / particle_mass
+
+        if limit_velocity:
+            limit = max_vel[0 if len(max_vel) == 1 else i]
+            speed = sqrt(vx * vx + vy * vy + vz * vz)
+            if speed > limit:
+                vx = vx / speed * limit
+                vy = vy / speed * limit
+                vz = vz / speed * limit
+
+        vel[i, 0], vel[i, 1], vel[i, 2] = vx, vy, vz
+        verts[i, 0] += vx
+        verts[i, 1] += vy
+        verts[i, 2] += vz
+        force[i, 0], force[i, 1], force[i, 2] = 0.0, 0.0, 0.0
+
+
+_integrate_particles_numba = None
+if numba is not None and not numba.config.DISABLE_JIT:
+    _integrate_particles_numba = numba.njit(
+        cache=True, boundscheck=True, error_model="numpy")(_integrate_particles)
+
+# The node uses the same availability check as the solver.
+HAS_NUMBA_INTEGRATION = _integrate_particles_numba is not None
 
 
 class PulgaSystem():
@@ -1390,8 +1742,11 @@ class PulgaSystem():
     verts, rads, vel, density = [[], [], [], []]
     v_len = []
     params = {}
-    def __init__(self, init_params):
+    def __init__(self, init_params, use_numba=True):
+        self.params = {}
         self.main_setup(init_params)
+        self.use_numba_integration = use_numba and HAS_NUMBA_INTEGRATION
+        self._numba_ready = False
         self.mass = self.density * np.power(self.rads, 3)
         self.random_v = []
         self.force_resultant = np.zeros((self.v_len, 3), dtype=np.float64)
@@ -1489,6 +1844,8 @@ class PulgaSystem():
             params['max_vel'] = numpy_fit_long_repeat([params['max_vel']], self.v_len)[0]
 
         self.density = np.array(density)
+        self._limit_velocity = bool(np.any(params['max_vel']))
+
         if len(density) > 1:
             self.density = numpy_fit_long_repeat([self.density], self.v_len)[0]
 
@@ -1538,6 +1895,32 @@ class PulgaSystem():
         self.verts += self.vel
         self.force_resultant[:] = 0
 
+    def integrate(self):
+        if self.use_numba_integration:
+            max_vel = self.params['max_vel']
+            limit_velocity = self._limit_velocity
+            arrays = (self.verts, self.vel, self.force_resultant)
+            xyz_shape = (self.v_len, 3)
+            # Keep NumPy's existing semantics for inputs with other data types
+            # or broadcasting shapes. Forces can replace arrays during a step.
+            if (all(data.shape == xyz_shape and data.dtype == np.float64
+                    and data.flags.writeable for data in arrays)
+                    and self.mass.dtype == np.float64 and self.mass.ndim == 1
+                    and self.mass.size in (1, self.v_len)
+                    and max_vel.ndim == 1 and max_vel.size in (1, self.v_len)
+                    and max_vel.dtype.kind in "bifu" and max_vel.dtype.itemsize <= 8):
+                arguments = (
+                    self.verts, self.vel, self.force_resultant, self.mass,
+                    max_vel, limit_velocity)
+                if not self._numba_ready:
+                    self._numba_ready = _compile_numba(_integrate_particles_numba, arguments)
+                    if not self._numba_ready:
+                        self.use_numba_integration = False
+                if self._numba_ready:
+                    _integrate_particles_numba(*arguments)
+                    return
+        self.apply_forces()
+
     def setup_forces(self):
         for force in self.forces:
             if hasattr(force, 'size_changer'):
@@ -1558,7 +1941,7 @@ class PulgaSystem():
 
             force.add(self)
         self.iteration += 1
-        self.apply_forces()
+        self.integrate()
 
 
 def local_dict(dictionaries, name):
@@ -1569,7 +1952,7 @@ def local_dict(dictionaries, name):
 def pulga_system_init(parameters, gates, out_lists, cache):
     '''the main function of the engine'''
 
-    ps = PulgaSystem(parameters)
+    ps = PulgaSystem(parameters, use_numba=gates.get("use_numba", True))
 
     iterations = parameters[1]
     iterations_max = max(iterations)
@@ -1607,7 +1990,8 @@ def prepare_output_data(ps, use_numpy_out):
     '''prepare data to output'''
 
     if use_numpy_out:
-        return [ps.verts, ps.rads, ps.vel, ps.params["Pins Reactions"][np.invert(ps.params['unpinned'])]]
+        return [ps.verts.copy(), ps.rads.copy(), ps.vel.copy(),
+                ps.params["Pins Reactions"][np.invert(ps.params['unpinned'])].copy()]
 
     return [ps.verts.tolist(), ps.rads.tolist(), ps.vel.tolist(), ps.params["Pins Reactions"][np.invert(ps.params['unpinned'])].tolist()]
 

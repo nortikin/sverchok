@@ -16,22 +16,20 @@
 #
 # ##### END GPL LICENSE BLOCK #####
 
-from math import sin, cos, pi, degrees, radians
-from mathutils import Matrix
 import bpy
-from bpy.props import BoolProperty, IntProperty, FloatProperty, FloatVectorProperty
+from bpy.props import BoolProperty, FloatProperty, FloatVectorProperty
 
 from sverchok.node_tree import SverchCustomTreeNode
 from sverchok.data_structure import (zip_long_repeat, updateNode)
-from sverchok.utils.pulga_physics_modular_core import SvWorldForce, SvFieldForce
+from sverchok.utils.pulga_physics_modular_core import SvWorldForceMk2, SvFieldForceMk2
 from sverchok.utils.field.vector import SvVectorField
 
-class SvPulgaVectorForceNode(SverchCustomTreeNode, bpy.types.Node):
+class SvPulgaVectorForceNodeMk2(SverchCustomTreeNode, bpy.types.Node):
     """
     Triggers: Directional Force
     Tooltip: Applies Force defined as a Vector or a Vector Field
     """
-    bl_idname = 'SvPulgaVectorForceNode'
+    bl_idname = 'SvPulgaVectorForceNodeMk2'
     bl_label = 'Pulga Vector Force'
     bl_icon = 'MOD_PHYSICS'
     sv_icon = 'SV_PULGA_VECTOR_FORCE'
@@ -69,13 +67,9 @@ class SvPulgaVectorForceNode(SverchCustomTreeNode, bpy.types.Node):
         forces_in = self.inputs["Force"].sv_get(deepcopy=False)
         strength_in = self.inputs["Strength"].sv_get(deepcopy=False)
 
-        if isinstance(forces_in[0], SvVectorField):
-            force_class = SvFieldForce
-        else:
-            force_class = SvWorldForce
         forces_out = []
-
         for force, strength in zip_long_repeat(forces_in, strength_in):
+            force_class = SvFieldForceMk2 if isinstance(force, SvVectorField) else SvWorldForceMk2
             forces_out.append(force_class(force, strength, self.mass_proportional))
         self.outputs[0].sv_set([forces_out])
 
@@ -83,8 +77,8 @@ class SvPulgaVectorForceNode(SverchCustomTreeNode, bpy.types.Node):
 
 
 def register():
-    bpy.utils.register_class(SvPulgaVectorForceNode)
+    bpy.utils.register_class(SvPulgaVectorForceNodeMk2)
 
 
 def unregister():
-    bpy.utils.unregister_class(SvPulgaVectorForceNode)
+    bpy.utils.unregister_class(SvPulgaVectorForceNodeMk2)

@@ -55,3 +55,13 @@ Trajectories of vertices of NGon.
 
 .. image:: https://github.com/nortikin/sverchok/assets/14288520/1605073d-6577-4f31-a5e6-2faf22c64e69
   :target: https://github.com/nortikin/sverchok/assets/14288520/1605073d-6577-4f31-a5e6-2faf22c64e69
+
+Independent seeded streams
+--------------------------
+
+Each force owns a seeded random stream. It does not reseed NumPy's global
+generator, and adding another Random Force cannot change its sequence.
+Magnitude and Variation repeat their last value to match the particle count.
+A single force preserves the previous seeded sequence for the same parameters.
+Scenes with multiple Random Force nodes may change because their streams are
+now independent instead of sharing global generator state.

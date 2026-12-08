@@ -16,14 +16,12 @@
 #
 # ##### END GPL LICENSE BLOCK #####
 
-from math import sin, cos, pi, degrees, radians
-from mathutils import Matrix
 import bpy
-from bpy.props import FloatProperty
+from bpy.props import BoolProperty, FloatProperty
 
 from sverchok.node_tree import SverchCustomTreeNode
 from sverchok.data_structure import (zip_long_repeat, updateNode)
-from sverchok.utils.pulga_physics_modular_core import SvDragForce
+from sverchok.utils.pulga_physics_modular_core import HAS_NUMBA_DRAG, SvDragForce
 
 class SvPulgaDragForceNode(SverchCustomTreeNode, bpy.types.Node):
     """
@@ -40,6 +38,14 @@ class SvPulgaDragForceNode(SverchCustomTreeNode, bpy.types.Node):
         default=0.5, precision=3, update=updateNode)
 
     exponent: FloatProperty(name='Exponent', description='Velocity exponent (2 = accurate, Liquid)', default=1.0, update=updateNode)
+
+    use_numba: BoolProperty(name='Use Numba', default=True, update=updateNode,
+        description='Accelerate drag calculations with Numba when available')
+
+    def sv_draw_buttons_ext(self, context, layout):
+        row = layout.row()
+        row.enabled = HAS_NUMBA_DRAG
+        row.prop(self, 'use_numba')
 
     def sv_init(self, context):
         self.inputs.new('SvStringsSocket', "Magnitude").prop_name = 'magnitude'
@@ -61,7 +67,7 @@ class SvPulgaDragForceNode(SverchCustomTreeNode, bpy.types.Node):
         forces_out = []
         for force in zip_long_repeat(magnitude, exponent):
 
-            forces_out.append(SvDragForce(*force))
+            forces_out.append(SvDragForce(*force, use_numba=self.use_numba))
 
 
         self.outputs[0].sv_set([forces_out])

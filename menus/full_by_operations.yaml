@@ -31,7 +31,7 @@
             - SvCircleNode
             - SvCylinderNodeMK2
             - SphereNode
-            - SvIcosphereNode
+            - SvIcosphereNodeMk2
             - SvTorusNodeMK2
             - SvSuzanneNode
             - SvCricketNode
@@ -54,6 +54,7 @@
             - HilbertImageNode
             - SvImageComponentsNode
             - SvWFCTextureNode
+            - SvHatchPatternNode
             - SvTorusKnotNodeMK2
             - SvRingNodeMK2
             - SvEllipseNodeMK3
@@ -227,7 +228,7 @@
         - icon_name: OBJECT_DATAMODE  # icon name to show
         - M CHANGE:
             - SvDeleteLooseNode
-            - SvMergeByDistanceNode
+            - SvMergeByDistanceNumpyNode
             - SvMeshCleanNode
             - SvSeparateMeshNode
             - SvSeparatePartsToIndexes
@@ -545,6 +546,7 @@
         - extra_menu: MeshPartialMenu
         - SvBevelNodeMK2
         - SvIntersectEdgesNodeMK3
+        - SvOffsetLineShapelyNode
         - SvOffsetNode
         - SvOffsetLineNodeMK2
         - SvOffsetLineLiteNode
@@ -557,6 +559,8 @@
         - ---
         - SvBisectNode
         - SvCutObjBySurfaceNode
+        - SvMeshIntersectionNpNode
+        - SvCutByMeshNpNode
         - SvEdgesToFaces2D
         - SvPlanarEdgenetToPolygons
         - SvMergeMesh2D
@@ -564,7 +568,9 @@
         - SvEmbedMesh
         - SvCropMesh2D
         - SvCSGBooleanNodeMK2
+        - SvManifoldBooleanNode
         - SvInternalBooleanNode
+        - SvMeshBooleanNpNode
         - SvWafelNode
         - ---
         - SvStraightSkeleton2DOffset
@@ -1022,7 +1028,8 @@
     - icon_name: MOD_PHYSICS
     - extra_menu: AdvancedObjectsPartialMenu
     - SvPulgaPhysicsSolverNode
-    - SvPulgaVectorForceNode
+    - SvPulgaEquilibriumSolverNode
+    - SvPulgaVectorForceNodeMk2
     - SvPulgaSpringsForceNode
     - SvPulgaDragForceNode
     - SvPulgaPinForceNode
@@ -1030,7 +1037,7 @@
     - SvPulgaCollisionForceNode
     - SvPulgaAttractionForceNode
     - SvPulgaAlignForceNode
-    - SvPulgaFitForceNode
+    - SvPulgaFitForceNodeMk2
     - SvPulgaObstacleForceNode
     - SvPulgaRandomForceNode
     - SvPulgaBoundingBoxForceNode
@@ -1063,6 +1070,7 @@
     - SvDxfImportNode
     - SvDxfExportNode
     - SvDxfLinDimsNode
+    - SvDxfAngDimsNode
     - SvDxfTextsNode
     - SvDxfHatchNode
     - SvDxfLinesNode

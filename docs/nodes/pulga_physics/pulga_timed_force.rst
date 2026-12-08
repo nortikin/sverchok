@@ -59,3 +59,11 @@ In the following example a :doc:`Random Force </nodes/pulga_physics/pulga_random
 
 .. image:: https://github.com/nortikin/sverchok/assets/14288520/f9d0587b-42bc-4afe-bbc4-11300a9bda03
   :target: https://github.com/nortikin/sverchok/assets/14288520/f9d0587b-42bc-4afe-bbc4-11300a9bda03
+
+Timed pins
+----------
+
+The interval uses the solver's zero-based iteration index: Start is inclusive
+and End is exclusive. A wrapped Pin Force does not cancel initial velocity
+before its interval starts. Its topology and component selections are still
+prepared during setup, and its constraints are applied when active.

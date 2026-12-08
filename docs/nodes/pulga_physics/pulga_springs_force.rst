@@ -30,6 +30,14 @@ Input
 * **Rest Length**: Springs rest length, if set to 0 the rest length will be calculated from the initial position.
 * **Clamp**: Constrain maximum difference each iteration. If set to 0 no clap will be applied
 
+Options
+-------
+
+**Use Numba** is in the node editor sidebar (N panel) and is enabled by default.
+Springs uses NumPy when this option is disabled, Numba JIT is unavailable,
+or the inputs require NumPy's broadcasting or data types.
+The first Numba evaluation may take longer while the function compiles.
+
 .. _PULGA_SPRINGS_FORCE_EXAMPLES:
 
 Examples
@@ -44,7 +52,7 @@ Example in description:
 * Spatial-> :doc:`Populate Mesh </nodes/spatial/populate_mesh_mk2>`
 * Spatial-> :doc:`Voronoi on Mesh </nodes/spatial/voronoi_on_mesh>`
 * Modifiers->Modifier Change-> :doc:`Mesh Join </nodes/modifier_change/mesh_join>`
-* Modifiers->Modifier Change-> :doc:`Merge by Distance </nodes/modifier_change/merge_by_distance>`
+* Modifiers->Modifier Change-> :doc:`Merge by Distance </nodes/modifier_change/merge_by_distance_numpy>`
 * Analyzers->Component Analyzer **Vertices->Sharpness**: :ref:`Vertices Sharpness<VERTICES_SHARPNESS>`
 * Analyzers->Component Analyzer **Vertices->Is Boundary**: :ref:`Vertices Is Boundary<VERTICES_IS_BOUNDARY>`
 * List->List Main-> :doc:`List Zip </nodes/list_main/zip>`
@@ -107,3 +115,20 @@ Example with Torus:
 
 .. image:: https://github.com/nortikin/sverchok/assets/14288520/16dd65d0-b235-4a76-aa14-69cc6aff0273
   :target: https://github.com/nortikin/sverchok/assets/14288520/16dd65d0-b235-4a76-aa14-69cc6aff0273
+
+Static equilibrium and compilation
+----------------------------------
+
+The Force output also works with :doc:`pulga_equilibrium_solver`. An unlinked
+Length of zero derives rest lengths from the initial positions. A linked
+Length explicitly supplies rest lengths. Stiffness, Length and Clamp can be
+scalar lists or per-edge arrays. All-zero Clamp disables clamping; otherwise
+its per-edge limit is Rest Length multiplied by Clamp.
+
+Numba is independent of SciPy. JIT-disabled installations use NumPy. If
+compilation fails, a warning reports the fallback before forces are modified.
+Runtime kernel errors propagate; a partly applied force is never silently
+retried. Both routes preserve repeated endpoint accumulation order and use
+float64 without fastmath or parallel reductions.
+
+Small examples are in ``json_examples/Pulga physics`` and the Examples menu.

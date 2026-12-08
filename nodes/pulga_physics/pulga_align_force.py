@@ -22,7 +22,7 @@ from bpy.props import EnumProperty, FloatProperty
 from sverchok.node_tree import SverchCustomTreeNode
 from sverchok.data_structure import (zip_long_repeat, enum_item_4, updateNode)
 from sverchok.utils.pulga_physics_modular_core import SvAlignForce
-from sverchok.dependencies import scipy, Cython
+from sverchok.dependencies import scipy
 
 class SvPulgaAlignForceNode(SverchCustomTreeNode, bpy.types.Node):
     """
@@ -59,7 +59,7 @@ class SvPulgaAlignForceNode(SverchCustomTreeNode, bpy.types.Node):
         self.outputs.new('SvPulgaForceSocket', "Force")
 
     def draw_buttons(self, context, layout):
-        if scipy is not None and Cython is not None:
+        if scipy is not None:
             layout.prop(self, 'mode')
 
     def process(self):
@@ -69,7 +69,7 @@ class SvPulgaAlignForceNode(SverchCustomTreeNode, bpy.types.Node):
         strength = self.inputs["Strength"].sv_get(deepcopy=False)
         decay = self.inputs["Decay"].sv_get(deepcopy=False)
         max_distance = self.inputs["Max. Distance"].sv_get(deepcopy=False)
-        use_kdtree = self.mode in "Kd-tree" and scipy is not None and Cython is not None
+        use_kdtree = self.mode in "Kd-tree" and scipy is not None
 
         forces_out = []
 
