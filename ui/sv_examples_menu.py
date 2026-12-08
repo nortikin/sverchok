@@ -7,6 +7,7 @@
 
 import logging
 from os.path import basename
+from zipfile import BadZipFile
 from pathlib import Path
 
 import bpy
@@ -226,7 +227,7 @@ def make_submenu_classes(path, category_name):
         # The old factory may also be used without registering a library.
         self.path_menu(searchpaths=[str(Path(root).joinpath(*relative))],
                        operator='node.tree_importer_silent',
-                       filter_ext=lambda ext: ext in {'.json', '.zip'})
+                       filter_ext=lambda ext: ext.lower() in {'.json', '.zip'})
 
     return type(class_name, (bpy.types.Menu,), {
         'bl_label': category_name,
@@ -252,7 +253,9 @@ class SV_MT_LayoutsExamples(bpy.types.Menu):
 
     def draw(self, context):
         layout = self.layout
-        layout.operator('node.sv_search_examples', icon='VIEWZOOM')
+        row = layout.row()
+        row.operator_context = 'INVOKE_DEFAULT'
+        row.operator('node.sv_search_examples', icon='VIEWZOOM')
         layout.operator('node.sv_refresh_examples', icon='FILE_REFRESH')
         row = layout.row(align=True)
         row.prop(context.window_manager, 'sv_examples_search_string', icon='VIEWZOOM', text="")
@@ -363,6 +366,19 @@ class SvNodeTreeImporterSilent(bpy.types.Operator):
         default="", subtype='FILE_PATH')
 
     def execute(self, context):
+        # A file may disappear after a menu was opened.
+        try:
+            if not Path(self.filepath).is_file():
+                self.report({'WARNING'}, "Example file is no longer available")
+                return {'CANCELLED'}
+            importer = JSONImporter.init_from_path(self.filepath)
+            if importer is None or importer._structure is None:
+                self.report({'WARNING'}, "Not a valid JSON or ZIP example")
+                return {'CANCELLED'}
+        except (OSError, ValueError, BadZipFile) as error:
+            self.report({'ERROR'}, str(error))
+            return {'CANCELLED'}
+
         # if triggered from a non-initialized tree, we first make a tree
         tree = context.space_data.node_tree
         if tree is None:
@@ -376,7 +392,7 @@ class SvNodeTreeImporterSilent(bpy.types.Operator):
 
         # Deselect everything, so as a result only imported nodes will be selected
         bpy.ops.node.select_all(action='DESELECT')
-        JSONImporter.init_from_path(self.filepath).import_into_tree(tree)
+        importer.import_into_tree(tree)
         return {'FINISHED'}
 
 
