@@ -153,7 +153,8 @@ class ExampleMenuRegistrationTests(unittest.TestCase):
         menu.refresh_examples()
         self.assertIs(menu.submenu_classes[key], cls)
         path.unlink()
-        menu._refresh_timer()
+        self.assertIn(key, menu.submenu_classes)
+        menu.refresh_examples()
         self.assertNotIn(key, menu.submenu_classes)
         self.assertIsNone(bpy.types.Menu.bl_rna_get_subclass_py(cls.bl_idname))
 
