@@ -270,13 +270,9 @@ class SV_MT_LayoutsExamples(bpy.types.Menu):
 
 
 def _draw_examples_menu(layout):
-    """Show built-in categories directly, with external libraries grouped."""
+    """Show each library's top-level folders without an extra wrapper."""
     for key in _catalog.roots:
-        if key[0] == 'Sverchok':
-            _draw_folder(layout, key)
-        else:
-            layout.menu(menu_identifier(key), text=_catalog.folders[key].label,
-                        icon='FILE_FOLDER')
+        _draw_folder(layout, key)
     if not _catalog.roots:
         layout.label(text="No examples found")
 
