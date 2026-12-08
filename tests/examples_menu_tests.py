@@ -177,11 +177,12 @@ class ExampleMenuRegistrationTests(unittest.TestCase):
 
 
 class ExampleMainMenuTests(unittest.TestCase):
-    def test_builtin_categories_are_flat_and_external_libraries_are_grouped(self):
+    def test_all_libraries_expose_top_level_categories(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
             for name in ('core/Geometry/Deep/example.json', 'core/Pulga/example.json',
-                         'core/root.json', 'external/Geometry/example.zip'):
+                         'core/root.json', 'external/Geometry/example.zip',
+                         'external/Open3d/Deep/example.json', 'external/root.zip'):
                 path = root / name
                 path.parent.mkdir(parents=True, exist_ok=True)
                 path.write_text('{}')
@@ -189,6 +190,8 @@ class ExampleMainMenuTests(unittest.TestCase):
                                     ('Open3d', root / 'external')])
             core, external = catalog.roots
             geometry, pulga = catalog.folders[core].children
+            external_geometry, open3d = catalog.folders[external].children
+            self.assertNotEqual(menu_identifier(geometry), menu_identifier(external_geometry))
             layout = Mock()
             with patch.object(menu, '_catalog', catalog):
                 menu._draw_examples_menu(layout)
@@ -196,7 +199,9 @@ class ExampleMainMenuTests(unittest.TestCase):
                 call.menu(menu_identifier(geometry), text='Geometry', icon='FILE_FOLDER'),
                 call.menu(menu_identifier(pulga), text='Pulga', icon='FILE_FOLDER'),
                 call.operator('node.tree_importer_silent', text='root.json'),
-                call.menu(menu_identifier(external), text='Open3d', icon='FILE_FOLDER'),
+                call.menu(menu_identifier(external_geometry), text='Geometry', icon='FILE_FOLDER'),
+                call.menu(menu_identifier(open3d), text='Open3d', icon='FILE_FOLDER'),
+                call.operator('node.tree_importer_silent', text='root.zip'),
                 call.separator(),
                 call.row(),
                 call.row().operator('node.sv_search_examples', icon='VIEWZOOM'),
