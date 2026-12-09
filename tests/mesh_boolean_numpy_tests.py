@@ -2,7 +2,7 @@
 """Standalone regression tests for Mesh Boolean (NumPy).
 
 Run from the Sverchok root:
-    python3 tests/test_mesh_boolean_numpy.py
+    python3 tests/mesh_boolean_numpy_tests.py
 
 NumPy only; SciPy / Numba optional. Blender is not required.
 """
@@ -15,7 +15,7 @@ from pathlib import Path
 
 import numpy as np
 
-# Installed location: <sverchok>/tests/test_mesh_boolean_numpy.py
+# Installed location: <sverchok>/tests/mesh_boolean_numpy_tests.py
 KERNEL = Path(__file__).resolve().parents[1] / 'utils' / 'mesh'
 # Fallback for running this file next to a standalone module during development.
 if not (KERNEL / 'mesh_boolean.py').exists():

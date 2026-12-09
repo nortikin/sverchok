@@ -2,7 +2,7 @@
 """Regression tests for Sverchok Mesh Intersection and Cut by Mesh.
 
 Run from any directory:
-    python3 tests/test_mesh_cut_numpy.py
+    python3 tests/mesh_cut_numpy_tests.py
 
 Only NumPy is required. SciPy and Numba paths are exercised if available.
 No bpy, bmesh, mathutils or Blender process is required.

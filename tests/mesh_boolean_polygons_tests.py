@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """polygon recovery equivalence; no Blender needed.
 
-Run: python3 tests/test_mesh_boolean_polygons.py -q
+Run: python3 tests/mesh_boolean_polygons_tests.py -q
 """
 from __future__ import annotations
 
@@ -16,7 +16,7 @@ sys.path[:0] = [str(root / 'utils' / 'mesh'), str(root / 'tests')]
 import mesh_boolean as engine
 from mesh_boolean_polygons import restore_polygons_v2
 from mesh_cut import _restore_polygons
-from test_mesh_boolean_numpy import box, octahedron
+from mesh_boolean_numpy_tests import box, octahedron
 from mesh_boolean_fixtures import box_grid, icosphere
 
 

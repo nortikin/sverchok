@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """classification accelerator regressions, without Blender.
 
-Run: python3 tests/test_mesh_boolean_classification.py -q
+Run: python3 tests/mesh_boolean_classification_tests.py -q
 This exercises the actual optimized Boolean and checks all output arrays, face loops,
 source labels, and cut-edge masks against the established scalar classifier.
 """
@@ -19,7 +19,7 @@ import mesh_boolean_helpers as common
 import mesh_boolean as engine
 import mesh_boolean_classification as accel
 from mesh_boolean_fixtures import box_grid, icosphere
-from test_mesh_boolean_numpy import box, assert_closed
+from mesh_boolean_numpy_tests import box, assert_closed
 
 
 def same_result(tc, left, right):
@@ -189,7 +189,7 @@ class ClassificationTests(unittest.TestCase):
         from mesh_boolean_helpers import _winding_inside_fast
         from mesh_cut_parts import _winding_inside
         from mesh_intersections import triangulate_faces
-        from test_mesh_boolean_numpy import octahedron
+        from mesh_boolean_numpy_tests import octahedron
 
         if _winding_inside_fast is None:
             self.skipTest('Numba is optional and is not installed')
