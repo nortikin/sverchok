@@ -173,8 +173,8 @@ def _make_catalog_menu(key):
 def refresh_examples():
     """Rescan and reconcile only changed menu classes, outside UI drawing.
 
-    Call from Blender's main thread during registration, library changes or
-    an explicit user refresh. Normal drawing and searching use the index.
+    Call from Blender's main thread during registration and library changes.
+    Normal drawing and searching use the index.
     """
     global _catalog
     if not _registered:
@@ -280,7 +280,6 @@ def _draw_examples_menu(layout):
     row = layout.row()
     row.operator_context = 'INVOKE_DEFAULT'
     row.operator('node.sv_search_examples', icon='VIEWZOOM')
-    layout.operator('node.sv_refresh_examples', icon='FILE_REFRESH')
 
 
 # Blender's dynamic enum requires Python to keep references to its strings.
@@ -326,22 +325,6 @@ class SV_OT_SearchExamples(bpy.types.Operator):
             self.report({'WARNING'}, "Example is no longer available")
             return {'CANCELLED'}
         return bpy.ops.node.tree_importer_silent(filepath=item.filepath)
-
-
-class SV_OT_RefreshExamples(bpy.types.Operator):
-    """Refresh registered example libraries from disk now"""
-    bl_idname = 'node.sv_refresh_examples'
-    bl_label = "Update Examples"
-
-    @classmethod
-    def poll(cls, context):
-        return _in_sverchok_editor(context)
-
-    def execute(self, context):
-        refresh_examples()
-        if context.area:
-            context.area.tag_redraw()
-        return {'FINISHED'}
 
 
 def sv_helps_categories_names():
@@ -401,7 +384,6 @@ classes = [
     SV_MT_LayoutsSplash,
     SvNodeTreeImporterSilent,
     SV_OT_SearchExamples,
-    SV_OT_RefreshExamples,
 ]
 
 
