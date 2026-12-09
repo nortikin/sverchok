@@ -136,7 +136,7 @@ class ExampleMenuRegistrationTests(unittest.TestCase):
         self.assertNotIn(key_b, menu.submenu_classes)
         self.assertIs(bpy.types.Menu.bl_rna_get_subclass_py(legacy_b.bl_idname), legacy_b)
 
-    def test_refresh_creates_and_removes_submenus_without_restarting(self):
+    def test_library_registration_refreshes_cached_submenus(self):
         provider = self.providers[0]
         root = self.root / 'A'
         menu.add_extra_examples(provider, root)  # Root may not exist yet.
@@ -146,15 +146,15 @@ class ExampleMenuRegistrationTests(unittest.TestCase):
         # Filesystem changes alone do not modify the cached catalog.
         self.assertNotIn(key, menu.submenu_classes)
         self.assertEqual(menu._catalog.search(provider + ' nested deep example'), [])
-        menu.refresh_examples()
+        menu.add_extra_examples(provider, root)
         cls = menu.submenu_classes[key]
         self.assertIs(bpy.types.Menu.bl_rna_get_subclass_py(cls.bl_idname), cls)
         self.assertEqual(len(menu._catalog.search(provider + ' nested deep example')), 1)
-        menu.refresh_examples()
+        menu.add_extra_examples(provider, root)
         self.assertIs(menu.submenu_classes[key], cls)
         path.unlink()
         self.assertIn(key, menu.submenu_classes)
-        menu.refresh_examples()
+        menu.add_extra_examples(provider, root)
         self.assertNotIn(key, menu.submenu_classes)
         self.assertIsNone(bpy.types.Menu.bl_rna_get_subclass_py(cls.bl_idname))
 
@@ -205,10 +205,8 @@ class ExampleMainMenuTests(unittest.TestCase):
                 call.separator(),
                 call.row(),
                 call.row().operator('node.sv_search_examples', icon='VIEWZOOM'),
-                call.operator('node.sv_refresh_examples', icon='FILE_REFRESH'),
             ])
             self.assertEqual(layout.row.return_value.operator_context, 'INVOKE_DEFAULT')
-            self.assertEqual(menu.SV_OT_RefreshExamples.bl_label, 'Update Examples')
 
     def test_builtin_only_and_empty_menu(self):
         with tempfile.TemporaryDirectory() as temporary:
@@ -232,4 +230,6 @@ class ExampleMainMenuTests(unittest.TestCase):
                 menu._draw_examples_menu(layout)
             layout.menu.assert_not_called()
             layout.label.assert_called_once_with(text='No examples found')
-            layout.operator.assert_called_once_with('node.sv_refresh_examples', icon='FILE_REFRESH')
+            layout.operator.assert_not_called()
+            layout.row.return_value.operator.assert_called_once_with(
+                'node.sv_search_examples', icon='VIEWZOOM')
