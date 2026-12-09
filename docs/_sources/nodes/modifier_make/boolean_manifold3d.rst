@@ -14,10 +14,7 @@ It lives alongside the :doc:`Boolean Internal </nodes/modifier_make/boolean_inte
 Dependencies
 ------------
 
-The node needs the ``manifold3d`` Python package. Without it the node shows **manifold3d not found!** and outputs empty lists. To install it, run this in Blender's Python console and then restart Blender::
-
-    from sverchok.utils.pip_utils import install_package
-    install_package("manifold3d")
+The node needs the ``manifold3d`` Python package. Without it the node shows **manifold3d not found!** and outputs empty lists. Install it from Sverchok's add-on preferences, in the Dependencies section, using the Install button next to ``manifold3d``. Restart Blender after installation.
 
 Inputs
 ------
