@@ -191,10 +191,10 @@ def add_fail(self, fail_name, source=None):
     @classmethod
     def init_from_path(cls, path: str) -&gt; JSONImporter:
         &#34;&#34;&#34;It will decode json from given path and initialize importer&#34;&#34;&#34;
-        if path.endswith(&#39;.zip&#39;):
+        if path.lower().endswith(&#39;.zip&#39;):
             structure = get_file_obj_from_zip(path)
             return cls(structure)
-        elif path.endswith(&#39;.json&#39;):
+        elif path.lower().endswith(&#39;.json&#39;):
             with open(path) as fp:
                 structure = json.load(fp)
                 return cls(structure)
