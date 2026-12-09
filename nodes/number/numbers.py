@@ -21,6 +21,7 @@ from bpy.props import FloatProperty, BoolProperty, IntProperty
 
 from sverchok.node_tree import SverchCustomTreeNode
 from sverchok.data_structure import updateNode
+from sverchok.settings import get_param
 from sverchok.utils.nodes_mixins.draft_mode import DraftMode
 from sverchok.utils.nodes_mixins.show_3d_properties import Show3DProperties
 
@@ -59,7 +60,9 @@ class SvNumberNode(Show3DProperties, DraftMode, SverchCustomTreeNode, bpy.types.
     def wrapped_update(self, context):
         kind = self.selected_mode
         prop_name = kind + '_'
-        self.inputs[0].replace_socket('SvStringsSocket', kind.title()).prop_name = prop_name
+        socket = self.inputs[0].replace_socket('SvStringsSocket', kind.title())
+        socket.prop_name = prop_name
+        socket.custom_draw = 'value_custom_draw'
         self.outputs[0].replace_socket('SvStringsSocket', kind.title()).custom_draw = 'mode_custom_draw'
         updateNode(self, context)
 
@@ -133,7 +136,9 @@ class SvNumberNode(Show3DProperties, DraftMode, SverchCustomTreeNode, bpy.types.
         self['int_'] = 0
         self['float_draft_'] = 0.0
         self['int_draft_'] = 0
-        self.inputs.new('SvStringsSocket', "Float").prop_name = 'float_'
+        socket = self.inputs.new('SvStringsSocket', "Float")
+        socket.prop_name = 'float_'
+        socket.custom_draw = 'value_custom_draw'
         self.outputs.new('SvStringsSocket', "Float").custom_draw = 'mode_custom_draw'
 
     def mode_custom_draw(self, socket, context, layout):
@@ -142,13 +147,28 @@ class SvNumberNode(Show3DProperties, DraftMode, SverchCustomTreeNode, bpy.types.
         r1.prop(self, 'selected_mode', expand=True)
         r1.prop(self, 'scientific', text='E', toggle=True)
         r1.prop(self, 'show_limits', icon='SETTINGS', text='')
-        if self.scientific:
+        if self.scientific and not self.inputs[0].custom_draw:
+            # nodes made before the value row had its own draw: show the exponent here instead
             c1.prop(self, 'exponent', text='E')
         if self.show_limits:
             c2 = c1.row().column(align=True)
             kind = self.selected_mode
             c2.prop(self, kind + '_min', text='min')
             c2.prop(self, kind + '_max', text='max')
+
+    def value_custom_draw(self, socket, context, layout):
+        """the value slider, with the exponent beside it in scientific mode"""
+        if socket.is_linked:
+            layout.label(text=f"{socket.label or socket.name}. {socket.objects_number or ''}")
+            return
+        row = layout.row(align=True)
+        if get_param('show_input_menus', 'QUICKLINK') == 'ALL':
+            socket.draw_link_input_menu(context, row, self)
+        row.prop(self, socket.get_prop_name(), text=socket.label or None)
+        if self.scientific:
+            exponent = row.row(align=True)
+            exponent.ui_units_x = 3
+            exponent.prop(self, 'exponent', text='E')
 
     def get_prop_name(self):
         if self.id_data.sv_draft:
