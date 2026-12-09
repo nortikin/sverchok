@@ -164,7 +164,8 @@ class SvNumberNode(Show3DProperties, DraftMode, SverchCustomTreeNode, bpy.types.
         row = layout.row(align=True)
         if get_param('show_input_menus', 'QUICKLINK') == 'ALL':
             socket.draw_link_input_menu(context, row, self)
-        row.prop(self, socket.get_prop_name(), text=socket.label or None)
+        # no "Float"/"Int" text on the slider, the mode buttons above already say which
+        row.prop(self, socket.get_prop_name(), text=socket.label or "")
         if self.scientific:
             exponent = row.row(align=True)
             exponent.ui_units_x = 3
