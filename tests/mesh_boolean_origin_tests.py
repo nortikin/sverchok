@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """numerical-origin regression tests, without Blender.
 
-Run: python3 tests/test_mesh_boolean_origin.py -q
+Run: python3 tests/mesh_boolean_origin_tests.py -q
 """
 from pathlib import Path
 import sys
@@ -11,7 +11,7 @@ import numpy as np
 root = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(root / 'utils' / 'mesh'), str(root / 'tests')]
 import mesh_boolean as engine
-from test_mesh_boolean_numpy import box, assert_closed
+from mesh_boolean_numpy_tests import box, assert_closed
 
 
 class LargeOriginTests(unittest.TestCase):

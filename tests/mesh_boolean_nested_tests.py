@@ -9,7 +9,7 @@ import numpy as np
 ROOT=Path(__file__).resolve().parents[1]
 sys.path[:0]=[str(ROOT/'utils'/'mesh'),str(ROOT/'tests')]
 import mesh_boolean as core
-from test_mesh_boolean_numpy import box, assert_closed, volume
+from mesh_boolean_numpy_tests import box, assert_closed, volume
 
 
 def same(a,b):
