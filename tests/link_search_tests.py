@@ -9,6 +9,11 @@ import unittest
 
 def enable_addon():
     root = Path(__file__).resolve().parents[1]
+    import addon_utils
+    if addon_utils.check('sverchok')[1]:
+        # already running (normal test discovery imports this module as `link_search_tests`):
+        # enabling again would re-register Sverchok and drop its console log handler
+        return root
     if 'sverchok' not in sys.modules:
         class RepositoryFinder(importlib.abc.MetaPathFinder):
             def find_spec(self, fullname, path=None, target=None):
@@ -16,7 +21,6 @@ def enable_addon():
                     return importlib.util.spec_from_file_location(fullname, root / '__init__.py',
                         submodule_search_locations=[str(root)])
         sys.meta_path.insert(0, RepositoryFinder())
-    import addon_utils
     addon_utils.enable('sverchok', default_set=True)
     return root
 
