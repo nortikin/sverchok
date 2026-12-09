@@ -117,6 +117,15 @@ class SvNumberNode(Show3DProperties, DraftMode, SverchCustomTreeNode, bpy.types.
         description = "Show range of value"
     ) # type: ignore
 
+    scientific: BoolProperty(
+        default=False, name="Scientific", update=updateNode,
+        description="Multiply the value by 10^exponent"
+    ) # type: ignore
+    exponent: IntProperty(
+        default=0, name="exponent", min=-8, max=8, update=updateNode,
+        description="Power of ten the value is multiplied by"
+    ) # type: ignore
+
     draft_properties_mapping = dict(float_ = 'float_draft_', int_ = 'int_draft_')
 
     def sv_init(self, context):
@@ -131,7 +140,10 @@ class SvNumberNode(Show3DProperties, DraftMode, SverchCustomTreeNode, bpy.types.
         c1 = layout.column()
         r1 = c1.row(align=True)
         r1.prop(self, 'selected_mode', expand=True)
+        r1.prop(self, 'scientific', text='E', toggle=True)
         r1.prop(self, 'show_limits', icon='SETTINGS', text='')
+        if self.scientific:
+            c1.prop(self, 'exponent', text='E')
         if self.show_limits:
             c2 = c1.row().column(align=True)
             kind = self.selected_mode
@@ -150,6 +162,17 @@ class SvNumberNode(Show3DProperties, DraftMode, SverchCustomTreeNode, bpy.types.
             else:
                 prop_name = 'int_'
         return prop_name
+
+    def get_value(self):
+        value = getattr(self, self.get_prop_name())
+        if self.scientific:
+            # int * 10**(positive int) stays int; a negative exponent gives a float.
+            # Divide for negative exponents: 7 / 10 is 0.7, where 7 * 10**-1 is 0.7000000000000001
+            if self.exponent >= 0:
+                value = value * 10 ** self.exponent
+            else:
+                value = value / 10 ** -self.exponent
+        return value
     
     def draw_buttons(self, context, layout):
         #layout.label(text="1234")
@@ -173,6 +196,8 @@ class SvNumberNode(Show3DProperties, DraftMode, SverchCustomTreeNode, bpy.types.
         prop_name = self.get_prop_name()
         row.prop(self, prop_name,
                  text=self.label if self.label else self.name)
+        if self.scientific:
+            row.prop(self, 'exponent', text='E')
         colo = row.row(align=True)
         colo.scale_x = 0.8
         if self.show_limits:
@@ -186,8 +211,10 @@ class SvNumberNode(Show3DProperties, DraftMode, SverchCustomTreeNode, bpy.types.
 
         if self.hide:
             if not self.inputs[0].links:
-                value = getattr(self, prop_name)
-                if kind == 'float':
+                value = self.get_value()
+                if self.scientific:
+                    label = f"{kind.title()}: {getattr(self, prop_name)}E{self.exponent}"
+                elif kind == 'float':
                     label = f"Float: {value:.3f}"
                 else:
                     label = f"Int: {value}"
@@ -205,8 +232,7 @@ class SvNumberNode(Show3DProperties, DraftMode, SverchCustomTreeNode, bpy.types.
     def process(self):
 
         if not self.inputs[0].is_linked:
-            prop_name = self.get_prop_name()
-            self.outputs[0].sv_set([[getattr(self, prop_name)]])
+            self.outputs[0].sv_set([[self.get_value()]])
         else:
             # found_data = self.inputs[0].sv_get()
 
