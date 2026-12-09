@@ -124,6 +124,10 @@ DEPENDENCY_DESCRIPTIONS = {
     "spyrrow": "2D nesting and irregular strip-packing optimization.",
     "pyOpenSubdiv": "Subdivision surface operations based on OpenSubdiv.",
     "pyQuadriFlow": "Quadrangulation of triangle meshes using QuadriFlow.",
+    "pyexcel": "Reading and writing spreadsheet data.",
+    "pyexcel_xlsx": "Excel XLSX spreadsheet format support for pyexcel.",
+    "manifold3d": "Robust mesh boolean operations.",
+    "more_itertools": "Iterator helpers used by straight skeleton nodes.",
 }
 
 DEPENDENCIES_INSTALL_URL = "https://github.com/nortikin/sverchok/wiki/Dependencies"
@@ -734,8 +738,8 @@ dependencies, or install only some of them.""")
         box = layout.box()
         box.label(text="Dependencies:")
         # please, not activate pyOpenSubdiv and pyQuadriFlow it crashes sverchok sometimes
-        package_names_allatonce = ["scipy", "geomdl", "skimage", "mcubes", "circlify", "shapely", "cython", "numba", "numexpr", "ezdxf", "pyacvd", "pySVCGAL", "spyrrow"]
-        package_names = ["scipy", "geomdl", "skimage", "mcubes", "circlify", "shapely", "cython", "numba", "numexpr", "ezdxf", "pyacvd", "pySVCGAL", "spyrrow","pyOpenSubdiv","pyQuadriFlow"]
+        package_names_allatonce = ["scipy", "geomdl", "skimage", "mcubes", "circlify", "shapely", "cython", "numba", "numexpr", "ezdxf", "pyacvd", "pySVCGAL", "spyrrow", "pyexcel", "pyexcel_xlsx", "manifold3d", "more_itertools"]
+        package_names = ["scipy", "geomdl", "skimage", "mcubes", "circlify", "shapely", "cython", "numba", "numexpr", "ezdxf", "pyacvd", "pySVCGAL", "spyrrow", "pyexcel", "pyexcel_xlsx", "manifold3d", "more_itertools", "pyOpenSubdiv", "pyQuadriFlow"]
         # Global actions: keep pip in its own bordered row.
         box.label(text="Global actions:")
         pip_box = box.box()
@@ -743,7 +747,7 @@ dependencies, or install only some of them.""")
         box.operator('sverchok.install_or_update_dependencies_operator',
                      text="Install / Update All (Upgrade PIP first)").serialized_items = ";".join(package_names_allatonce)
 
-        # 15 packages in a fixed 3-column x 5-row grid, regardless of status.
+        # Packages in a fixed 3-column grid, regardless of status.
         # FreeCAD keeps its existing separate controls below.
         box.label(text="Packages:")
         grid = box.grid_flow(row_major=True, columns=3,
