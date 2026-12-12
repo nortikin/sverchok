@@ -439,9 +439,17 @@
             <nav aria-label="Page">
                 <ul class="pst-show_toc_level nav section-nav flex-column">
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#functionality">Functionality</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#input-output">Input &amp; Output</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#examples">Examples</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#notes">Notes</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#inputs">Inputs</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#outputs">Outputs</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#backend">Backend</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#output-format">Output format</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#connectivity">Connectivity</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#additional-options">Additional options</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#compatibility">Compatibility</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#examples">Examples</a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#separate-loose-by-shared-edges">Separate Loose by Shared Edges</a></li>
+</ul>
+</li>
 </ul>
             </nav>
         </div>
@@ -455,46 +463,151 @@
                   
   <section id="separate-loose-parts">
 <h1>Separate Loose Parts<a class="headerlink" href="#separate-loose-parts" title="Link to this heading">#</a></h1>
-<a class="reference external image-reference" href="https://user-images.githubusercontent.com/14288520/199338722-345e55b5-1aef-4332-8f4e-901b25d6045f.png"><img alt="https://user-images.githubusercontent.com/14288520/199338722-345e55b5-1aef-4332-8f4e-901b25d6045f.png" src="https://user-images.githubusercontent.com/14288520/199338722-345e55b5-1aef-4332-8f4e-901b25d6045f.png" />
-</a>
 <section id="functionality">
 <h2>Functionality<a class="headerlink" href="#functionality" title="Link to this heading">#</a></h2>
-<p>Split a mesh into unconnected parts in a pure topological operation.</p>
-<a class="reference external image-reference" href="https://user-images.githubusercontent.com/14288520/199342753-4a038cb3-e353-4c60-8c77-77bdb854f92d.png"><img alt="https://user-images.githubusercontent.com/14288520/199342753-4a038cb3-e353-4c60-8c77-77bdb854f92d.png" src="https://user-images.githubusercontent.com/14288520/199342753-4a038cb3-e353-4c60-8c77-77bdb854f92d.png" />
-</a>
+<p>Split a mesh into connected components using both explicit edges and polygon
+vertex incidence. Coincident coordinates alone do not connect vertices.
+By default every isolated vertex becomes a separate part. Empty geometry yields no parts.</p>
 </section>
-<section id="input-output">
-<h2>Input &amp; Output<a class="headerlink" href="#input-output" title="Link to this heading">#</a></h2>
-<div class="pst-scrollable-table-container"><table class="table">
-<thead>
-<tr class="row-odd"><th class="head"><p>socket</p></th>
-<th class="head"><p>name</p></th>
-<th class="head"><p>Description</p></th>
-</tr>
-</thead>
-<tbody>
-<tr class="row-even"><td><p>input</p></td>
-<td><p>Vertices</p></td>
-<td><p>Inputs vertices</p></td>
-</tr>
-<tr class="row-odd"><td><p>input</p></td>
-<td><p>Poly Edge</p></td>
-<td><p>Polygon or Edge data</p></td>
-</tr>
-<tr class="row-even"><td><p>output</p></td>
-<td><p>Vertices</p></td>
-<td><p>Vertices for each mesh part</p></td>
-</tr>
-<tr class="row-odd"><td><p>output</p></td>
-<td><p>Poly Edge</p></td>
-<td><p>Corresponding mesh data</p></td>
-</tr>
-</tbody>
-</table>
-</div>
+<section id="inputs">
+<h2>Inputs<a class="headerlink" href="#inputs" title="Link to this heading">#</a></h2>
+<ul class="simple">
+<li><p><strong>Vertices</strong>: coordinates, one list per input mesh.</p></li>
+<li><p><strong>Edges</strong>: optional explicit edges, each containing two vertex indices.</p></li>
+<li><p><strong>Polygons</strong>: optional faces, each containing at least three indices.</p></li>
+</ul>
+<p>Edges and polygons can be connected simultaneously. Edges can connect two
+otherwise disconnected groups of faces. Polygons provide connectivity even
+without explicit edges, but the node does not generate missing edges.
+Inputs use repeat-last list matching at the mesh level.</p>
+</section>
+<section id="outputs">
+<h2>Outputs<a class="headerlink" href="#outputs" title="Link to this heading">#</a></h2>
+<ul class="simple">
+<li><p><strong>Vertices</strong>, <strong>Edges</strong>, <strong>Polygons</strong>: aligned lists, one per connected part.
+Topology is reindexed locally, and unavailable topology is represented by
+an empty list for each part.</p></li>
+<li><p><strong>Vertex Indices</strong>, <strong>Edge Indices</strong>, <strong>Polygon Indices</strong>: original indices
+in their respective input mesh lists, useful for transferring attributes.</p></li>
+<li><p><strong>Mesh Index</strong>: one original matched mesh index per part, wrapped in a list.</p></li>
+<li><p><strong>Vertex Component ID</strong>: one ID for each original vertex, in original vertex
+order. IDs start at zero for every matched input mesh and follow the part
+order. Excluded isolated vertices have ID -1. In Shared Edges mode a vertex
+belonging to multiple pieces has ID -2; Vertex Indices retains all memberships.</p></li>
+<li><p><strong>Part Count</strong>: one number per matched input mesh, including zero for empty
+meshes or meshes with no remaining parts.</p></li>
+</ul>
+<p>The last two sockets are aligned with input meshes, not output parts; they
+are unchanged by Group by Mesh. They can be used without reconstructing geometry.</p>
+<p>Input meshes retain their order; parts and vertices within each part are
+ordered by lowest original vertex index. Edge and polygon row order,
+duplicates and winding are preserved. Empty topology rows are ignored
+without changing the original index of subsequent rows. Invalid indices
+and nonempty rows of invalid length are errors. Inputs are not modified.</p>
+</section>
+<section id="backend">
+<h2>Backend<a class="headerlink" href="#backend" title="Link to this heading">#</a></h2>
+<p>NumPy is the default. Python does not need optional dependencies. NumPy uses
+vectorized connectivity; Numba compiles the union/find kernel when installed
+and JIT is enabled. Missing optional dependencies fall back to Python.
+All backends have the same ordering and output contract. Numba compilation
+adds a cost to the first call; backend performance depends on mesh structure.
+Auto uses Python for very small list inputs, NumPy for most meshes, and
+Numba for vertex-connected meshes with at least 250,000 vertices and
+100,000 topology rows when the nonempty topology inputs are regular
+integer arrays and Numba is available. The first large Auto call may
+incur a JIT compilation cost. Shared Edges stays on NumPy in Auto mode.
+If Numba is unavailable, Auto continues with NumPy. Explicit Numba still
+falls back to Python when the dependency is missing or JIT is disabled.
+Recognized Numba compilation errors warn and retry with NumPy; runtime
+errors are not suppressed.</p>
+</section>
+<section id="output-format">
+<h2>Output format<a class="headerlink" href="#output-format" title="Link to this heading">#</a></h2>
+<p>Enable <strong>NumPy Output</strong> in the node sidebar to return independent arrays
+for vertices, edges and the three original-index sockets. Regular polygons
+are also arrays; parts with mixed polygon sizes retain lists of rows.
+Empty edge arrays have shape (0, 2), empty polygon arrays (0, 0), and index
+arrays are one-dimensional. Vertex Component ID is also an integer array.
+Mesh Index and Part Count retain their list representation.
+The default output format remains Python lists, independently of the backend.</p>
+</section>
+<section id="connectivity">
+<h2>Connectivity<a class="headerlink" href="#connectivity" title="Link to this heading">#</a></h2>
+<p><strong>Shared Vertices</strong> (default) uses incidence of all edges and polygons:
+any common vertex connects two elements.</p>
+<p><strong>Shared Edges</strong> separates surface islands that only touch at a vertex.
+Two polygons connect only when they share an undirected boundary edge with distinct
+vertex indices (two consecutive distinct vertex indices, including the
+closing edge). A diagonal does not count. All faces on a non-manifold
+edge are connected. Explicit edges matching a face boundary belong to that
+surface island. Other explicit edges form separate wire components by
+shared endpoints; they cannot merge surfaces at a vertex. Without polygons,
+the two modes produce identical wire components.</p>
+<p>A shared vertex may be duplicated across output pieces. Vertex Indices
+preserves the original index in each such piece; Vertex Component ID
+uses -2 for an ambiguous membership. Every edge and polygon still belongs
+to exactly one piece. Ties in minimum original vertex index are ordered
+by first polygon index, then first explicit edge index. Boundary matching uses sorted NumPy arrays for regular topology in NumPy
+and Numba modes. Ragged topology and the Python backend use a dictionary.
+Both paths follow the same connectivity and ordering rules.</p>
+</section>
+<section id="additional-options">
+<h2>Additional options<a class="headerlink" href="#additional-options" title="Link to this heading">#</a></h2>
+<ul class="simple">
+<li><p><strong>Include Isolated Vertices</strong> (enabled by default): disable to discard
+vertices not referenced by any edge or polygon. Self-loops and degenerate
+polygons still count as topology.</p></li>
+<li><p><strong>Group by Mesh</strong> (disabled by default): add one outer list per matched
+input mesh to each per-part output, including Mesh Index. Empty meshes
+and meshes with no remaining parts contribute an empty group. For example,
+if two input meshes yield two and three parts, the flat output has five
+parts, while the grouped output has two groups containing two and three
+parts respectively. Original indices remain local to each input mesh.</p></li>
+</ul>
+</section>
+<section id="compatibility">
+<h2>Compatibility<a class="headerlink" href="#compatibility" title="Link to this heading">#</a></h2>
+<p>The original node (with a combined Poly Egde socket) remains available in
+Old Nodes and keeps its historical behavior, including the treatment of
+isolated vertices. Replace it manually with the new node, connecting each
+topology type to its corresponding socket. No automatic socket mapping is
+provided because the old socket may contain edges, faces or both.</p>
 </section>
 <section id="examples">
 <h2>Examples<a class="headerlink" href="#examples" title="Link to this heading">#</a></h2>
+<section id="separate-loose-by-shared-edges">
+<h3>Separate Loose by Shared Edges<a class="headerlink" href="#separate-loose-by-shared-edges" title="Link to this heading">#</a></h3>
+<p>In this example, selected faces of an IcoSphere are separated into
+surface islands and displayed in different colors.</p>
+<a class="reference external image-reference" href="https://github.com/user-attachments/assets/d653c71b-6ee3-4147-abf7-fb7895a8e2eb"><img alt="IcoSphere face selection using noise and separation into colored surface islands" src="https://github.com/user-attachments/assets/d653c71b-6ee3-4147-abf7-fb7895a8e2eb" />
+</a>
+<p>The IcoSphere provides the base mesh. Component Analyzer in Center mode
+calculates the center of each face. Vector Math scales these centers by
+1.1 and Vector Noise samples a scalar noise field (Seed 7). Logic
+Functions compares the noise values with a threshold of 0.53, and
+List Mask (Out) uses the resulting mask to select faces.</p>
+<p>The original vertices and selected polygons are connected to Separate
+Loose Parts in Shared Edges mode. Faces that only share a vertex remain
+in separate islands. Include Isolated Vertices is disabled so that
+vertices belonging only to unselected faces do not appear in the result.
+Viewer Draw+ displays each island using random colors.</p>
+<p>Try changing the noise seed, the scale of the face centers or the
+threshold to obtain different patterns. Switch to Shared Vertices to
+compare how islands that meet at a single vertex are grouped.</p>
+<ul class="simple">
+<li><p>Generator-&gt; <a class="reference internal" href="../generator/icosphere.html"><span class="doc">IcoSphere</span></a></p></li>
+<li><p>Analyzers-&gt; <a class="reference internal" href="../analyzer/component_analyzer.html"><span class="doc">Component Analyzer</span></a></p></li>
+<li><p>Vector-&gt; <a class="reference internal" href="../vector/math_mk3.html"><span class="doc">Vector Math</span></a></p></li>
+<li><p>Vector-&gt; <a class="reference internal" href="../vector/noise_mk3.html"><span class="doc">Vector Noise</span></a></p></li>
+<li><p>Logic-&gt; <a class="reference internal" href="../logic/logic_node.html"><span class="doc">Logic Functions</span></a></p></li>
+<li><p>List-&gt; <a class="reference internal" href="../list_masks/mask.html"><span class="doc">List Mask (Out)</span></a></p></li>
+<li><p>Viz-&gt; <a class="reference internal" href="../viz/viewer_draw_mk5.html"><span class="doc">Viewer Draw+</span></a></p></li>
+</ul>
+<p><a class="reference external" href="https://raw.githubusercontent.com/vicdoval/sverchok-examples/main/json_examples/Examples%20Node%20Studies/Separate%20Loose%20by%20Shared%20Edges.json">Download the example (JSON)</a> — <a class="reference external" href="https://vicdoval.github.io/sverchok-examples/?q=Separate%20Loose%20by%20Shared%20Edges&amp;origin=library">Sverchok Examples catalogue</a>.</p>
+<hr class="docutils" />
+<p>The following legacy screenshots illustrate the same operation. In the new
+node, connect edges and polygons to their respective sockets.</p>
 <a class="reference external image-reference" href="https://cloud.githubusercontent.com/assets/619340/4186249/46e799f2-375f-11e4-8fab-4bf1776b244a.png"><img alt="separate-looseDemo1.png" src="https://cloud.githubusercontent.com/assets/619340/4186249/46e799f2-375f-11e4-8fab-4bf1776b244a.png" />
 </a>
 <ul class="simple">
@@ -517,10 +630,6 @@
 <li><p>Viz-&gt; <a class="reference internal" href="../viz/viewer_draw_mk4.html"><span class="doc">Viewer Draw</span></a></p></li>
 </ul>
 </section>
-<section id="notes">
-<h2>Notes<a class="headerlink" href="#notes" title="Link to this heading">#</a></h2>
-<p>Note that it doesn’t take double vertices into account.
-There is no guarantee about the order of the outputs</p>
 </section>
 </section>
 
@@ -572,9 +681,17 @@ There is no guarantee about the order of the outputs</p>
   <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
     <ul class="pst-show_toc_level nav section-nav flex-column">
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#functionality">Functionality</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#input-output">Input &amp; Output</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#examples">Examples</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#notes">Notes</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#inputs">Inputs</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#outputs">Outputs</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#backend">Backend</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#output-format">Output format</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#connectivity">Connectivity</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#additional-options">Additional options</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#compatibility">Compatibility</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#examples">Examples</a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#separate-loose-by-shared-edges">Separate Loose by Shared Edges</a></li>
+</ul>
+</li>
 </ul>
   </nav></div>
 
