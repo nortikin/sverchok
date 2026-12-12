@@ -275,9 +275,9 @@
             "bl_idname": "SvVerticesSocket",
             "name": "Vertices"
           },
-          "Poly Egde": {
+          "Edges": {
             "bl_idname": "SvStringsSocket",
-            "name": "Poly Egde"
+            "name": "Edges"
           }
         },
         "outputs": {
@@ -285,12 +285,12 @@
             "bl_idname": "SvVerticesSocket",
             "name": "Vertices"
           },
-          "Poly Egde": {
+          "Edges": {
             "bl_idname": "SvStringsSocket",
-            "name": "Poly Egde"
+            "name": "Edges"
           }
         },
-        "bl_idname": "SvSeparateMeshNode"
+        "bl_idname": "SvSeparateMeshNodeMk2"
       },
       "Bend Object Along Path": {
         "attributes": {
@@ -1371,7 +1371,7 @@
       },
       {
         "from_node": "Separate Loose Parts",
-        "from_socket": "Poly Egde",
+        "from_socket": "Edges",
         "to_node": "Viewer Draw.003",
         "to_socket": "Edges"
       },
@@ -1385,7 +1385,7 @@
         "from_node": "Merge by Distance",
         "from_socket": "Edges",
         "to_node": "Separate Loose Parts",
-        "to_socket": "Poly Egde"
+        "to_socket": "Edges"
       },
       {
         "from_node": "Matrix Apply to Mesh",
