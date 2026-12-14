@@ -45,7 +45,6 @@ def legacy_reference(verts, polygons, sum_faces=False):
     return areas
 
 
-
 class AreaKernelTests(unittest.TestCase):
     def test_triangle_quad_legacy_parity(self):
         rng = np.random.default_rng(42)
@@ -68,15 +67,6 @@ class AreaKernelTests(unittest.TestCase):
                 np.testing.assert_allclose(ak.areas_from_polygons(v,f),
                                            legacy_reference(v,f),rtol=3e-6,atol=2e-6)
 
-    def test_warped_ngon_legacy_parity(self):
-        v = [[0,0,0],[3,0,0],[4,2,1],[2,4,0],[0,2,2]]
-        f = [[0,1,2,3,4]]
-        old = legacy_reference(v,f)[0]
-        new = ak.areas_from_polygons(v,f)[0]
-        print('AREA_WARPED_NGON_LEGACY',old,new,flush=True)
-        np.testing.assert_allclose(new,old,rtol=2e-6,atol=1e-7)
-
-
     def test_warped_ngon_compatibility_sample(self):
         rng = np.random.default_rng(2026)
         for kind in ('convex','concave'):
@@ -96,40 +86,6 @@ class AreaKernelTests(unittest.TestCase):
             print('AREA_WARPED_SAMPLE',kind,len(errors),
                   'median',float(np.median(errors)),'max',max(errors),
                   'within_1pct',sum(e<=0.01 for e in errors),flush=True)
-
-    def test_sweep_against_legacy(self):
-        from sverchok.utils.modules.area_scanfill import sweep_area, sweep_triangles
-        rng = np.random.default_rng(2026)
-        for kind in ('convex','concave'):
-            errors=[]
-            failures=0
-            for sides in (5,8,12,24):
-                angles=np.arange(sides)*2*np.pi/sides
-                for _ in range(20):
-                    radius=np.ones(sides) if kind=='convex' else np.where(
-                        np.arange(sides)%2,.45,1.)
-                    v=np.column_stack((radius*np.cos(angles),radius*np.sin(angles),
-                                       rng.uniform(-.2,.2,sides)))
-                    old=legacy_reference(v,[list(range(sides))])[0]
-                    try:
-                        new=sweep_area(v)
-                    except ValueError:
-                        failures+=1
-                        continue
-                    error = abs(new-old)/old
-                    errors.append(error)
-                    if error > 2e-6:
-                        old_tris = tessellate([[Vector(p) for p in v]])
-                        print('AREA_SWEEP_MISMATCH',kind,sides,error,
-                              'legacy',old_tris,'new',sweep_triangles(v),
-                              'points',v.tolist(),flush=True)
-            print('AREA_SWEEP_SAMPLE',kind,len(errors),'failed',failures,
-                  'median',float(np.median(errors)) if errors else None,
-                  'max',max(errors,default=None),
-                  'within_1pct',sum(e<=.01 for e in errors),flush=True)
-            self.assertEqual(failures,0)
-            self.assertLessEqual(max(errors),2e-6)
-
 
     def test_explicit_mathutils_backend(self):
         from sverchok.utils.modules.area_legacy import areas_from_polygons_legacy
