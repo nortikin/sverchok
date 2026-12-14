@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Numba planarizer and edge predicates: correctness regressions.
 
-Run: python3 tests/test_mesh_boolean_reconstruction.py -q
+Run: python3 tests/mesh_boolean_reconstruction_tests.py -q
 Does not import Blender and does not change shared mesh geometry kernels.
 """
 from __future__ import annotations
@@ -18,7 +18,7 @@ from mesh_cut import _planarize, _on_edge
 from mesh_boolean_reconstruction import (HAS_RECONSTRUCTION_NUMBA,
     planarize_jit, on_edge_jit)
 from mesh_boolean_fixtures import box_grid, icosphere
-from test_mesh_boolean_numpy import box, assert_closed
+from mesh_boolean_numpy_tests import box, assert_closed
 
 
 def same_mesh(test, a, b):

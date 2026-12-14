@@ -92,7 +92,7 @@
         - SvDeleteLooseNode
         - SvMergeByDistanceNumpyNode
         - SvMeshCleanNode
-        - SvSeparateMeshNode
+        - SvSeparateMeshNodeMk2
         - SvSeparatePartsToIndexes
         - SvEdgenetToPathsNode
         - SvEdgenetToSegmentsNode

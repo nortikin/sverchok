@@ -1243,9 +1243,9 @@
             "bl_idname": "SvVerticesSocket",
             "name": "Vertices"
           },
-          "Poly Egde": {
+          "Edges": {
             "bl_idname": "SvStringsSocket",
-            "name": "Poly Egde"
+            "name": "Edges"
           }
         },
         "outputs": {
@@ -1253,12 +1253,12 @@
             "bl_idname": "SvVerticesSocket",
             "name": "Vertices"
           },
-          "Poly Egde": {
+          "Edges": {
             "bl_idname": "SvStringsSocket",
-            "name": "Poly Egde"
+            "name": "Edges"
           }
         },
-        "bl_idname": "SvSeparateMeshNode"
+        "bl_idname": "SvSeparateMeshNodeMk2"
       },
       "List Join": {
         "attributes": {
@@ -1833,9 +1833,9 @@
             "bl_idname": "SvVerticesSocket",
             "name": "Vertices"
           },
-          "Poly Egde": {
+          "Edges": {
             "bl_idname": "SvStringsSocket",
-            "name": "Poly Egde"
+            "name": "Edges"
           }
         },
         "outputs": {
@@ -1843,12 +1843,12 @@
             "bl_idname": "SvVerticesSocket",
             "name": "Vertices"
           },
-          "Poly Egde": {
+          "Edges": {
             "bl_idname": "SvStringsSocket",
-            "name": "Poly Egde"
+            "name": "Edges"
           }
         },
-        "bl_idname": "SvSeparateMeshNode"
+        "bl_idname": "SvSeparateMeshNodeMk2"
       },
       "UV Connection MK3": {
         "attributes": {
@@ -2070,7 +2070,7 @@
       },
       {
         "from_node": "Separate Loose Parts",
-        "from_socket": "Poly Egde",
+        "from_socket": "Edges",
         "to_node": "List Sort.001",
         "to_socket": "data"
       },
@@ -2100,7 +2100,7 @@
       },
       {
         "from_node": "Separate Loose Parts",
-        "from_socket": "Poly Egde",
+        "from_socket": "Edges",
         "to_node": "Path Length",
         "to_socket": "Edges"
       },
@@ -2246,7 +2246,7 @@
         "from_node": "Reroute.001",
         "from_socket": "Output",
         "to_node": "Separate Loose Parts.001",
-        "to_socket": "Poly Egde"
+        "to_socket": "Edges"
       },
       {
         "from_node": "UV Connection MK3",
@@ -2330,7 +2330,7 @@
         "from_node": "Matrix Apply to Mesh",
         "from_socket": "Edges",
         "to_node": "Separate Loose Parts",
-        "to_socket": "Poly Egde"
+        "to_socket": "Edges"
       },
       {
         "from_node": "Evaluate Surface",
