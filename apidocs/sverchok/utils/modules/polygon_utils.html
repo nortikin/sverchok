@@ -44,50 +44,22 @@ el.replaceWith(d);
 <section>
 <h2 class="section-title" id="header-functions">Functions</h2>
 <dl>
-<dt id="sverchok.utils.modules.polygon_utils.areas_from_polygons"><code class="name flex">
-<span>def <span class="ident">areas_from_polygons</span></span>(<span>verts, polygons, sum_faces=False)</span>
+<dt id="sverchok.utils.modules.polygon_utils.areas_from_polygons_numpy"><code class="name flex">
+<span>def <span class="ident">areas_from_polygons_numpy</span></span>(<span>verts, polygons)</span>
 </code></dt>
 <dd>
 <details class="source">
 <summary>
 <span>Expand source code</span>
 </summary>
-<pre><code class="python">def areas_from_polygons(verts, polygons, sum_faces=False):
-    &#39;&#39;&#39;
-    returns pols area as [float, float,...]
-    vertices: list as [vertex, vertex, ...], being each vertex [float, float, float].
-    faces: list as [polygon, polygon,..], being each polygon [int, int, ...].
-    sum_faces if True it will return the sum of the areas as [float]
-    &#39;&#39;&#39;
-    areas = []
-    concat_area = areas.append
-
-    for polygon in polygons:
-        num = len(polygon)
-        if num == 3:
-            concat_area(area(verts[polygon[0]], verts[polygon[1]], verts[polygon[2]]))
-        elif num == 4:
-            area_1 = area(verts[polygon[0]], verts[polygon[1]], verts[polygon[2]])
-            area_2 = area(verts[polygon[0]], verts[polygon[2]], verts[polygon[3]])
-            concat_area(area_1 + area_2)
-        elif num &gt; 4:
-            ngon_area = 0.0
-            subcoords = [Vector(verts[idx]) for idx in polygon]
-            for tri in tessellate([subcoords]):
-                ngon_area += area(*[verts[polygon[i]] for i in tri])
-            concat_area(ngon_area)
-        else:
-            concat_area(0)
-
-    if sum_faces:
-        areas = [sum(areas)]
-
-    return areas</code></pre>
+<pre><code class="python">def areas_from_polygons_numpy(verts, polygons):
+    &#34;&#34;&#34;Compatibility entry point; all fallbacks are independent of Blender.&#34;&#34;&#34;
+    data = prepare_dense(verts, polygons)
+    if data is None:
+        return areas_from_polygons(verts, polygons)
+    return numpy_dense(*data).tolist()</code></pre>
 </details>
-<div class="desc"><p>returns pols area as [float, float,&hellip;]
-vertices: list as [vertex, vertex, &hellip;], being each vertex [float, float, float].
-faces: list as [polygon, polygon,..], being each polygon [int, int, &hellip;].
-sum_faces if True it will return the sum of the areas as [float]</p></div>
+<div class="desc"><p>Compatibility entry point; all fallbacks are independent of Blender.</p></div>
 </dd>
 <dt id="sverchok.utils.modules.polygon_utils.edges_lengths"><code class="name flex">
 <span>def <span class="ident">edges_lengths</span></span>(<span>v_pols)</span>
@@ -350,6 +322,20 @@ pols: list as [polygon, polygon,..], being each polygon [int, int, &hellip;].</p
 </details>
 <div class="desc"><p>returns the number polygons that share a vertex with each polygon [int, int,..]]
 pols: list as [polygon, polygon,..], being each polygon [int, int, &hellip;].</p></div>
+</dd>
+<dt id="sverchok.utils.modules.polygon_utils.pols_area"><code class="name flex">
+<span>def <span class="ident">pols_area</span></span>(<span>verts, polygons, sum_faces=False, output_numpy=False)</span>
+</code></dt>
+<dd>
+<details class="source">
+<summary>
+<span>Expand source code</span>
+</summary>
+<pre><code class="python">def pols_area(verts, polygons, sum_faces=False, output_numpy=False):
+    &#34;&#34;&#34;Expose the shared area kernel to Component Analyzer&#39;s positional options.&#34;&#34;&#34;
+    return areas_from_polygons(verts, polygons, sum_faces, output_numpy=output_numpy)</code></pre>
+</details>
+<div class="desc"><p>Expose the shared area kernel to Component Analyzer's positional options.</p></div>
 </dd>
 <dt id="sverchok.utils.modules.polygon_utils.pols_center"><code class="name flex">
 <span>def <span class="ident">pols_center</span></span>(<span>vertices, faces, origin, output_numpy)</span>
@@ -952,7 +938,7 @@ returns [[vertex, vertex, vertex,..], [vertex, vertex, vertex,..], &hellip;] and
 </li>
 <li><h3><a href="#header-functions">Functions</a></h3>
 <ul class="">
-<li><code><a title="sverchok.utils.modules.polygon_utils.areas_from_polygons" href="#sverchok.utils.modules.polygon_utils.areas_from_polygons">areas_from_polygons</a></code></li>
+<li><code><a title="sverchok.utils.modules.polygon_utils.areas_from_polygons_numpy" href="#sverchok.utils.modules.polygon_utils.areas_from_polygons_numpy">areas_from_polygons_numpy</a></code></li>
 <li><code><a title="sverchok.utils.modules.polygon_utils.edges_lengths" href="#sverchok.utils.modules.polygon_utils.edges_lengths">edges_lengths</a></code></li>
 <li><code><a title="sverchok.utils.modules.polygon_utils.np_center_bbox" href="#sverchok.utils.modules.polygon_utils.np_center_bbox">np_center_bbox</a></code></li>
 <li><code><a title="sverchok.utils.modules.polygon_utils.np_center_median" href="#sverchok.utils.modules.polygon_utils.np_center_median">np_center_median</a></code></li>
@@ -967,6 +953,7 @@ returns [[vertex, vertex, vertex,..], [vertex, vertex, vertex,..], &hellip;] and
 <li><code><a title="sverchok.utils.modules.polygon_utils.pols_adjacent" href="#sverchok.utils.modules.polygon_utils.pols_adjacent">pols_adjacent</a></code></li>
 <li><code><a title="sverchok.utils.modules.polygon_utils.pols_adjacent_idx" href="#sverchok.utils.modules.polygon_utils.pols_adjacent_idx">pols_adjacent_idx</a></code></li>
 <li><code><a title="sverchok.utils.modules.polygon_utils.pols_adjacent_num" href="#sverchok.utils.modules.polygon_utils.pols_adjacent_num">pols_adjacent_num</a></code></li>
+<li><code><a title="sverchok.utils.modules.polygon_utils.pols_area" href="#sverchok.utils.modules.polygon_utils.pols_area">pols_area</a></code></li>
 <li><code><a title="sverchok.utils.modules.polygon_utils.pols_center" href="#sverchok.utils.modules.polygon_utils.pols_center">pols_center</a></code></li>
 <li><code><a title="sverchok.utils.modules.polygon_utils.pols_center_bounds" href="#sverchok.utils.modules.polygon_utils.pols_center_bounds">pols_center_bounds</a></code></li>
 <li><code><a title="sverchok.utils.modules.polygon_utils.pols_center_median" href="#sverchok.utils.modules.polygon_utils.pols_center_median">pols_center_median</a></code></li>

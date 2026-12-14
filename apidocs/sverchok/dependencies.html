@@ -176,10 +176,7 @@ whether the dependency is available or not.</p></div>
         print(items)
         for item in items:
             try:
-                if item in sv_dependencies and item == &#39;mcubes&#39;:
-                    dependency = sv_dependencies[item]
-                    sv_dependencies[item].pip_installable = True
-                elif item in sv_dependencies:
+                if item in sv_dependencies:
                     dependency = sv_dependencies[item]
                     print(dependency,dependency.module)
                 else:
@@ -249,10 +246,7 @@ whether the dependency is available or not.</p></div>
     print(items)
     for item in items:
         try:
-            if item in sv_dependencies and item == &#39;mcubes&#39;:
-                dependency = sv_dependencies[item]
-                sv_dependencies[item].pip_installable = True
-            elif item in sv_dependencies:
+            if item in sv_dependencies:
                 dependency = sv_dependencies[item]
                 print(dependency,dependency.module)
             else:
