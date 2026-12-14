@@ -187,9 +187,9 @@ class AreaNodeTests(EmptyTreeTestCase):
         from sverchok.utils.modules import area_legacy
         self.tree.sv_process = False
         node = self.tree.nodes.new('SvAreaNodeMK2')
-        self.assertEqual(node.implementation, 'AUTO')
+        self.assertEqual(node.implementation, 'NUMPY_NUMBA')
         items = node.bl_rna.properties['implementation'].enum_items
-        self.assertEqual(items['AUTO'].name, 'NumPy / Numba')
+        self.assertEqual(items['NUMPY_NUMBA'].name, 'NumPy / Numba')
         self.assertEqual(items['MATHUTILS'].name, 'Mathutils (Legacy)')
         v = [[0,0,0],[3,0,0],[3,3,1],[1,1,.5],[0,3,0]]
         f = [[0,1,2], [0,1,2,3], [0,1,2,3,4], []]
@@ -201,7 +201,7 @@ class AreaNodeTests(EmptyTreeTestCase):
             self.tree.links.new(out, sink.inputs[0])
         sv_set_socket(node.inputs['vertices'], [v])
         sv_set_socket(node.inputs['polygons'], [f])
-        for implementation in ('AUTO', 'MATHUTILS', 'AUTO'):
+        for implementation in ('NUMPY_NUMBA', 'MATHUTILS', 'NUMPY_NUMBA'):
             node.implementation = implementation
             for ids in ([2,None,2,1], [2,None], [], [2]*6):
                 sv_set_socket(node.inputs['groups_id'], [ids])
@@ -249,7 +249,7 @@ class AreaNodeTests(EmptyTreeTestCase):
         sv_set_socket(node.inputs['vertices'],[v,v])
         sv_set_socket(node.inputs['polygons'],[f,[]])
         sv_set_socket(node.inputs['groups_id'],[ids,[]])
-        for implementation in ('AUTO','MATHUTILS'):
+        for implementation in ('NUMPY_NUMBA','MATHUTILS'):
             node.implementation = implementation
             for summed in (False,True):
                 node.sum_faces = summed
