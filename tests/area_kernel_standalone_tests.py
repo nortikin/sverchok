@@ -1,6 +1,8 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Runs both in Sverchok CI and standalone via the documented discovery pattern."""
 import sys
+from pathlib import Path
+from runpy import run_path
 import unittest
 from unittest.mock import patch
 
@@ -97,6 +99,11 @@ class StandaloneAreaTests(unittest.TestCase):
             self.assertTrue(ak._auto_disabled)
 
     def test_no_numba(self):
+        # pdoc imports utility modules directly, even with no Numba installed.
+        with patch.dict(sys.modules, {'numba': None}):
+            module = run_path(str(Path(ak.__file__).with_name('area_numba.py')))
+            self.assertNotIn('serial_areas', module)
+            self.assertNotIn('parallel_areas', module)
         with patch.object(ak, 'numba_available', return_value=False):
             self.assertEqual(ak.dense_areas(np.eye(3), [[0,1,2]], 'auto'),
                              ak.dense_areas(np.eye(3), [[0,1,2]], 'numpy'))
