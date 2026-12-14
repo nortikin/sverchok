@@ -16,19 +16,13 @@
 #
 # ##### END GPL LICENSE BLOCK #####
 
-import math
-
-from mathutils import Vector, Matrix
-
 import bpy
-from bpy.props import BoolProperty
+from bpy.props import BoolProperty, EnumProperty
 
 from sverchok.node_tree import SverchCustomTreeNode
 from sverchok.data_structure import updateNode
 
-from mathutils.geometry import area_tri as area
-from mathutils.geometry import tessellate_polygon as tessellate
-from sverchok.utils.modules.polygon_utils import areas_from_polygons
+from sverchok.utils.modules.area_kernel import areas_from_polygons, grouped_areas_from_polygons
 
 class SvAreaNodeMK2(SverchCustomTreeNode, bpy.types.Node):
     ''' Area '''
@@ -38,6 +32,19 @@ class SvAreaNodeMK2(SverchCustomTreeNode, bpy.types.Node):
     sv_icon = 'SV_AREA'
 
     sum_faces: BoolProperty(name='sum faces', default=False, update=updateNode)
+
+    output_numpy: BoolProperty(name='Output NumPy', default=False, update=updateNode,
+                               description='Return area values as NumPy arrays instead of lists')
+
+    implementation: EnumProperty(
+        name="Implementation",
+        items=[
+            ('NUMPY_NUMBA', "NumPy / Numba", "Independent calculation with automatic Python, NumPy or optional Numba selection"),
+            ('MATHUTILS', "Mathutils (Legacy)", "Original Blender Mathutils calculation; may be faster for small Python lists"),
+        ],
+        default='NUMPY_NUMBA',
+        update=updateNode,
+    )
 
     def sv_init(self, context):
         self.inputs.new('SvVerticesSocket', "vertices")
@@ -56,6 +63,11 @@ class SvAreaNodeMK2(SverchCustomTreeNode, bpy.types.Node):
     def draw_buttons(self, context, layout):
         layout.prop(self, "sum_faces", text="Sum Faces")
 
+    def sv_draw_buttons_ext(self, context, layout):
+        self.draw_buttons(context, layout)
+        layout.prop(self, "implementation")
+        layout.prop(self, "output_numpy")
+
     def process(self):
         inputs = self.inputs
         objs_vertices = inputs["vertices"].sv_get(default=None)
@@ -73,33 +85,18 @@ class SvAreaNodeMK2(SverchCustomTreeNode, bpy.types.Node):
         else:
             objs_groups_id=inputs["groups_id"].sv_get()
 
+        area_function = areas_from_polygons
+        if self.implementation == 'MATHUTILS':
+            from sverchok.utils.modules.area_legacy import areas_from_polygons_legacy
+            area_function = areas_from_polygons_legacy
+
         # no smart auto extending here.
         res_areas = []
         res_groups_id = []
         for vertices, polygons, groups_id in zip(objs_vertices, objs_polygons, objs_groups_id):
-            obj1_areas = []
-            obj1_groups_id = []
-            if self.sum_faces==True:
-                group_polygons=dict()
-                len_polygons = len(polygons)
-                for I, group_id in enumerate(groups_id):
-                    if I<=len_polygons-1:
-                        if group_id not in group_polygons:
-                            group_polygons[group_id] = []
-                        group_polygons[group_id].append( polygons[I])
-                    else:
-                        break
-                    pass
-
-                for k in sorted(group_polygons, key=lambda x: (x is not None, x)):
-                    _polygons = group_polygons[k]
-                    areas_of_group = areas_from_polygons(vertices, _polygons, sum_faces=self.sum_faces)
-                    obj1_areas.extend(areas_of_group)
-                    obj1_groups_id.extend([k]*len(areas_of_group))
-            else:
-                areas = areas_from_polygons(vertices, polygons, sum_faces=self.sum_faces)
-                obj1_areas.extend(areas)
-                obj1_groups_id.extend(groups_id)
+            obj1_areas, obj1_groups_id = grouped_areas_from_polygons(
+                vertices, polygons, groups_id, self.sum_faces, area_function=area_function,
+                output_numpy=self.output_numpy)
 
             res_areas.append(obj1_areas)
             res_groups_id.append(obj1_groups_id)
