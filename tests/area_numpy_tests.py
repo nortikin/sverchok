@@ -188,6 +188,9 @@ class AreaNodeTests(EmptyTreeTestCase):
         self.tree.sv_process = False
         node = self.tree.nodes.new('SvAreaNodeMK2')
         self.assertEqual(node.implementation, 'AUTO')
+        items = node.bl_rna.properties['implementation'].enum_items
+        self.assertEqual(items['AUTO'].name, 'NumPy / Numba')
+        self.assertEqual(items['MATHUTILS'].name, 'Mathutils (Legacy)')
         v = [[0,0,0],[3,0,0],[3,3,1],[1,1,.5],[0,3,0]]
         f = [[0,1,2], [0,1,2,3], [0,1,2,3,4], []]
         for name in ('vertices', 'polygons', 'groups_id'):

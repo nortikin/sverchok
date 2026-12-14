@@ -1,6 +1,6 @@
 # Standalone area development
 
-No Blender installation is needed for any Auto-mode area calculation.
+No Blender installation is needed for any area calculation in NumPy / Numba mode.
 
 ```sh
 python -m pip install numpy
@@ -22,10 +22,10 @@ area vector; warped ngons use an independent ScanFill-compatible sweep.
 Unsupported sweep projections fall back to dominant-axis triangulation,
 which may differ from Blender. Self-intersections
 and holes are outside the contract. The strict `dense_areas` entry point
-continues to expose individual dense backends. Auto dispatch amortizes JIT
+continues to expose individual dense backends. Automatic dispatch in NumPy / Numba mode amortizes JIT
 over 5 million faces; Numba is optional. Blender is only used in the separate
 integration and legacy-comparison tests and the explicitly selected
-Mathutils (Legacy) node mode. The Auto kernel never imports the legacy module.
+Mathutils (Legacy) node mode. The independent kernel never imports the legacy module.
 The 160-case warped ngon reference sample is now a required parity test.
 
 Run the additional general topology benchmark:

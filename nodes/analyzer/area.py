@@ -39,7 +39,7 @@ class SvAreaNodeMK2(SverchCustomTreeNode, bpy.types.Node):
     implementation: EnumProperty(
         name="Implementation",
         items=[
-            ('AUTO', "Auto", "Independent Python/NumPy calculation with optional Numba acceleration"),
+            ('AUTO', "NumPy / Numba", "Independent calculation with automatic Python, NumPy or optional Numba selection"),
             ('MATHUTILS', "Mathutils (Legacy)", "Original Blender Mathutils calculation; may be faster for small Python lists"),
         ],
         default='AUTO',

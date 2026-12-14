@@ -15,12 +15,15 @@ planar ngons use their oriented area vector, including concave polygons.
 Non-planar ngons use a standalone sweep triangulation adapted from the
 historical ScanFill algorithm. Unsupported projections fall back to a
 fan or ear clipping, and their areas may differ from previous versions. Self-intersections and holes are not supported.
-Mixed face sizes preserve input order. Outputs remain Python lists, and small
-floating-point differences from previous versions are possible in Auto mode.
+Mixed face sizes preserve input order. Outputs are Python lists by default,
+and small floating-point differences from previous versions are possible in
+NumPy / Numba mode.
 
 The **Implementation** setting in the node's N-panel selects between:
 
-* **Auto** (default): the independent Python/NumPy/Numba kernel.
+* **NumPy / Numba** (default): the independent kernel automatically selects
+  Python, NumPy or Numba (if installed and suitable for the workload).
+  Mathutils is never used in this mode.
 * **Mathutils (Legacy)**: the original Blender-backed calculation, which may be
   faster for small Python lists and preserves the historical tessellation.
 
@@ -29,7 +32,7 @@ outputs or grouping.
 
 **Output NumPy** (N-panel, disabled by default) returns one float64 NumPy
 array per object on the Area output, including summed/grouped areas.
-The outer object list and Group By output remain unchanged. Dense Auto
+The outer object list and Group By output remain unchanged. Dense NumPy / Numba
 calculations can return their array directly, avoiding conversion to Python
 floats. Mathutils (Legacy) also supports this output format.
 
