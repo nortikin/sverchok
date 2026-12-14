@@ -159,8 +159,7 @@ class GeneralPolygonTests(unittest.TestCase):
 
     def test_warped_concave_sweep(self):
         v = [[0,0,0],[3,0,0],[3,3,0],[1,1,0.5],[0,3,0]]
-        from area_scanfill import sweep_triangles
-        expected = sum(reference(v,sweep_triangles(v)))
+        expected = sum(reference(v,scanfill.sweep_triangles(v)))
         self.assertAlmostEqual(ak.areas_from_polygons(v,[[0,1,2,3,4]])[0],expected)
 
     def test_degenerate_and_invalid(self):
