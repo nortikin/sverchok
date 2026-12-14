@@ -25,6 +25,11 @@ def areas_from_polygons_numpy(verts, polygons):
     return numpy_dense(*data).tolist()
 
 
+def pols_area(verts, polygons, sum_faces=False, output_numpy=False):
+    """Expose the shared area kernel to Component Analyzer's positional options."""
+    return areas_from_polygons(verts, polygons, sum_faces, output_numpy=output_numpy)
+
+
 def pols_perimeters(verts, polygons, sum_perimeters=False, output_numpy=False):
     '''
     returns pols perimeter as [float, float,...]
@@ -446,7 +451,7 @@ faces_modes_dict = {
     'Normal Absolute':    (21, 'vp', 'a',  '',  pols_absolute_normals, 'v',   'Normal_Abs', 'Median Center + Normal'),
     'Tangent':            (30, 'vp', 't',  '',  pols_tangent,          'v',   'Tangent', 'Face tangent.'),
     'Matrix':             (40, 'vp', 'qt', 'u', pols_matrix,           'm',   'Matrix', 'Matrix of face. Z axis on normal. X to first corner'),
-    'Area':               (50, 'vp', 's',  '',  areas_from_polygons,   's',   'Area', "Area of faces"),
+    'Area':               (50, 'vp', 'sa', '',  pols_area,              's',   'Area', "Area of faces"),
     'Perimeter':          (51, 'vp', 'sa', '',  pols_perimeters,       's',   'Perimeter', 'Perimeter of faces'),
     'Sides Number':       (52, 'p',  's',  '',  pols_sides,            's',   'Sides', "Number of sides of faces"),
     'Adjacent Faces Num': (53, 'p',  '',   '',  pols_adjacent_num,     's',   'Number', "Number of Faces that share a edge with face"),

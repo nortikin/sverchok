@@ -225,3 +225,32 @@ class AreaNodeTests(EmptyTreeTestCase):
                     self.assertEqual(arr.ndim,1)
                     np.testing.assert_allclose(arr,want,rtol=2e-6,atol=1e-7)
                 self.assertEqual(node.outputs['groups_id'].sv_get(),keys)
+
+
+    def test_component_analyzer_area(self):
+        self.tree.sv_process = False
+        node = self.tree.nodes.new('SvComponentAnalyzerNode')
+        node.mode = 'Faces'
+        node.face_mode = 'Area'
+        node.split = False
+        v = np.array([[0,0,0],[3,0,0],[3,3,0],[1,1,.5],[0,3,0]], dtype=np.float32)
+        mixed = [[0,1,2],[0,1,2,3],[0,1,2,3,4],[]]*40
+        dense = np.tile([[0,1,2]], (128,1))
+        verts, faces = [v, v.tolist(), v], [mixed, dense, []]
+        for summed in (False, True):
+            node.sum_items = summed
+            for numpy_output in (False, True):
+                node.output_numpy = numpy_output
+                actual, _, _ = node.process_data((verts, [], faces))
+                self.assertEqual(len(actual), len(verts))
+                for result, points, polygons in zip(actual, verts, faces):
+                    expected = ak.areas_from_polygons(points, polygons, summed)
+                    self.assertIsInstance(result, np.ndarray if numpy_output else list)
+                    if numpy_output:
+                        self.assertEqual(result.dtype, np.dtype(np.float64))
+                    np.testing.assert_allclose(result, expected, rtol=2e-6, atol=1e-7)
+        node.sum_items = False
+        node.output_numpy = False
+        node.split = True
+        actual, _, _ = node.process_data(([v], [], [[[0,1,2],[0,1,2,3]]]))
+        np.testing.assert_allclose(actual, [[a] for a in ak.areas_from_polygons(v, [[0,1,2],[0,1,2,3]])])
