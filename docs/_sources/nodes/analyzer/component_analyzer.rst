@@ -722,7 +722,11 @@ Matrix aligned with face.
 Faces - Area
 ------------
 
-Area of faces
+Area of faces, calculated using the same independent Python/NumPy kernel with
+optional Numba acceleration as the :doc:`Area </nodes/analyzer/area>` node.
+The **Sum** option returns the total area per object. Enable **Output NumPy**
+in the N-panel to return NumPy arrays instead of lists (disabled by default).
+The usual Split Output option still splits results into individual lists.
 
 .. image:: https://user-images.githubusercontent.com/14288520/195124255-071d0524-50c2-44ad-9065-838f1576557e.png
   :target: https://user-images.githubusercontent.com/14288520/195124255-071d0524-50c2-44ad-9065-838f1576557e.png

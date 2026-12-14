@@ -367,6 +367,7 @@
                 <ul class="pst-show_toc_level nav section-nav flex-column">
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#preface">Preface</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#implementation">Implementation</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#standalone-area-tests">Standalone Area tests</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#continuous-integration">Continuous Integration</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#testing-documentation">Testing Documentation</a></li>
 </ul>
@@ -412,6 +413,22 @@ Test data files are located under <code class="docutils literal notranslate"><sp
 <li><p>From command line. There is script named <code class="docutils literal notranslate"><span class="pre">run_tests.sh</span></code> in root directory (this is for bash,  I imagine anyone familiar with Windows’s <code class="docutils literal notranslate"><span class="pre">cmd.exe</span></code> / Powershell scripting can easily write similar script for Windows). If your blender executable is not available as simple <code class="docutils literal notranslate"><span class="pre">blender</span></code> command, you have to pass it in the command line, like <code class="docutils literal notranslate"><span class="pre">BLENDER=~/soft/blender-2.79-linux-glibc219-x86_64/blender</span> <span class="pre">./run_tests.sh</span></code>.</p></li>
 </ul>
 <p>Please do run the tests at least before making a pull request.</p>
+</section>
+<section id="standalone-area-tests">
+<h2>Standalone Area tests<a class="headerlink" href="#standalone-area-tests" title="Link to this heading">#</a></h2>
+<p>The independent Area kernels can also be tested without Blender.
+From the repository root, with NumPy installed, run:</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span class="nv">PYTHONPATH</span><span class="o">=</span>utils/modules<span class="w"> </span>python<span class="w"> </span>-m<span class="w"> </span>unittest<span class="w"> </span>discover<span class="w"> </span>-s<span class="w"> </span>tests<span class="w"> </span>-p<span class="w"> </span><span class="s1">&#39;area_*_standalone_tests.py&#39;</span>
+</pre></div>
+</div>
+<p>Install Numba to exercise the optional accelerated backends. Set
+<code class="docutils literal notranslate"><span class="pre">NUMBA_DISABLE_JIT=1</span></code> to check the fallback configuration.
+The same tests are discovered by the regular Sverchok test runner;
+the import-isolation check is skipped when Blender is already loaded.
+To test the node and its Mathutils compatibility in Blender, run:</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>bash<span class="w"> </span>./run_tests.sh<span class="w"> </span><span class="s1">&#39;area_*_tests.py&#39;</span>
+</pre></div>
+</div>
 </section>
 <section id="continuous-integration">
 <h2>Continuous Integration<a class="headerlink" href="#continuous-integration" title="Link to this heading">#</a></h2>
@@ -480,6 +497,7 @@ you will not face with such fail unless there was changes in the configuration f
     <ul class="pst-show_toc_level nav section-nav flex-column">
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#preface">Preface</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#implementation">Implementation</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#standalone-area-tests">Standalone Area tests</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#continuous-integration">Continuous Integration</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#testing-documentation">Testing Documentation</a></li>
 </ul>

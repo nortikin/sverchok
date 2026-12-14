@@ -34,6 +34,26 @@ Test cases can be run in two ways:
 
 Please do run the tests at least before making a pull request.
 
+Standalone Area tests
+=====================
+
+The independent Area kernels can also be tested without Blender.
+From the repository root, with NumPy installed, run:
+
+.. code-block:: bash
+
+    PYTHONPATH=utils/modules python -m unittest discover -s tests -p 'area_*_standalone_tests.py'
+
+Install Numba to exercise the optional accelerated backends. Set
+``NUMBA_DISABLE_JIT=1`` to check the fallback configuration.
+The same tests are discovered by the regular Sverchok test runner;
+the import-isolation check is skipped when Blender is already loaded.
+To test the node and its Mathutils compatibility in Blender, run:
+
+.. code-block:: bash
+
+    bash ./run_tests.sh 'area_*_tests.py'
+
 Continuous Integration
 ======================
 
