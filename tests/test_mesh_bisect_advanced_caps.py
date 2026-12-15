@@ -23,7 +23,11 @@ class TestAdvancedCaps(unittest.TestCase):
             self.assertAlmostEqual(area(a.vertices,a.faces),area(b.vertices,b.faces))
             self.assertAlmostEqual(volume(a.vertices,a.faces),volume(b.vertices,b.faces))
             self.assertEqual(set(incidence(b.faces).values()),{2})
+            self.assertEqual(set(incidence(a.faces).values()),{2})
+            self.assertTrue(all(len(set(face))==len(face) for face in a.faces))
             directed=Counter((i,j) for f in b.faces for i,j in zip(f,f[1:]+f[:1]))
+            self.assertTrue(all(n==1 and directed[j,i]==1 for (i,j),n in directed.items()))
+            directed=Counter((i,j) for f in a.faces for i,j in zip(f,f[1:]+f[:1]))
             self.assertTrue(all(n==1 and directed[j,i]==1 for (i,j),n in directed.items()))
             self.assertEqual(a.edges[a.masks.cut_edges].tolist(),b.edges[b.masks.cut_edges].tolist())
             np.testing.assert_array_equal(a.provenance.vertex_sources,b.provenance.vertex_sources)
@@ -43,6 +47,17 @@ class TestAdvancedCaps(unittest.TestCase):
                           F+[[i+8 for i in reversed(face)] for face in F])
         v,f=torus(16,8)
         self.compare_caps(v,f,point=(0,0,.137))
+        kw=dict(clear_inner=True,clear_outer=True,fill=True,with_masks=True)
+        ng=core.bisect_mesh(v,f,(0,0,.137),(0,0,1),**kw)
+        tr=core.bisect_mesh(v,f,(0,0,.137),(0,0,1),cap_mode='TRIANGLES',**kw)
+        self.assertTrue(any(len(face)>3 for face in ng.faces))
+        self.assertLess(len(ng.faces),len(tr.faces))
+        self.assertAlmostEqual(area(ng.vertices,ng.faces),area(tr.vertices,tr.faces))
+        np.testing.assert_array_equal(ng.vertices,tr.vertices)
+        self.assertEqual(ng.edges[ng.masks.cut_edges].tolist(),tr.edges[tr.masks.cut_edges].tolist())
+        # Merged polygons are convex, so their centroid is in the annulus.
+        self.assertGreater(min(np.linalg.norm(ng.vertices[face].mean(axis=0)[:2])
+                               for face in ng.faces),1.9)
 
     def test_concave_cap(self):
         xy=np.array([(0,0),(3,0),(3,1),(1,1),(1,3),(0,3)],float)
@@ -54,8 +69,15 @@ class TestAdvancedCaps(unittest.TestCase):
 
     def test_section_surface_and_provenance(self):
         for cap_mode,count in (('NGONS',1),('TRIANGLES',2)):
-            r=core.section_surface(V,F,(0,0,.137),(0,0,1),
-                                   cap_mode=cap_mode,with_masks=True,with_provenance=True)
+            r=core.bisect_mesh(V,F,(0,0,.137),(0,0,1),clear_inner=True,
+                               clear_outer=True,fill=True,cap_mode=cap_mode,
+                               with_masks=True,with_provenance=True)
+            legacy=core.section_surface(V,F,(0,0,.137),(0,0,1),
+                                       cap_mode=cap_mode,with_masks=True,with_provenance=True)
+            np.testing.assert_array_equal(legacy.vertices,r.vertices)
+            self.assertEqual(legacy.faces,r.faces)
+            self.assertEqual(legacy.masks.as_lists(),r.masks.as_lists())
+            self.assertEqual(legacy.provenance.as_lists(),r.provenance.as_lists())
             self.assertEqual(len(r.vertices),4)
             self.assertEqual(len(r.faces),count)
             self.assertEqual(len(r.edges),4+int(count==2))
@@ -80,7 +102,11 @@ class TestAdvancedCaps(unittest.TestCase):
         for mode in ('NGONS','TRIANGLES'):
             r=p.section_surface((0,0,0),(0,0,1),cap_mode=mode,with_masks=True)
             self.assertAlmostEqual(area(r.vertices,r.faces),4-.64)
-            self.assertEqual(len(r.faces),8)
+            if mode=='TRIANGLES':
+                self.assertEqual(len(r.faces),8)
+            else:
+                self.assertLess(len(r.faces),8)
+                self.assertTrue(any(len(face)>3 for face in r.faces))
             self.assertEqual(int(r.masks.cut_edges.sum()),8)
             self.assertEqual(set(incidence(r.faces).values()),{1,2})
             r.vertices[:]=99

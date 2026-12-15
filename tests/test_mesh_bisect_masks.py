@@ -54,7 +54,8 @@ class TestMasks(unittest.TestCase):
         v=np.vstack((V,V*.4))
         f=F+[[i+8 for i in reversed(face)] for face in F]
         for ci,co in ((True,False),(False,True)):
-            r=self.compare(v,f,clear_inner=ci,clear_outer=co,fill=True)
+            r=self.compare(v,f,clear_inner=ci,clear_outer=co,fill=True,
+                           cap_mode='TRIANGLES')
             m=r.masks
             self.assertEqual(int(m.cut_vertices.sum()),8)
             self.assertEqual(int(m.cut_edges.sum()),8)

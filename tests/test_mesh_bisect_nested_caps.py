@@ -81,7 +81,8 @@ class TestNestedCaps(unittest.TestCase):
         for positive in (False,True):
             kw=dict(clear_inner=positive,clear_outer=not positive)
             raw=core.bisect_mesh(v,f,(0,0,0),(0,0,1),**kw)
-            result=core.bisect_mesh(v,f,(0,0,0),(0,0,1),fill=True,**kw)
+            result=core.bisect_mesh(v,f,(0,0,0),(0,0,1),fill=True,
+                                    cap_mode='TRIANGLES',**kw)
             np.testing.assert_array_equal(raw.vertices,result.vertices)
             self.assertEqual(raw.faces,result.faces[:len(raw.faces)])
             counts=Counter(core._edge(a,b) for r in result.faces for a,b in caps.edge_pairs(r))

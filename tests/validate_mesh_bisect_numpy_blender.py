@@ -163,6 +163,8 @@ try:
             assert [sock.name for sock in node.inputs if not sock.hide] == expected_inputs
             assert [sock.name for sock in node.outputs][:3] == ['vertices', 'edges', 'polygons']
         assert tuple(s.name for s in candidate.outputs[3:]) == METADATA_OUTPUTS
+        assert all(candidate.outputs[name].bl_idname=='SvVerticesSocket'
+                   for name in ('Section Contours','Section Contours 2D'))
         assert candidate.bl_idname != legacy.bl_idname
         candidate.inner = True
         candidate.fill = True
@@ -182,7 +184,11 @@ try:
                             for a,b in zip(face,face[1:]+face[:1]))
         assert set(incidence.values()) == {2}
         cap = [face for face in hf[0] if all(abs(hv[0][i][2]) < 1e-8 for i in face)]
-        assert len(cap) == 8 and all(len(face) == 3 for face in cap)
+        assert len(cap) < 8 and any(len(face) > 3 for face in cap)
+        candidate.cap_mode='TRIANGLES'
+        tv,te,tf=geometry(candidate,[[hollow_v],[hollow_f],[[Matrix.Identity(4)]]])
+        assert len([face for face in tf[0] if all(abs(tv[0][i][2])<1e-8 for i in face)])==8
+        candidate.cap_mode='NGONS'
         candidate.correct_output = 'FLAT'
         mats = [Matrix.Translation((0, 0, z)) for z in (-0.5, 0.5, 2.)]
         many = geometry(candidate, [[V], [F], [mats]])
@@ -445,6 +451,7 @@ try:
         xyz=np.asarray(final[0][0])
         assert np.all(xyz[:,[0,2]]>=-1e-5)
         assert sum(final[6][0])==2
+        assert sum(final[3][0])==6
         indices,weights=final[12][0],final[13][0]
         assert max(map(len,indices))==4
         np.testing.assert_allclose(xyz,[np.asarray(V)[ids].T@w
@@ -488,8 +495,8 @@ try:
             graph.update_node(node,suppress=False)
         final=candidate.outputs['vertices'].sv_get()
         assert len(final)==1 and np.isclose(np.min(np.asarray(final[0])[:,2]),.5)
-        # Cap mode changes only new caps, and Section Surface ignores Remove
-        # and Fill flags. Existing socket/output structure remains intact.
+        # Cap mode changes only new caps. Both Remove flags plus Fill
+        # now return the section surface in Independent mode.
         for link in list(tree.links):
             tree.links.remove(link)
         candidate.slice_mode=False
@@ -503,9 +510,9 @@ try:
         full=candidate.process_data(params)
         assert len(full[2][0])==7 and sum(full[6][0])==2
         assert all(len(f)==3 for f,m in zip(full[2][0],full[6][0]) if m)
-        candidate.operation='SECTION_SURFACE'
-        candidate.fill=False
-        candidate.inner=candidate.outer=False
+        candidate.operation='INDEPENDENT'
+        candidate.fill=True
+        candidate.inner=candidate.outer=True
         section=candidate.process_data(params)
         assert [len(g[0]) for g in section[:3]]==[4,5,2]
         assert sum(section[4][0])==4 and all(section[6][0])
@@ -527,7 +534,30 @@ try:
             importer.import_into_tree(restored)
             assert not importer.has_fails, importer.fail_massage
             copied=restored.nodes[candidate.name]
-            assert copied.operation=='SECTION_SURFACE' and copied.cap_mode=='TRIANGLES'
+            assert copied.operation=='INDEPENDENT' and copied.cap_mode=='TRIANGLES'
+            assert copied.inner and copied.outer and copied.fill
+        finally:
+            bpy.data.node_groups.remove(restored)
+        # Import an older MK2 JSON whose mode and socket types predate this
+        # change, then verify migration before the user connects new nodes.
+        legacy_data=JSONExporter.get_tree_structure(tree)
+        record=legacy_data['main_tree']['nodes'][candidate.name]
+        record['properties']['operation']='SECTION_SURFACE'
+        record['properties']['inner']=False
+        record['properties']['outer']=False
+        record['properties']['fill']=False
+        for name in ('Section Contours','Section Contours 2D'):
+            record['outputs'][name]['bl_idname']='SvStringsSocket'
+        restored=bpy.data.node_groups.new('Bisect development JSON','SverchCustomTreeType')
+        try:
+            importer=JSONImporter(legacy_data)
+            importer.import_into_tree(restored)
+            assert not importer.has_fails, importer.fail_massage
+            copied=restored.nodes[candidate.name]
+            assert copied.operation=='INDEPENDENT' and copied.inner and copied.outer and copied.fill
+            assert all(copied.outputs[name].bl_idname=='SvVerticesSocket'
+                       and copied.outputs[name].identifier==name
+                       for name in ('Section Contours','Section Contours 2D'))
         finally:
             bpy.data.node_groups.remove(restored)
         # Ordered contour sockets: both cap diagonals and original mesh
@@ -540,6 +570,7 @@ try:
             xyz,uv,closed=(g[i] for g in section[-3:])
             assert len(xyz)==len(uv)==1 and closed==[True]
             assert len(xyz[0])==len(uv[0])==4
+            assert np.asarray(uv[0]).shape==(4,3) and np.all(np.asarray(uv[0])[:,2]==0)
             assert np.allclose(np.asarray(xyz[0])[:,2],z)
         candidate.correct_output='NONE'
         nested=candidate.process_data([[V],[[]],[F],[cuts]])
@@ -552,14 +583,14 @@ try:
         slab=candidate.process_data([[V],[[]],[F],[cuts]])
         assert slab[-1]==[[True]]
         assert np.allclose(np.asarray(slab[-3][0][0])[:,2],.5)
-        candidate.operation='SECTION_SURFACE'
+        candidate.operation='INDEPENDENT'
         candidate.implementation='BMESH'
         try:
             candidate.process_data(params)
         except ValueError as exc:
             assert 'NumPy' in str(exc)
         else:
-            raise AssertionError('Unsupported BMesh section accepted')
+            raise AssertionError('Unsupported BMesh triangle cap/metadata accepted')
         print('BLENDER BISECT NODE SMOKE: OK (legacy, metadata, topology, plane inputs, tolerance, split, sequential, between, cap modes, section surface, contours)')
     finally:
         bpy.data.node_groups.remove(tree)

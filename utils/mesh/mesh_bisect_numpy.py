@@ -3,8 +3,8 @@
 
 Plane clipping preserves polygon faces (including n-gons) rather than
 triangulating them. Intersections are shared by all faces incident to an edge.
-Optional Fill caps closed loops after keeping a single side. Nested loops
-are triangulated with even/odd containment to preserve holes.
+Optional Fill caps closed loops after removing one or both sides. Nested
+loops use even/odd containment; N-gons merges compatible cap triangles.
 """
 from __future__ import annotations
 
@@ -51,6 +51,9 @@ class BisectResult:
     provenance: BisectProvenance | None = None
     # Generalized interpolation for successive cuts.
     lineage: list[dict[int, float]] | None = None
+    # Contours still describe the final plane, even when the vertex mask
+    # accumulates all surviving section vertices of successive cuts.
+    last_cut_vertices: np.ndarray | None = None
 
     def weighted_sources(self):
         """Return (indices, weights), one variable-length list per vertex."""
@@ -247,7 +250,7 @@ class _NestedCapLoopsError(ValueError):
     """Internal signal that simple independent cap faces are insufficient."""
 
 
-def _nested_cap_faces(loops, projected, low, high, keep_positive):
+def _nested_cap_faces(loops, projected, low, high, keep_positive, cap_mode):
     try:
         _check_cap_nesting(projected, low, high)
     except _NestedCapLoopsError:
@@ -256,11 +259,13 @@ def _nested_cap_faces(loops, projected, low, high, keep_positive):
             from .mesh_bisect_caps import triangulate_nested_loops
         except ImportError:
             from mesh_bisect_caps import triangulate_nested_loops
-        return triangulate_nested_loops(loops, projected, keep_positive)
+        return triangulate_nested_loops(loops, projected, keep_positive,
+                                        merge_ngons=cap_mode == 'NGONS')
     return None
 
 
-def _cap_loops(faces, coords, signed, normal, threshold, keep_positive):
+def _cap_loops(faces, coords, signed, normal, threshold, keep_positive,
+               cap_mode='NGONS'):
     """Cap closed cut-plane loops, preserving holes in nested contours."""
     loops = _boundary_loops(faces, signed, threshold)
     if not loops:
@@ -274,7 +279,7 @@ def _cap_loops(faces, coords, signed, normal, threshold, keep_positive):
     if len(loops) < 16:
         low = np.asarray([poly.min(axis=0) for poly in projected])
         high = np.asarray([poly.max(axis=0) for poly in projected])
-        nested = _nested_cap_faces(loops, projected, low, high, keep_positive)
+        nested = _nested_cap_faces(loops, projected, low, high, keep_positive, cap_mode)
         if nested is not None:
             return nested
         desired = -normal if keep_positive else normal
@@ -299,7 +304,7 @@ def _cap_loops(faces, coords, signed, normal, threshold, keep_positive):
             block = np.asarray([projected[i] for i in batch])
             low[batch] = block.min(axis=1)
             high[batch] = block.max(axis=1)
-    nested = _nested_cap_faces(loops, projected, low, high, keep_positive)
+    nested = _nested_cap_faces(loops, projected, low, high, keep_positive, cap_mode)
     if nested is not None:
         return nested
     # Positive half-space needs its cap facing -normal, negative needs +normal.
@@ -884,10 +889,10 @@ class PreparedBisectMesh:
         Extract only new cap faces of the negative half-space, not any
         original coplanar faces or loose wires. Open seams yield no faces.
         """
-        half = self.bisect(plane_point, plane_normal, clear_outer=True,
-                           fill=True, threshold=threshold, with_masks=True,
-                           with_provenance=with_provenance, cap_mode=cap_mode)
-        return _extract_section_surface(half, with_masks, with_provenance)
+        return self.bisect(plane_point, plane_normal, clear_inner=True,
+                           clear_outer=True, fill=True, threshold=threshold,
+                           with_masks=with_masks, with_provenance=with_provenance,
+                           cap_mode=cap_mode)
 
 
 def _extract_section_surface(half, with_masks, with_provenance):
@@ -946,12 +951,14 @@ def bisect_mesh(vertices, edge_pol, plane_point, plane_normal, *,
     are inferred; explicit loose edges are preserved and cut with them.
     ``clear_inner`` removes signed-negative
     geometry; ``clear_outer`` removes signed-positive geometry. With both
-    enabled only on-plane vertices/edges remain. With ``with_masks=True``,
+    enabled only the section remains; Fill adds the generated cap surface
+    instead of the unfilled section edges. With ``with_masks=True``,
     return aligned section, new-vertex, cap and face-side metadata.
     With ``with_provenance=True``, return source indices and interpolation
     factors. These optional metadata groups do not change output geometry.
     With Fill enabled, cap_mode='TRIANGLES' triangulates only the new caps;
-    the default 'NGONS' preserves the historical cap algorithm.
+    'NGONS' merges compatible cap triangles into convex polygons when holes
+    prevent representing a filled region with one polygon.
     """
     xyz = np.asarray(vertices, dtype=np.float64)
     if xyz.size == 0:
@@ -988,9 +995,9 @@ def bisect_sequence(vertices, edge_pol, steps, *, edges=None, fill=False,
     """Return only the final mesh after successive half-space cuts.
 
     Steps are (point, normal, threshold, clear_inner, clear_outer).
-    Vertex and face origins refer to the first input mesh. New and cap
-    masks are cumulative; section masks and face side describe the last
-    plane. Multi-source weights are composed without a dense V-by-V matrix.
+    Vertex and face origins refer to the first input mesh. Cut vertex, new
+    vertex and cap masks are cumulative; cut edges and face side describe
+    the last plane. Multi-source weights use sparse original-vertex rows.
     """
     steps = list(steps)
     if not steps:
@@ -1003,14 +1010,24 @@ def bisect_sequence(vertices, edge_pol, steps, *, edges=None, fill=False,
                            with_provenance=with_provenance, cap_mode=cap_mode)
     track_origins = with_masks or with_provenance
     original_vertex = original_face = lineage = None
-    for i,(point,normal,threshold,inner,outer) in enumerate(steps):
+    previous_cut_vertices = None
+    for point,normal,threshold,inner,outer in steps:
         result = bisect_mesh(vertices,edge_pol,point,normal,edges=edges,
                              fill=fill,threshold=threshold,clear_inner=inner,
                              clear_outer=outer,
-                             with_masks=with_masks and i == len(steps)-1,
+                             with_masks=with_masks,
                              with_provenance=track_origins, cap_mode=cap_mode)
         if track_origins:
             local = result.provenance
+            if with_masks:
+                current = result.masks.cut_vertices
+                cumulative = current.copy()
+                if previous_cut_vertices is not None:
+                    kept = local.original_vertex >= 0
+                    cumulative[kept] |= previous_cut_vertices[local.original_vertex[kept]]
+                previous_cut_vertices = cumulative
+                result.last_cut_vertices = current
+                result.masks.cut_vertices = cumulative
             if original_vertex is None:
                 original_vertex = local.original_vertex.copy()
                 original_face = local.original_face.copy()
@@ -1054,6 +1071,15 @@ def _bisect_prepared(xyz, geometries_array, polys, wire_edges, is_faces,
                      *, unchanged_cache=None, classification_cache=None,
                      with_masks=False, with_provenance=False, split_work=None,
                      cap_mode='NGONS'):
+    if fill and clear_inner and clear_outer:
+        # Reuse the negative half cap, with normal-facing winding and
+        # exact vertex sources, without exporting the discarded half.
+        half = _bisect_prepared(
+            xyz, geometries_array, polys, wire_edges, is_faces,
+            point, normal, threshold, False, True, True,
+            unchanged_cache=unchanged_cache, classification_cache=classification_cache,
+            with_masks=True, with_provenance=with_provenance, cap_mode=cap_mode)
+        return _extract_section_surface(half, with_masks, with_provenance)
     if split_work is None:
         signed = (xyz - point) @ normal
         sides = np.where(signed > threshold, 1, np.where(signed < -threshold, -1, 0))
@@ -1335,7 +1361,7 @@ def _bisect_prepared(xyz, geometries_array, polys, wire_edges, is_faces,
     section_before_fill = None
     if fill and not (clear_inner and clear_outer) and (clear_inner != clear_outer):
         cap = _cap_loops(faces, coords, signed_list, normal,
-                         threshold, keep_positive=clear_inner)
+                         threshold, keep_positive=clear_inner, cap_mode=cap_mode)
         if cap_mode == 'TRIANGLES' and cap:
             try:
                 from .mesh_bisect_caps import triangulate_cap_faces

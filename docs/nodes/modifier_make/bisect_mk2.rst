@@ -19,7 +19,8 @@ actually crosses them.
 
 With **Inner** and **Outer** both disabled (the default), the node retains both sides of the mesh.
 **Inner** removes the negative side of the plane; **Outer** removes the positive
-side. Both enabled produce the section edges without surface faces.
+side. Both enabled produce section edges with Fill disabled, or only
+the generated planar cap surface with Fill enabled.
 
 Inputs
 ------
@@ -79,9 +80,10 @@ Outputs
   cuts and Split. Successive cuts can have more than two sources;
   connecting Vertex Sources or Vertex Factor in that case raises an error
   instead of returning invalid pair indices.
-* **Section Contours:** ordered 3D polylines from the cut-edge mask.
-* **Section Contours 2D:** the same paths in a local orthonormal plane
-  coordinate system, with the cut point as origin. The basis is derived
+* **Section Contours:** ordered 3D polylines from the cut-edge mask
+  (Vertices socket).
+* **Section Contours 2D:** the same paths as (u, v, 0) vertices in a local
+  orthonormal plane coordinate system, with the cut point as origin. The basis is derived
   from the normal using the least-aligned world axis, independent of
   matrix scale and in-plane rotation.
 * **Section Closed:** one boolean per contour. Closed paths do not repeat
@@ -107,10 +109,10 @@ floating-point precision (the core additionally projects new vertices onto
 the plane to remove numerical drift).
 
 For Sequential and Between Planes, Original Vertex Index and Original Face
-Index refer to the initial input; New Vertices Mask and Cap Faces Mask are
-cumulative, including surviving fragments of caps from earlier steps.
-Cut Vertices Mask, Cut Edges Mask and Face Side refer to the final plane
-only. A prior cap can therefore have a nonzero Face Side. Between Planes
+Index refer to the initial input. Cut Vertices Mask, New Vertices Mask and
+Cap Faces Mask are cumulative, including retained original vertices on
+earlier planes and surviving fragments of earlier caps. Cut Edges Mask,
+Face Side and Section Contours still refer to the final plane only. A prior cap can therefore have a nonzero Face Side. Between Planes
 orders the cuts along the first normal; reversing the order or direction
 may change indexing but not the intended retained region. Weighted source
 indices/weights are composed across the steps, not estimated by proximity.
@@ -125,8 +127,7 @@ Parameters
 * **Plane Input:** Matrix (default) or Point + Normal. Both are supported
   by both engines. Inactive plane sockets keep their connections and are
   ignored; Blender may keep a linked inactive socket visible.
-* **Operation:** Independent (default), Split, Sequential, Between Planes
-  or Section Surface.
+* **Operation:** Independent (default), Split, Sequential or Between Planes.
   Split ignores Inner/Outer
   and emits the positive then negative half as separately indexed meshes
   for each plane. Fill closes each half independently; both halves retain
@@ -141,30 +142,30 @@ Parameters
   Keep the slab between them regardless of normal direction or input order.
   Fill closes both ends of a closed mesh. Near-parallel normals within
   1e-7 radians use the first plane's normal as the common axis.
-* **Section Surface:** return only the new planar cap surface of each
-  independent cut, oriented along the plane normal. Holes are preserved.
-  Open seams, original coplanar faces, isolated points and loose edges
-  do not generate surfaces. Available in NumPy only. Fill and Remove
-  switches are ignored; Cap Type controls the resulting faces.
 * **Inner / Outer:** control which half-spaces are removed in Independent
-  and Sequential modes. Both are ignored in Split, Between Planes and
-  Section Surface.
-* **Fill:** cap closed section loops when exactly one side is removed.
-  Nested contours preserve holes using triangulated caps; simple isolated
-  contours remain n-gons.
+  and Sequential modes. Both are ignored in Split and Between Planes.
+* **Fill:** cap closed section loops when one side is removed. With both
+  Remove flags enabled, return only the generated cap surface, oriented
+  along the plane normal (NumPy). Open seams, original coplanar faces,
+  isolated points and loose edges do not generate surfaces. This replaces
+  the former Section Surface operation; development-era JSON imports are
+  converted to Independent with Inner, Outer and Fill enabled.
+  Nested contours preserve holes. N-gons combines compatible triangles
+  into convex polygon patches around holes rather than treating a region
+  with a hole as one invalid polygon.
 * **Cap Type (NumPy):** N-gons (default) or Triangles. Triangles subdivides
   only generated cap faces, retaining all original boundary vertices,
   hole topology and winding. No extra vertices are created. The mask
   for section edges excludes new cap diagonals in both modes.
   BMesh retains its original Fill method.
 * **Per Object:** match meshes and matrices one-to-one; otherwise evaluate each
-  input mesh against every matrix independently in Independent, Split and Section Surface.
+  input mesh against every matrix independently in Independent and Split.
   Sequential and Between Planes always consume the complete plane group
   and return one final mesh per input mesh; Per Object and Simplify Output
   are not applied in these two operations.
 * **Clean Output:** omit empty results.
 
-The node's N-panel contains **Simplify Output** (Flat / None / Join),
+The node's N-panel contains **Implementation**, **Simplify Output** (Flat / None / Join),
 **List Match** and independent **Output NumPy**
 options for vertices and edges. The default outputs are Python lists, matching
 the legacy node for benchmarking.
@@ -205,8 +206,8 @@ can yield only one piece. Leave Clean Output disabled to preserve pairs.
 All masks and source indices refer to the associated half of the same
 original mesh. The outputs own independent geometry buffers.
 
-**Section Surface:** choose Section Surface to extract the planar region
-from a closed mesh. For a cube cut through its center, N-gons returns a
+**Section Surface:** choose Independent and enable Inner, Outer and Fill
+to extract the planar region from a closed mesh. For a cube cut through its center, N-gons returns a
 single quad; Triangles returns two triangles sharing an internal diagonal.
 For a torus, the central hole stays open in either cap mode. Tangent cuts
 that do not generate a new cap return an empty surface.
@@ -222,7 +223,9 @@ sections at several heights.
 
 **Hollow section:** connect a closed torus whose symmetry axis is Z.
 Enable Inner and Fill, and use an identity cutting matrix. The resulting
-annular cap is triangulated and the central hole stays open.
+annular cap preserves the central hole in both modes. Triangles outputs
+only triangles; N-gons dissolves compatible internal edges to make
+convex polygon patches.
 
 **Multiple planes:** supply several matrices for one input mesh, leave
 Per Object disabled, and choose Flat Output to get one mesh per plane.

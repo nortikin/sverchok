@@ -28,7 +28,7 @@ class TestContours(unittest.TestCase):
 
     def test_cube_modes(self):
         for ci,co,fill in ((False,False,False),(True,False,True),
-                           (False,True,True),(True,True,False)):
+                           (False,True,True),(True,True,False),(True,True,True)):
             r=core.bisect_mesh(V,F,(0,0,0),(0,0,1),clear_inner=ci,
                                clear_outer=co,fill=fill,cap_mode='TRIANGLES',
                                with_masks=True)
@@ -37,7 +37,8 @@ class TestContours(unittest.TestCase):
             self.assertEqual(len(xyz[0]),4)
             self.assertEqual(len(uv[0]),4)
             self.assertEqual(len(r.edges[r.masks.cut_edges]),4)
-            np.testing.assert_allclose(np.abs(uv[0]),1.)
+            np.testing.assert_allclose(np.abs(np.asarray(uv[0])[:,:2]),1.)
+            self.assertTrue(np.all(np.asarray(uv[0])[:,2]==0))
 
     def test_hollow_surface_and_local_frame(self):
         v=np.vstack((V,V*.4))
@@ -57,7 +58,19 @@ class TestContours(unittest.TestCase):
         w=np.cross(normal,u)
         for p,q in zip(xyz,uv):
             q=np.asarray(q)
+            self.assertEqual(q.shape[1],3)
+            self.assertTrue(np.all(q[:,2]==0))
             np.testing.assert_allclose(p,point+q[:,0,None]*u+q[:,1,None]*w,atol=1e-10)
+
+    def test_successive_contours_still_use_final_plane(self):
+        r=core.bisect_sequence(V,F,[((0,0,0),(0,0,1),1e-5,True,False),
+                                     ((0,0,0),(1,0,0),1e-5,True,False)],
+                               fill=True,with_masks=True)
+        self.assertEqual(int(r.masks.cut_vertices.sum()),6)
+        xyz,uv,closed=section_contours(r,(0,0,0),(1,0,0))
+        self.assertEqual(closed,[True])
+        self.assertEqual(len(xyz[0]),4)
+        self.assertTrue(np.all(np.asarray(xyz[0])[:,0]==0))
 
     def test_open_tangent_and_empty(self):
         r=core.bisect_mesh(V,[F[2]],(0,0,0),(0,0,1),with_masks=True)

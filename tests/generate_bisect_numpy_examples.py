@@ -98,11 +98,12 @@ def build_advanced(tree,case):
         operation={'05 Split closed halves':'SPLIT',
                    '06 Between parallel planes':'BETWEEN',
                    '07 Sequential perpendicular cuts':'SEQUENTIAL',
-                   '08 Triangular section surface':'SECTION_SURFACE',
-                   '09 Hollow section contours':'SECTION_SURFACE'}[case]
+                   '08 Triangular section surface':'INDEPENDENT',
+                   '09 Hollow section contours':'INDEPENDENT'}[case]
+        section = case in ('08 Triangular section surface','09 Hollow section contours')
         bisect=add(tree,'SvBisectNodeMK2','Bisect MK2',(510,240),
                    input_mode='SEPARATE',plane_mode='POINT_NORMAL',
-                   operation=operation,inner=sequential,fill=operation!='SECTION_SURFACE',
+                   operation=operation,inner=sequential or section,outer=section,fill=True,
                    cap_mode='TRIANGLES' if case=='08 Triangular section surface' else 'NGONS',
                    correct_output='FLAT')
         link(tree,source,vs,bisect,'vertices')
@@ -168,7 +169,7 @@ def evaluate(tree, case):
         assert len(v) == 1
         verts = np.asarray(v[0])
         cap = [face for face in f[0] if np.allclose(verts[face,2],.137,atol=1e-5)]
-        assert cap and all(len(face) == 3 for face in cap)
+        assert cap and any(len(face) > 3 for face in cap)
         incidence = Counter(tuple(sorted((a,b))) for face in f[0]
                             for a,b in zip(face,face[1:]+face[:1]))
         assert set(incidence.values()) == {2}
@@ -206,12 +207,13 @@ def evaluate(tree, case):
             assert all(metadata['Cap Faces Mask'][0])
             assert np.allclose(np.asarray(v[0])[:,2],0.)
         else:
-            assert len(v)==1 and all(len(face)==3 for face in f[0])
+            assert len(v)==1 and any(len(face)>3 for face in f[0])
             assert metadata['Section Closed']==[[True,True]]
             paths=metadata['Section Contours'][0]
             uv=metadata['Section Contours 2D'][0]
             assert len(paths)==len(uv)==2
             assert sorted(map(len,paths))==sorted(map(len,uv))==[48,48]
+            assert all(np.asarray(p).shape==(48,3) and np.all(np.asarray(p)[:,2]==0) for p in uv)
             assert all(np.allclose(np.asarray(p)[:,2],.137,atol=1e-5) for p in paths)
             assert min(np.linalg.norm(np.asarray(v[0])[face].mean(axis=0)[:2])
                        for face in f[0])>1.3
@@ -266,6 +268,7 @@ def main():
                     assert [s.name for s in a.inputs] == [s.name for s in b.inputs]
                     assert [s.identifier for s in a.inputs] == [s.identifier for s in b.inputs]
                     assert [s.name for s in a.outputs] == [s.name for s in b.outputs]
+                    assert [s.bl_idname for s in a.outputs] == [s.bl_idname for s in b.outputs]
                     assert [s.identifier for s in a.outputs] == [s.identifier for s in b.outputs]
                     assert np.allclose(a.location,b.location,atol=1e-5), name
                 actual = evaluate(imported,case)

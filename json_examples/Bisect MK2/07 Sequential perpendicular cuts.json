@@ -192,11 +192,11 @@
             "name": "Vertex Source Weights"
           },
           "Section Contours": {
-            "bl_idname": "SvStringsSocket",
+            "bl_idname": "SvVerticesSocket",
             "name": "Section Contours"
           },
           "Section Contours 2D": {
-            "bl_idname": "SvStringsSocket",
+            "bl_idname": "SvVerticesSocket",
             "name": "Section Contours 2D"
           },
           "Section Closed": {

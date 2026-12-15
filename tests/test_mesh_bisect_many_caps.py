@@ -86,7 +86,8 @@ class ManyCaps(unittest.TestCase):
         faces = f + [[i + 8 for i in reversed(face)] for face in f]
         for positive in (False, True):
             r = bisect_mesh(vertices, faces, (0, 0, 0), (0, 0, 1),
-                            clear_inner=positive, clear_outer=not positive, fill=True)
+                            clear_inner=positive, clear_outer=not positive, fill=True,
+                            cap_mode='TRIANGLES')
             self.assertEqual(set(edge_incidence(r.faces).values()), {2})
             cap = [r.vertices[face] for face in r.faces
                    if np.all(np.abs(r.vertices[face, 2]) < 1e-10)]

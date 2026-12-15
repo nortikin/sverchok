@@ -27,6 +27,24 @@ PROVENANCE_OUTPUTS = ('Original Vertex Index', 'Vertex Sources',
 WEIGHT_OUTPUTS = ('Vertex Source Indices', 'Vertex Source Weights')
 CONTOUR_OUTPUTS = ('Section Contours', 'Section Contours 2D', 'Section Closed')
 METADATA_OUTPUTS = MASK_OUTPUTS + PROVENANCE_OUTPUTS + WEIGHT_OUTPUTS + CONTOUR_OUTPUTS
+VECTOR_OUTPUTS = CONTOUR_OUTPUTS[:2]
+OPERATION_ITEMS = [
+    ('INDEPENDENT','Independent','Cut each original mesh independently',0),
+    ('SPLIT','Split','Return positive and negative pieces per plane',1),
+    ('SEQUENTIAL','Sequential','Apply every plane to the preceding result',2),
+    ('BETWEEN','Between Planes','Keep the slab between two parallel planes',3),
+    # Kept as an RNA serialization alias, not offered in the node's menu.
+    ('SECTION_SURFACE','Section Surface (legacy)','Migrates to Independent + both Remove flags + Fill',4),
+]
+
+
+class SvBisectOperationMenu(bpy.types.Menu):
+    bl_idname = 'SV_MT_bisect_mk2_operation'
+    bl_label = 'Operation'
+
+    def draw(self, context):
+        for identifier,label,_,_value in OPERATION_ITEMS[:-1]:
+            self.layout.prop_enum(context.node,'operation',identifier,text=label)
 
 
 @dataclass(frozen=True)
@@ -92,11 +110,7 @@ class SvBisectNodeMK2(SverchCustomTreeNode, bpy.types.Node, SvRecursiveNode):
 
     operation: EnumProperty(
         name='Operation',
-        items=[('INDEPENDENT','Independent','Cut each original mesh independently'),
-               ('SPLIT','Split','Return positive and negative pieces per plane'),
-               ('SEQUENTIAL','Sequential','Apply every plane to the preceding result'),
-               ('BETWEEN','Between Planes','Keep the slab between two parallel planes'),
-               ('SECTION_SURFACE','Section Surface','Return only generated cut-plane surfaces')],
+        items=OPERATION_ITEMS,
         default='INDEPENDENT', update=updateNode)
 
     inner: BoolProperty(
@@ -110,7 +124,7 @@ class SvBisectNodeMK2(SverchCustomTreeNode, bpy.types.Node, SvRecursiveNode):
         default=False, update=updateNode)
     cap_mode: EnumProperty(
         name='Cap Type',
-        items=[('NGONS','N-gons','Simple caps as n-gons; holes triangulated'),
+        items=[('NGONS','N-gons','Simple caps as n-gons; merge convex patches around holes'),
                ('TRIANGLES','Triangles','Triangulate only generated caps')],
         default='NGONS', update=updateNode)
     slice_mode: BoolProperty(
@@ -184,10 +198,43 @@ class SvBisectNodeMK2(SverchCustomTreeNode, bpy.types.Node, SvRecursiveNode):
                 self.inputs.move(index,i)
         self._sync_input_visibility()
 
+    def _upgrade_contour_socket(self, name):
+        socket = self.outputs.get(name)
+        if socket is None or socket.bl_idname == 'SvVerticesSocket':
+            return
+        index = self.outputs.find(name)
+        identifier = socket.identifier
+        targets = [link.to_socket for link in socket.links]
+        hide = socket.hide
+        socket.sv_forget()
+        self.outputs.remove(socket)
+        new = self.outputs.new('SvVerticesSocket',name,identifier=identifier)
+        self.outputs.move(len(self.outputs)-1,index)
+        new.hide = hide
+        for target in targets:
+            self.id_data.links.new(new,target)
+
     def _ensure_metadata_sockets(self):
         for name in METADATA_OUTPUTS:
             if self.outputs.get(name) is None:
-                self.outputs.new('SvStringsSocket', name)
+                kind = 'SvVerticesSocket' if name in VECTOR_OUTPUTS else 'SvStringsSocket'
+                self.outputs.new(kind,name)
+            elif name in VECTOR_OUTPUTS:
+                self._upgrade_contour_socket(name)
+
+    def _normalize_legacy_operation(self):
+        if self.operation == 'SECTION_SURFACE':
+            # Convert the development-era enum value without triggering a
+            # second graph evaluation from a property update callback.
+            self['operation'] = 0
+            self['inner'] = True
+            self['outer'] = True
+            self['fill'] = True
+
+    def sv_update(self):
+        # Also upgrade existing .blend trees on their next tree update.
+        for name in VECTOR_OUTPUTS:
+            self._upgrade_contour_socket(name)
 
     def load_from_json(self, data, version):
         # The importer restores the serialized socket collection, which may
@@ -197,6 +244,7 @@ class SvBisectNodeMK2(SverchCustomTreeNode, bpy.types.Node, SvRecursiveNode):
         self._ensure_topology_sockets()
         self._ensure_plane_sockets()
         self._ensure_metadata_sockets()
+        self._normalize_legacy_operation()
 
     @property
     def sv_internal_links(self):
@@ -207,26 +255,28 @@ class SvBisectNodeMK2(SverchCustomTreeNode, bpy.types.Node, SvRecursiveNode):
                 for name in ('vertices','edges','polygons')]
 
     def draw_buttons(self, context, layout):
-        layout.prop(self, 'implementation', text='')
         layout.prop(self, 'input_mode', text='')
         layout.prop(self, 'plane_mode', text='')
-        layout.prop(self, 'operation', text='')
-        if self.operation in {'INDEPENDENT','SEQUENTIAL'}:
+        layout.context_pointer_set('node',self)
+        label = dict((item[0],item[1]) for item in OPERATION_ITEMS[:-1]).get(
+            self.operation,'Independent')
+        layout.menu(SvBisectOperationMenu.bl_idname,text=label)
+        if self.operation in {'INDEPENDENT','SEQUENTIAL','SECTION_SURFACE'}:
             col = layout.column(align=True)
             col.label(text='Remove:')
             row = col.row(align=True)
             row.prop(self, 'inner', text='Inner', toggle=True)
             row.prop(self, 'outer', text='Outer', toggle=True)
         row = layout.row(align=True)
-        if self.operation != 'SECTION_SURFACE':
-            row.prop(self, 'fill', text='Fill', toggle=True)
+        row.prop(self, 'fill', text='Fill', toggle=True)
         if not self._successive:
             row.prop(self, 'slice_mode', text='Per Object', toggle=True)
-        if self.implementation == 'NUMPY' and (self.fill or self.operation == 'SECTION_SURFACE'):
+        if self.implementation == 'NUMPY' and self.fill:
             layout.prop(self, 'cap_mode', text='')
         layout.prop(self, 'remove_empty')
 
     def draw_buttons_ext(self, context, layout):
+        layout.prop(self, 'implementation')
         self.draw_buttons(context, layout)
         if not self._successive:
             layout.prop(self, 'correct_output')
@@ -238,7 +288,6 @@ class SvBisectNodeMK2(SverchCustomTreeNode, bpy.types.Node, SvRecursiveNode):
         layout.label(text='Engine choice may change topology and indices')
 
     def rclick_menu(self, context, layout):
-        layout.prop_menu_enum(self, 'implementation', text='Implementation')
         layout.prop_menu_enum(self, 'list_match', text='List Match')
         if not self.slice_mode and not self._successive:
             layout.prop_menu_enum(self, 'correct_output')
@@ -384,13 +433,6 @@ class SvBisectNodeMK2(SverchCustomTreeNode, bpy.types.Node, SvRecursiveNode):
 
     def _cut_results(self, vertices, edge_pol, cut_mat, prepared=None,
                      with_masks=False, with_provenance=False, edges=None):
-        if self.operation == 'SECTION_SURFACE':
-            if prepared is None:
-                prepared = PreparedBisectMesh(vertices, edge_pol, edges=edges)
-            pp,pno,threshold = self._plane_components(cut_mat)
-            return (prepared.section_surface(
-                pp,pno,threshold=threshold,with_masks=with_masks,
-                with_provenance=with_provenance,cap_mode=self.cap_mode),)
         if self.operation == 'INDEPENDENT':
             return (self._bisect(vertices, edge_pol, cut_mat, prepared,
                                  with_masks, with_provenance, edges=edges),)
@@ -437,6 +479,7 @@ class SvBisectNodeMK2(SverchCustomTreeNode, bpy.types.Node, SvRecursiveNode):
         return result
 
     def process_data(self, params):
+        self._normalize_legacy_operation()
         if not params:
             return tuple([] for _ in range(3 + len(METADATA_OUTPUTS)))
         if len(params) == 3:
@@ -455,8 +498,6 @@ class SvBisectNodeMK2(SverchCustomTreeNode, bpy.types.Node, SvRecursiveNode):
             self.outputs[name].is_linked for name in PROVENANCE_OUTPUTS)
         with_metadata = need_masks or with_provenance
         if self.implementation != 'NUMPY':
-            if self.operation == 'SECTION_SURFACE':
-                raise ValueError('Section Surface requires the NumPy implementation')
             if self.fill and self.cap_mode == 'TRIANGLES':
                 raise ValueError('Triangle caps require the NumPy implementation')
             if with_metadata:
@@ -561,8 +602,10 @@ class SvBisectNodeMK2(SverchCustomTreeNode, bpy.types.Node, SvRecursiveNode):
 
 
 def register():
+    bpy.utils.register_class(SvBisectOperationMenu)
     bpy.utils.register_class(SvBisectNodeMK2)
 
 
 def unregister():
     bpy.utils.unregister_class(SvBisectNodeMK2)
+    bpy.utils.unregister_class(SvBisectOperationMenu)

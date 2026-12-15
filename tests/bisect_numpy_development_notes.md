@@ -173,3 +173,14 @@ limitations include the cost of nested cap triangulation, unsupported
 touching/intersecting cap contours, and explicit engine differences.
 Interactive visual review and integration with future Mesh Socket work
 are separate from the automated validation.
+
+## Interactive feedback follow-up
+
+Move Implementation to the N-panel, expose both section contour outputs
+as Vertices sockets (local 2D coordinates use zero Z), use both Remove
+flags plus Fill instead of a separate Section Surface operation, migrate
+the old development enum and JSON sockets, accumulate Cut Vertices Mask
+through successive cuts, and merge compatible nested cap triangles into
+convex patches in N-gons mode. The final-plane cut-edge/contour semantics
+are retained. The new behavior needs CI validation; no performance result
+is assumed.

@@ -73,12 +73,13 @@ def section_contours(result, point, normal, threshold=1e-5):
     point,normal,_ = _plane_parameters(point,normal,threshold)
     paths,closed = ordered_paths(
         result.edges[result.masks.cut_edges],
-        np.flatnonzero(result.masks.cut_vertices))
+        np.flatnonzero(result.masks.cut_vertices if result.last_cut_vertices is None
+                       else result.last_cut_vertices))
     axis = np.eye(3)[np.argmin(np.abs(normal))]
     u = np.cross(normal,axis)
     u /= np.linalg.norm(u)
     v = np.cross(normal,u)
     xyz = [result.vertices[path] for path in paths]
-    planar = [np.column_stack(((p-point)@u,(p-point)@v)).tolist()
+    planar = [np.column_stack(((p-point)@u,(p-point)@v,np.zeros(len(p)))).tolist()
               for p in xyz]
     return [p.tolist() for p in xyz],planar,closed
