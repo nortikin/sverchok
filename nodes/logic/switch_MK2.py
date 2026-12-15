@@ -141,10 +141,10 @@ class SvSwitchNodeMK2(SverchCustomTreeNode, bpy.types.Node):
     socket_number: bpy.props.IntProperty(name="count", min=1, max=10, default=1, update=change_sockets)
 
     for i in range(10):
-        vars()['__annotations__'][f'A_{i}'] = bpy.props.EnumProperty(items=input_items, name=f'A_{i}', default="True",
-                                                                     update=update_node)
-        vars()['__annotations__'][f'B_{i}'] = bpy.props.EnumProperty(items=input_items, name=f'B_{i}', default="False",
-                                                                     update=update_node)
+        vars().setdefault('__annotations__', {})[f'A_{i}'] = bpy.props.EnumProperty(items=input_items, name=f'A_{i}', default="True",
+                                                                                    update=update_node)
+        vars().setdefault('__annotations__', {})[f'B_{i}'] = bpy.props.EnumProperty(items=input_items, name=f'B_{i}', default="False",
+                                                                                    update=update_node)
 
     def sv_init(self, context):
         self.inputs.new("SvStringsSocket", "State").prop_name = 'switch_state'

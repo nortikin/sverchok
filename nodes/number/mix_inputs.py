@@ -258,7 +258,7 @@ class SvMixInputsNode(SverchCustomTreeNode, bpy.types.Node):
         if m != "MATRIX":
             for l in ['A', 'B']:
                 attr_name = m.lower() + "_" + l.lower()
-                vars()["__annotations__"][attr_name] = make_prop(m, l)
+                vars().setdefault("__annotations__", {})[attr_name] = make_prop(m, l)
 
     mirror : BoolProperty(
         name="Mirror", description="Mirror the interplation factor",
