@@ -8,6 +8,7 @@
 from __future__ import annotations
 
 from collections.abc import Iterable
+import inspect
 from enum import Enum
 from functools import singledispatch, wraps, lru_cache, cached_property
 from itertools import chain
@@ -642,7 +643,7 @@ class BPYProperty:
 
             # in some nodes collections are getting just PropertyGroup type instead of its subclasses
             # PropertyGroup itself does not have any properties
-            item_properties = item.__annotations__ if hasattr(item, '__annotations__') else []
+            item_properties = class_annotations(item)
             for prop_name in chain(['name'], item_properties):  # item.items() will return only changed values
                 prop = BPYProperty(item, prop_name)
                 if not prop.is_valid:
@@ -671,7 +672,7 @@ class BPYProperty:
             prop_list = []
             # in some nodes collections are getting just PropertyGroup type instead of its subclasses
             # PropertyGroup itself does not have any properties
-            item_properties = item.__annotations__ if hasattr(item, '__annotations__') else []
+            item_properties = class_annotations(item)
             for prop_name in chain(['name'], item_properties):  # item.items() will return only changed values
                 prop = BPYProperty(item, prop_name)
                 prop_list.append(prop)
@@ -686,7 +687,7 @@ class BPYProperty:
 
             # in some nodes collections are getting just PropertyGroup type instead of its subclasses
             # PropertyGroup itself does not have any properties
-            item_properties = item.__annotations__ if hasattr(item, '__annotations__') else []
+            item_properties = class_annotations(item)
             for prop_name in chain(['name'], item_properties):  # item.items() will return only changed values
                 prop = BPYProperty(item, prop_name)
                 if prop.is_valid:
@@ -759,6 +760,19 @@ class BPYPointers(Enum):
             if pointer.type.bl_rna == bl_rna or pointer.type.bl_rna == bl_rna.base:
                 return pointer
         raise TypeError(f'Type: "{bl_rna}" was not found in: {[t.type.bl_rna for t in BPYPointers]}')
+
+
+def class_annotations(obj) -> dict:
+    """
+    The annotations (bpy.props declarations) of an object's class, or of the nearest parent class
+    that has some. Read from the class: from Python 3.14 (PEP 649) `instance.__annotations__`
+    no longer finds them, because they are not in the class __dict__ any more.
+    """
+    for cls in type(obj).__mro__:
+        annotations = inspect.get_annotations(cls)
+        if annotations:
+            return annotations
+    return {}
 
 
 def get_func_and_args(prop):

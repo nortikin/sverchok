@@ -375,7 +375,6 @@ class SvSocketLinkSearch(bpy.types.Operator):
     bl_label = 'Sverchok: Search and Connect'
     bl_options = {'UNDO'}
     bl_property = 'choice'
-    __annotations__ = _source_properties()
 
     session: StringProperty(options={'SKIP_SAVE'})
     choice: EnumProperty(items=_enum_items, options={'SKIP_SAVE'})
@@ -588,6 +587,10 @@ def _socket_menu(self, context):
         for key, value in _source_kwargs(socket).items():
             setattr(operator, key, value)
 
+
+# added after the class body: from Python 3.14 (PEP 649) an __annotations__ dict assigned in the
+# class body replaces the declared ones (session, choice) instead of being merged with them
+SvSocketLinkSearch.__annotations__.update(_source_properties())
 
 classes = (SvSocketLinkSearch, SvObserveLinkDrag, SvRebuildLinkSearch)
 

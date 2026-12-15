@@ -20,6 +20,7 @@ from contextlib import contextmanager
 from collections import defaultdict
 from functools import wraps
 from math import radians, ceil
+import inspect
 import itertools
 import copy
 from itertools import zip_longest, repeat, chain, cycle, islice
@@ -1239,11 +1240,10 @@ def extend_blender_class(cls):
     """
     bl_class = getattr(bpy.types, cls.__name__)
     for base_cls in chain([cls], cls.__bases__):
-        # https://docs.python.org/3/howto/annotations.html#accessing-the-annotations-dict-of-an-object-in-python-3-9-and-older
-        # avoiding getting inherited annotations
-        if '__annotations__' in base_cls.__dict__:
-            for name, prop in base_cls.__dict__['__annotations__'].items():
-                setattr(bl_class, name, prop)
+        # the class's own annotations, not inherited ones. Not base_cls.__dict__['__annotations__']:
+        # from Python 3.14 (PEP 649) annotations are made on demand and are not in the class __dict__
+        for name, prop in inspect.get_annotations(base_cls).items():
+            setattr(bl_class, name, prop)
         for key in (key for key in dir(base_cls) if not key.startswith('_')):
             setattr(bl_class, key, getattr(base_cls, key))
     return cls
