@@ -215,3 +215,14 @@ cases for each stage. NumPy/BMesh medians: 0.747 single, 0.830 crossing,
 The compact UI uses three independent collapsed output groups, keeps
 linked sockets visible, and defaults to 180 px width. The geometry
 algorithm is unchanged in this UI follow-up.
+
+## Edge provenance follow-up
+
+Merge 2794e3b passed Bisect NumPy CI (49773905820) and Link Search
+(49773905847). The new optional Original Edge Index output follows
+the actual input edge row order, or sorted inferred boundary pairs
+when no explicit edges exist. It composes edge origins through successive
+cuts and uses -1 for generated edges. Only an active edge-origin output
+requests the additional mapping; ordinary geometry behavior is unchanged.
+Topology Inputs moves to the N-panel, retaining the separate-input default
+and the legacy replacement behavior.

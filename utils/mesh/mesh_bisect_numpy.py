@@ -54,6 +54,7 @@ class BisectResult:
     # Contours still describe the final plane, even when the vertex mask
     # accumulates all surviving section vertices of successive cuts.
     last_cut_vertices: np.ndarray | None = None
+    original_edge: np.ndarray | None = None
 
     def weighted_sources(self):
         """Return (indices, weights), one variable-length list per vertex."""
@@ -710,7 +711,7 @@ def _loose_edges(polys, dense, explicit_edges, explicit_array, vertex_count):
     return [edge for edge in explicit_edges if _edge(*edge) not in boundary]
 
 
-def _prepare_topology(xyz, edge_pol, *, edges=None):
+def _prepare_topology(xyz, edge_pol, *, edges=None, edge_origins=None):
     # Regular triangles/quads support batch validation and classification;
     # mixed n-gons and one-shot iterators use the general Python path.
     geometries_array = None
@@ -741,6 +742,7 @@ def _prepare_topology(xyz, edge_pol, *, edges=None):
                     raise ValueError('Invalid edge/face indices')
     polys = geometries if is_faces else []
     wire_edges = [] if is_faces else geometries
+    source_edges = wire_edges
 
     if edges is not None:
         # In the split-input API edge_pol denotes polygons. Explicit edges
@@ -751,12 +753,22 @@ def _prepare_topology(xyz, edge_pol, *, edges=None):
         explicit_array, extra_faces, explicit_edges, _ = _prepare_topology(xyz, edges)
         if extra_faces:
             raise ValueError('Edges input requires pairs of indices')
+        source_edges = explicit_edges
         if explicit_edges and polys:
             wire_edges = _loose_edges(polys, geometries_array, explicit_edges,
                                       explicit_array, len(xyz))
         else:
             wire_edges = explicit_edges
 
+    if edge_origins is not None:
+        # Keep the actual input row order, including duplicates. If there
+        # are no explicit edges, define implicit indices by sorted pairs.
+        if not source_edges:
+            source_edges = sorted({_edge(a,b) for face in polys
+                                   for a,b in zip(face,face[1:]+face[:1])
+                                   if a != b})
+        for i,(a,b) in enumerate(source_edges):
+            edge_origins.setdefault(_edge(a,b),i)
     return geometries_array, polys, wire_edges, is_faces
 
 
@@ -816,6 +828,35 @@ class _SplitWork:
         return self.coords
 
 
+def _finish_edge_origins(result, edge_origins, with_provenance):
+    """Match surviving edges by vertex ancestry, not coordinate proximity.
+
+    Each endpoint is either an original vertex or an interpolation on a
+    single input edge. Both endpoints must belong to the same input edge.
+    The input dictionary retains the original explicit edge row indices.
+    """
+    if edge_origins is None:
+        return result
+    if len(result.edges):
+        sources = result.provenance.vertex_sources.tolist()
+        def origin(a,b):
+            x,y = sources[a]
+            u,v = sources[b]
+            lo,hi = min(x,y,u,v),max(x,y,u,v)
+            if ((x != lo and x != hi) or (y != lo and y != hi) or
+                    (u != lo and u != hi) or (v != lo and v != hi)):
+                return -1
+            return edge_origins.get((lo,hi),-1)
+        result.original_edge = np.fromiter(
+            (origin(a,b) for a,b in result.edges.tolist()),
+            dtype=np.int64,count=len(result.edges))
+    else:
+        result.original_edge = np.empty(0,dtype=np.int64)
+    if not with_provenance:
+        result.provenance = None
+    return result
+
+
 class PreparedBisectMesh:
     """Snapshot of one mesh for independent cuts with multiple planes.
 
@@ -825,12 +866,15 @@ class PreparedBisectMesh:
     tolerance), never clipped results.
     """
 
-    def __init__(self, vertices, edge_pol, *, edges=None):
+    def __init__(self, vertices, edge_pol, *, edges=None,
+                 with_edge_provenance=False):
         self._xyz = _validated_vertices(vertices).copy()
+        self._edge_origins = {} if with_edge_provenance else None
         self._edge_cache = {}
         self._classification_cache = {}
         if self._xyz.size:
-            dense, polys, wires, is_faces = _prepare_topology(self._xyz, edge_pol, edges=edges)
+            dense, polys, wires, is_faces = _prepare_topology(
+                self._xyz, edge_pol, edges=edges, edge_origins=self._edge_origins)
             self._topology = (None if dense is None else dense.copy(),
                               polys, wires, is_faces)
         else:
@@ -840,18 +884,20 @@ class PreparedBisectMesh:
                clear_outer=False, fill=False, threshold=1e-5, with_masks=False,
                with_provenance=False, cap_mode='NGONS'):
         if self._topology is None:
-            return _empty(with_masks, with_provenance)
+            return _finish_edge_origins(_empty(with_masks, with_provenance),
+                                        self._edge_origins, with_provenance)
         point, normal, threshold = _plane_parameters(
             plane_point, plane_normal, threshold)
         result = _bisect_prepared(
             self._xyz, *self._topology, point, normal, threshold,
             clear_inner, clear_outer, fill, unchanged_cache=self._edge_cache,
             classification_cache=self._classification_cache, with_masks=with_masks,
-            with_provenance=with_provenance, cap_mode=cap_mode)
+            with_provenance=with_provenance or self._edge_origins is not None,
+            cap_mode=cap_mode)
         # Some unchanged source polygons are borrowed internally; do not
         # expose them through mutable Sverchok socket output.
         result.faces = [face.copy() for face in result.faces]
-        return result
+        return _finish_edge_origins(result,self._edge_origins,with_provenance)
 
     def split(self, plane_point, plane_normal, *, fill=False, threshold=1e-5,
               with_masks=False, with_provenance=False, cap_mode='NGONS'):
@@ -863,7 +909,9 @@ class PreparedBisectMesh:
         scoped to this call, never cached across different cuts.
         """
         if self._topology is None:
-            return tuple(_empty(with_masks, with_provenance) for _ in range(2))
+            return tuple(_finish_edge_origins(_empty(with_masks, with_provenance),
+                                              self._edge_origins, with_provenance)
+                         for _ in range(2))
         point, normal, threshold = _plane_parameters(
             plane_point, plane_normal, threshold)
         work = _SplitWork(self._xyz, point, normal, threshold)
@@ -873,10 +921,11 @@ class PreparedBisectMesh:
                 self._xyz, *self._topology, point, normal, threshold,
                 inner, outer, fill, unchanged_cache=self._edge_cache,
                 classification_cache=self._classification_cache,
-                with_masks=with_masks, with_provenance=with_provenance,
+                with_masks=with_masks,
+                with_provenance=with_provenance or self._edge_origins is not None,
                 split_work=work, cap_mode=cap_mode)
             result.faces = [face.copy() for face in result.faces]
-            results.append(result)
+            results.append(_finish_edge_origins(result,self._edge_origins,with_provenance))
         positive, negative = results
         if np.shares_memory(positive.vertices, negative.vertices):
             negative.vertices = negative.vertices.copy()
@@ -924,17 +973,20 @@ def _extract_section_surface(half, with_masks, with_provenance):
 
 def section_surface(vertices, edge_pol, plane_point, plane_normal, *,
                     threshold=1e-5, with_masks=False, with_provenance=False,
-                    edges=None, cap_mode='NGONS'):
-    return PreparedBisectMesh(vertices, edge_pol, edges=edges).section_surface(
+                    edges=None, cap_mode='NGONS', with_edge_provenance=False):
+    return PreparedBisectMesh(vertices, edge_pol, edges=edges,
+                              with_edge_provenance=with_edge_provenance).section_surface(
         plane_point, plane_normal, threshold=threshold, with_masks=with_masks,
         with_provenance=with_provenance, cap_mode=cap_mode)
 
 
 def split_mesh(vertices, edge_pol, plane_point, plane_normal, *,
                fill=False, threshold=1e-5, with_masks=False,
-               with_provenance=False, edges=None, cap_mode='NGONS'):
+               with_provenance=False, edges=None, cap_mode='NGONS',
+               with_edge_provenance=False):
     """Split a mesh into independently indexed positive and negative pieces."""
-    return PreparedBisectMesh(vertices, edge_pol, edges=edges).split(
+    return PreparedBisectMesh(vertices, edge_pol, edges=edges,
+                              with_edge_provenance=with_edge_provenance).split(
         plane_point, plane_normal, fill=fill, threshold=threshold,
         with_masks=with_masks, with_provenance=with_provenance, cap_mode=cap_mode)
 
@@ -942,7 +994,7 @@ def split_mesh(vertices, edge_pol, plane_point, plane_normal, *,
 def bisect_mesh(vertices, edge_pol, plane_point, plane_normal, *,
                 clear_inner=False, clear_outer=False, fill=False, threshold=1e-5,
                 with_masks=False, with_provenance=False, edges=None,
-                cap_mode='NGONS'):
+                cap_mode='NGONS', with_edge_provenance=False):
     """Cut a surface mesh with an infinite plane; return vertices/edges/faces.
 
     ``edge_pol`` accepts either edges (pairs) or faces (3+ indices), like
@@ -955,22 +1007,30 @@ def bisect_mesh(vertices, edge_pol, plane_point, plane_normal, *,
     instead of the unfilled section edges. With ``with_masks=True``,
     return aligned section, new-vertex, cap and face-side metadata.
     With ``with_provenance=True``, return source indices and interpolation
-    factors. These optional metadata groups do not change output geometry.
+    factors. With ``with_edge_provenance=True``, return original edge row
+    indices (first occurrence for duplicates), or -1 for generated edges.
+    Without explicit edges, polygon boundary pairs sorted lexicographically
+    define the original edge indices. In a partial explicit edge list, an
+    unlisted polygon edge has index -1. Metadata never changes geometry.
     With Fill enabled, cap_mode='TRIANGLES' triangulates only the new caps;
-    'NGONS' merges compatible cap triangles into convex polygons when holes
+    'NGONS' merges compatible cap triangles into simple polygons when holes
     prevent representing a filled region with one polygon.
     """
     xyz = np.asarray(vertices, dtype=np.float64)
+    edge_origins = {} if with_edge_provenance else None
     if xyz.size == 0:
-        return _empty(with_masks, with_provenance)
+        return _finish_edge_origins(_empty(with_masks, with_provenance),
+                                    edge_origins,with_provenance)
     if xyz.ndim != 2 or xyz.shape[1] != 3 or not np.isfinite(xyz).all():
         raise ValueError('Vertices must be finite Nx3 coordinates')
     point, normal, threshold = _plane_parameters(
         plane_point, plane_normal, threshold)
-    return _bisect_prepared(
-        xyz, *_prepare_topology(xyz, edge_pol, edges=edges), point, normal, threshold,
-        clear_inner, clear_outer, fill, with_masks=with_masks,
-        with_provenance=with_provenance, cap_mode=cap_mode)
+    result = _bisect_prepared(
+        xyz, *_prepare_topology(xyz, edge_pol, edges=edges, edge_origins=edge_origins),
+        point, normal, threshold, clear_inner, clear_outer, fill,
+        with_masks=with_masks, with_provenance=with_provenance or with_edge_provenance,
+        cap_mode=cap_mode)
+    return _finish_edge_origins(result,edge_origins,with_provenance)
 
 
 def between_plane_steps(planes):
@@ -991,11 +1051,12 @@ def between_plane_steps(planes):
 
 
 def bisect_sequence(vertices, edge_pol, steps, *, edges=None, fill=False,
-                    with_masks=False, with_provenance=False, cap_mode='NGONS'):
+                    with_masks=False, with_provenance=False, cap_mode='NGONS',
+                    with_edge_provenance=False):
     """Return only the final mesh after successive half-space cuts.
 
     Steps are (point, normal, threshold, clear_inner, clear_outer).
-    Vertex and face origins refer to the first input mesh. Cut vertex, new
+    Vertex, edge and face origins refer to the first input mesh. Cut vertex, new
     vertex and cap masks are cumulative; cut edges and face side describe
     the last plane. Multi-source weights use sparse original-vertex rows.
     """
@@ -1007,16 +1068,25 @@ def bisect_sequence(vertices, edge_pol, steps, *, edges=None, fill=False,
         return bisect_mesh(vertices,edge_pol,point,normal,edges=edges,
                            fill=fill,threshold=threshold,clear_inner=inner,
                            clear_outer=outer,with_masks=with_masks,
-                           with_provenance=with_provenance, cap_mode=cap_mode)
+                           with_provenance=with_provenance, cap_mode=cap_mode,
+                           with_edge_provenance=with_edge_provenance)
     track_origins = with_masks or with_provenance
     original_vertex = original_face = lineage = None
     previous_cut_vertices = None
+    original_edge = None
     for point,normal,threshold,inner,outer in steps:
         result = bisect_mesh(vertices,edge_pol,point,normal,edges=edges,
                              fill=fill,threshold=threshold,clear_inner=inner,
                              clear_outer=outer,
                              with_masks=with_masks,
-                             with_provenance=track_origins, cap_mode=cap_mode)
+                             with_provenance=track_origins, cap_mode=cap_mode,
+                             with_edge_provenance=with_edge_provenance)
+        if with_edge_provenance:
+            current_edge = result.original_edge
+            if original_edge is not None:
+                kept = current_edge >= 0
+                current_edge[kept] = original_edge[current_edge[kept]]
+            original_edge = current_edge
         if track_origins:
             local = result.provenance
             if with_masks:

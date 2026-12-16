@@ -123,7 +123,7 @@ try:
         assert candidate.implementation == 'NUMPY'
         assert candidate.input_mode == 'SEPARATE'
         assert candidate.width == 180
-        assert [len(names) for _,names in OUTPUT_GROUPS] == [4,7,3]
+        assert [len(names) for _,names in OUTPUT_GROUPS] == [4,8,3]
         assert OUTPUT_GROUPS[1][1][0] == 'Face Side'
         assert OUTPUT_GROUPS[1][1][-1] == 'Vertex Source Weights'
         assert all(candidate.outputs[name].hide for name in METADATA_OUTPUTS)
@@ -162,6 +162,46 @@ try:
             bpy.data.node_groups.remove(restored)
         candidate.show_mesh_data=False
         print('BISECT OUTPUT GROUP VISIBILITY: OK',flush=True)
+        edge_candidate=tree.nodes.new('SvBisectNodeMK2')
+        edge_target=tree.nodes.new('ListLengthNode')
+        edge_candidate.show_mesh_data=True
+        edge_output=edge_candidate.outputs['Original Edge Index']
+        assert not edge_output.hide and edge_output.bl_idname=='SvStringsSocket'
+        tree.links.new(edge_output,edge_target.inputs['Data'])
+        explicit=[[4,7],[0,4],[1,5],[2,6],[3,7],[5,4],[5,6],[6,7],
+                  [0,1],[1,2],[2,3],[3,0]]
+        edge_candidate.inner=True
+        edge_candidate.fill=True
+        cuts=[PlaneCut((0,0,z),(0,0,1),1e-5) for z in (0.,.5)]
+        params=[[V],[explicit],[F],[cuts]]
+        index=list(edge_candidate.outputs.keys()).index('Original Edge Index')
+        flat_edge=edge_candidate.process_data(params)
+        assert len(flat_edge[index])==2
+        for v,e,origins in zip(flat_edge[0],flat_edge[1],flat_edge[index]):
+            assert len(e)==len(origins)
+            assert sorted(i for i in origins if i>=0)==list(range(8))
+            assert origins.count(-1)==4
+        assert all(not data for i,data in enumerate(flat_edge[3:],3) if i!=index)
+        edge_candidate.correct_output='NONE'
+        assert edge_candidate.process_data(params)[index]==[flat_edge[index]]
+        edge_candidate.correct_output='JOIN'
+        assert edge_candidate.process_data(params)[index]==[[i for g in flat_edge[index] for i in g]]
+        edge_candidate.correct_output='FLAT'
+        edge_candidate.slice_mode=True
+        assert edge_candidate.process_data([[V,V],[explicit,explicit],[F,F],cuts])[index]==flat_edge[index]
+        edge_candidate.slice_mode=False
+        edge_candidate.operation='SEQUENTIAL'
+        assert edge_candidate.process_data(params)[index]==[flat_edge[index][1]]
+        edge_candidate.operation='BETWEEN'
+        result=edge_candidate.process_data(params)
+        assert sorted(i for i in result[index][0] if i>=0)==[1,2,3,4]
+        edge_candidate.operation='SPLIT'
+        result=edge_candidate.process_data(params)
+        assert len(result[index])==4
+        assert all(len(e)==len(indices) for e,indices in zip(result[1],result[index]))
+        tree.nodes.remove(edge_candidate)
+        tree.nodes.remove(edge_target)
+        print('BISECT ORIGINAL EDGE INDEX: OK',flush=True)
         assert candidate.inputs['edg_pol'].hide
         assert not candidate.inputs['edges'].hide and not candidate.inputs['polygons'].hide
         assert legacy.replacement_nodes[0][0] == 'SvBisectNodeMK2'
@@ -492,7 +532,7 @@ try:
         assert np.all(xyz[:,[0,2]]>=-1e-5)
         assert sum(final[6][0])==2
         assert sum(final[3][0])==6
-        indices,weights=final[12][0],final[13][0]
+        indices,weights=final[13][0],final[14][0]
         assert max(map(len,indices))==4
         np.testing.assert_allclose(xyz,[np.asarray(V)[ids].T@w
                                         for ids,w in zip(indices,weights)],atol=1e-10)

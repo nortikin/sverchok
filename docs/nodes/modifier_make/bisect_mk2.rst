@@ -71,6 +71,15 @@ Outputs
   be transferred from input values a and b as a + t * (b - a).
   Retained vertices have t = 0. Concave-face triangulation can create
   intersections on internal diagonals, not only original mesh edges.
+* **Original Edge Index:** input edge row index for an unchanged edge or
+  a fragment of that edge. Newly generated cut edges and cap diagonals
+  have index -1. Explicit Edges (or Combined edge input) defines the
+  original order; duplicate pairs use their first occurrence. If no
+  explicit edges are supplied, indices refer to the unique polygon
+  boundary pairs sorted lexicographically by vertex IDs. With a partial
+  nonempty explicit edge list, unlisted polygon edges have index -1.
+  In Sequential and Between Planes the indices refer to the initial
+  mesh. This output is evaluated only when connected.
 * **Original Face Index:** input polygon index, or -1 for a generated cap.
   Clipped fragments and locally triangulated faces retain their source index.
 * **Vertex Source Indices / Vertex Source Weights:** variable-length lists
@@ -123,7 +132,9 @@ Parameters
 * **Implementation:** NumPy (default) or BMesh. Changing the engine can
   change element ordering, indices and topology. Replacing a legacy node
   through Replace Node initially selects BMesh.
-* **Topology Inputs:** Edges + Polygons (default) or Combined.
+* **Topology Inputs (N-panel):** Edges + Polygons (default for new nodes)
+  or Combined. Legacy node replacement selects Combined automatically;
+  imported trees keep their stored input mode.
 * **Plane Input:** Matrix (default) or Point + Normal. Both are supported
   by both engines. Inactive plane sockets keep their connections and are
   ignored; Blender may keep a linked inactive socket visible.
@@ -175,7 +186,7 @@ Parameters
   metadata is still calculated only when requested by a connected socket.
   New nodes have a default width of 180 pixels.
 
-The node's N-panel contains **Implementation**, **Simplify Output** (Flat / None / Join),
+The node's N-panel contains **Implementation**, **Topology Inputs**, **Simplify Output** (Flat / None / Join),
 **List Match** and independent **Output NumPy**
 options for vertices and edges. The default outputs are Python lists, matching
 the legacy node for benchmarking.
