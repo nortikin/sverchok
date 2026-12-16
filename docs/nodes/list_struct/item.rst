@@ -46,6 +46,10 @@ For example, with Level 2::
     Item:  [20, [10, 30], [[40, 50]]]
     Other: [[10, 30, 40, 50], [20, 40, 50], [[10, 20, 30]]]
 
+.. image:: https://github.com/user-attachments/assets/38ca62f8-6b6e-473a-a9ae-fd2979b9548b
+  :target: https://github.com/user-attachments/assets/38ca62f8-6b6e-473a-a9ae-fd2979b9548b
+  :alt: List Item with nested indices
+
 Each flat index group selects from the same data list. Other contains its
 complement in the original order; a scalar branch has its own complement.
 An empty index group selects nothing and leaves all items in Other.
