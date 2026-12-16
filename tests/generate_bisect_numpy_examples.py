@@ -137,6 +137,10 @@ def build_advanced(tree,case):
                   if sequential else
                   ('Section Contours','Section Contours 2D','Section Closed')
                   if torus else ('Cap Faces Mask',))
+        # Expand the groups demonstrated by this particular example.
+        bisect.show_mask = 'Cap Faces Mask' in fields
+        bisect.show_mesh_data = sequential
+        bisect.show_contours = torus
         for i,name in enumerate(fields):
             sink=add(tree,'ListLengthNode',name,(820,-120-120*i),level=1)
             link(tree,bisect,name,sink,'Data')
@@ -278,6 +282,12 @@ def main():
                     assert [s.bl_idname for s in a.outputs] == [s.bl_idname for s in b.outputs]
                     assert [s.identifier for s in a.outputs] == [s.identifier for s in b.outputs]
                     assert np.allclose(a.location,b.location,atol=1e-5), name
+                    if a.bl_idname=='SvBisectNodeMK2':
+                        from sverchok.nodes.modifier_make.bisect_mk2 import OUTPUT_GROUPS
+                        for prop,names in OUTPUT_GROUPS:
+                            assert getattr(a,prop)==getattr(b,prop), (case,prop)
+                            assert [a.outputs[n].hide for n in names]==[b.outputs[n].hide for n in names], (case,prop)
+                        assert b.width==180
                 actual = evaluate(imported,case)
                 assert plain(expected) == plain(actual), case
                 print(f'BISECT EXAMPLE ROUNDTRIP OK: {path.name}',flush=True)

@@ -82,7 +82,8 @@
         "properties": {
           "plane_mode": "POINT_NORMAL",
           "operation": "SPLIT",
-          "fill": true
+          "fill": true,
+          "show_mask": true
         },
         "inputs": {
           "vertices": {
@@ -164,43 +165,73 @@
           },
           "Face Side": {
             "bl_idname": "SvStringsSocket",
-            "name": "Face Side"
+            "name": "Face Side",
+            "attributes": {
+              "hide": true
+            }
           },
           "Original Vertex Index": {
             "bl_idname": "SvStringsSocket",
-            "name": "Original Vertex Index"
+            "name": "Original Vertex Index",
+            "attributes": {
+              "hide": true
+            }
           },
           "Vertex Sources": {
             "bl_idname": "SvStringsSocket",
-            "name": "Vertex Sources"
+            "name": "Vertex Sources",
+            "attributes": {
+              "hide": true
+            }
           },
           "Vertex Factor": {
             "bl_idname": "SvStringsSocket",
-            "name": "Vertex Factor"
+            "name": "Vertex Factor",
+            "attributes": {
+              "hide": true
+            }
           },
           "Original Face Index": {
             "bl_idname": "SvStringsSocket",
-            "name": "Original Face Index"
+            "name": "Original Face Index",
+            "attributes": {
+              "hide": true
+            }
           },
           "Vertex Source Indices": {
             "bl_idname": "SvStringsSocket",
-            "name": "Vertex Source Indices"
+            "name": "Vertex Source Indices",
+            "attributes": {
+              "hide": true
+            }
           },
           "Vertex Source Weights": {
             "bl_idname": "SvStringsSocket",
-            "name": "Vertex Source Weights"
+            "name": "Vertex Source Weights",
+            "attributes": {
+              "hide": true
+            }
           },
           "Section Contours": {
             "bl_idname": "SvVerticesSocket",
-            "name": "Section Contours"
+            "name": "Section Contours",
+            "attributes": {
+              "hide": true
+            }
           },
           "Section Contours 2D": {
             "bl_idname": "SvVerticesSocket",
-            "name": "Section Contours 2D"
+            "name": "Section Contours 2D",
+            "attributes": {
+              "hide": true
+            }
           },
           "Section Closed": {
             "bl_idname": "SvStringsSocket",
-            "name": "Section Closed"
+            "name": "Section Closed",
+            "attributes": {
+              "hide": true
+            }
           }
         },
         "bl_idname": "SvBisectNodeMK2"

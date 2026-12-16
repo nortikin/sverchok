@@ -28,6 +28,12 @@ WEIGHT_OUTPUTS = ('Vertex Source Indices', 'Vertex Source Weights')
 CONTOUR_OUTPUTS = ('Section Contours', 'Section Contours 2D', 'Section Closed')
 METADATA_OUTPUTS = MASK_OUTPUTS + PROVENANCE_OUTPUTS + WEIGHT_OUTPUTS + CONTOUR_OUTPUTS
 VECTOR_OUTPUTS = CONTOUR_OUTPUTS[:2]
+# UI groups are independent of the internal metadata computation groups.
+OUTPUT_GROUPS = (
+    ('show_mask', MASK_OUTPUTS[:-1]),
+    ('show_mesh_data', MASK_OUTPUTS[-1:] + PROVENANCE_OUTPUTS + WEIGHT_OUTPUTS),
+    ('show_contours', CONTOUR_OUTPUTS),
+)
 OPERATION_ITEMS = [
     ('INDEPENDENT','Independent','Cut each original mesh independently',0),
     ('SPLIT','Split','Return positive and negative pieces per plane',1),
@@ -70,6 +76,20 @@ class SvBisectNodeMK2(SverchCustomTreeNode, bpy.types.Node, SvRecursiveNode):
     bl_label = 'Bisect'
     bl_icon = 'MOD_BOOLEAN'
     sv_icon = 'SV_BISECT'
+    bl_width_default = 180
+
+    def update_output_visibility(self, context):
+        self._sync_output_visibility()
+
+    show_mask: BoolProperty(
+        name='Mask', description='Show cut, new vertex and cap face masks',
+        default=False, update=update_output_visibility)
+    show_mesh_data: BoolProperty(
+        name='Mesh Data', description='Show Face Side and source/interpolation data',
+        default=False, update=update_output_visibility)
+    show_contours: BoolProperty(
+        name='Contours', description='Show section contours and closed flags',
+        default=False, update=update_output_visibility)
 
     implementation: EnumProperty(
         name='Implementation', description='Geometry engine; topology and ordering may differ',
@@ -160,6 +180,18 @@ class SvBisectNodeMK2(SverchCustomTreeNode, bpy.types.Node, SvRecursiveNode):
         self.outputs.new('SvStringsSocket', 'edges')
         self.outputs.new('SvStringsSocket', 'polygons')
         self._ensure_metadata_sockets()
+        self._sync_output_visibility()
+
+    def _sync_output_visibility(self):
+        for prop, names in OUTPUT_GROUPS:
+            show = getattr(self, prop)
+            for name in names:
+                socket = self.outputs.get(name)
+                if socket is not None:
+                    # Never use hide_safe: that removes connected links.
+                    hidden = not show and not socket.is_linked
+                    if socket.hide != hidden:
+                        socket.hide = hidden
 
     def _sync_input_visibility(self):
         for name in ('edg_pol', 'edges', 'polygons'):
@@ -235,6 +267,7 @@ class SvBisectNodeMK2(SverchCustomTreeNode, bpy.types.Node, SvRecursiveNode):
         # Also upgrade existing .blend trees on their next tree update.
         for name in VECTOR_OUTPUTS:
             self._upgrade_contour_socket(name)
+        self._sync_output_visibility()
 
     def load_from_json(self, data, version):
         # The importer restores the serialized socket collection, which may
@@ -245,6 +278,7 @@ class SvBisectNodeMK2(SverchCustomTreeNode, bpy.types.Node, SvRecursiveNode):
         self._ensure_plane_sockets()
         self._ensure_metadata_sockets()
         self._normalize_legacy_operation()
+        self._sync_output_visibility()
 
     @property
     def sv_internal_links(self):
@@ -274,6 +308,9 @@ class SvBisectNodeMK2(SverchCustomTreeNode, bpy.types.Node, SvRecursiveNode):
         if self.implementation == 'NUMPY' and self.fill:
             layout.prop(self, 'cap_mode', text='')
         layout.prop(self, 'remove_empty')
+        row = layout.row(align=True)
+        for prop, _ in OUTPUT_GROUPS:
+            row.prop(self, prop, toggle=True)
 
     def draw_buttons_ext(self, context, layout):
         layout.prop(self, 'implementation')

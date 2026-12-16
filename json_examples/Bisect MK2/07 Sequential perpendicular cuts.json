@@ -83,7 +83,9 @@
           "plane_mode": "POINT_NORMAL",
           "operation": "SEQUENTIAL",
           "inner": true,
-          "fill": true
+          "fill": true,
+          "show_mask": true,
+          "show_mesh_data": true
         },
         "inputs": {
           "vertices": {
@@ -193,15 +195,24 @@
           },
           "Section Contours": {
             "bl_idname": "SvVerticesSocket",
-            "name": "Section Contours"
+            "name": "Section Contours",
+            "attributes": {
+              "hide": true
+            }
           },
           "Section Contours 2D": {
             "bl_idname": "SvVerticesSocket",
-            "name": "Section Contours 2D"
+            "name": "Section Contours 2D",
+            "attributes": {
+              "hide": true
+            }
           },
           "Section Closed": {
             "bl_idname": "SvStringsSocket",
-            "name": "Section Closed"
+            "name": "Section Closed",
+            "attributes": {
+              "hide": true
+            }
           }
         },
         "bl_idname": "SvBisectNodeMK2"

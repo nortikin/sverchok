@@ -128,7 +128,8 @@
           ],
           "inner": true,
           "outer": true,
-          "fill": true
+          "fill": true,
+          "show_contours": true
         },
         "inputs": {
           "vertices": {
@@ -194,47 +195,80 @@
           },
           "Cut Vertices Mask": {
             "bl_idname": "SvStringsSocket",
-            "name": "Cut Vertices Mask"
+            "name": "Cut Vertices Mask",
+            "attributes": {
+              "hide": true
+            }
           },
           "Cut Edges Mask": {
             "bl_idname": "SvStringsSocket",
-            "name": "Cut Edges Mask"
+            "name": "Cut Edges Mask",
+            "attributes": {
+              "hide": true
+            }
           },
           "New Vertices Mask": {
             "bl_idname": "SvStringsSocket",
-            "name": "New Vertices Mask"
+            "name": "New Vertices Mask",
+            "attributes": {
+              "hide": true
+            }
           },
           "Cap Faces Mask": {
             "bl_idname": "SvStringsSocket",
-            "name": "Cap Faces Mask"
+            "name": "Cap Faces Mask",
+            "attributes": {
+              "hide": true
+            }
           },
           "Face Side": {
             "bl_idname": "SvStringsSocket",
-            "name": "Face Side"
+            "name": "Face Side",
+            "attributes": {
+              "hide": true
+            }
           },
           "Original Vertex Index": {
             "bl_idname": "SvStringsSocket",
-            "name": "Original Vertex Index"
+            "name": "Original Vertex Index",
+            "attributes": {
+              "hide": true
+            }
           },
           "Vertex Sources": {
             "bl_idname": "SvStringsSocket",
-            "name": "Vertex Sources"
+            "name": "Vertex Sources",
+            "attributes": {
+              "hide": true
+            }
           },
           "Vertex Factor": {
             "bl_idname": "SvStringsSocket",
-            "name": "Vertex Factor"
+            "name": "Vertex Factor",
+            "attributes": {
+              "hide": true
+            }
           },
           "Original Face Index": {
             "bl_idname": "SvStringsSocket",
-            "name": "Original Face Index"
+            "name": "Original Face Index",
+            "attributes": {
+              "hide": true
+            }
           },
           "Vertex Source Indices": {
             "bl_idname": "SvStringsSocket",
-            "name": "Vertex Source Indices"
+            "name": "Vertex Source Indices",
+            "attributes": {
+              "hide": true
+            }
           },
           "Vertex Source Weights": {
             "bl_idname": "SvStringsSocket",
-            "name": "Vertex Source Weights"
+            "name": "Vertex Source Weights",
+            "attributes": {
+              "hide": true
+            }
           },
           "Section Contours": {
             "bl_idname": "SvVerticesSocket",

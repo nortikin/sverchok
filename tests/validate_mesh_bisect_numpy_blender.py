@@ -37,7 +37,7 @@ try:
     from sverchok.utils.sv_bmesh_utils import bmesh_from_pydata
     from sverchok.utils.sv_json_export import JSONExporter
     from sverchok.utils.sv_json_import import JSONImporter
-    from sverchok.nodes.modifier_make.bisect_mk2 import METADATA_OUTPUTS, PlaneCut
+    from sverchok.nodes.modifier_make.bisect_mk2 import METADATA_OUTPUTS, OUTPUT_GROUPS, PlaneCut
     from sverchok.ui.nodes_replacement import deep_copy_property_group
     from sverchok.core.update_system import SearchTree
 
@@ -122,6 +122,46 @@ try:
         candidate = tree.nodes.new('SvBisectNodeMK2')
         assert candidate.implementation == 'NUMPY'
         assert candidate.input_mode == 'SEPARATE'
+        assert candidate.width == 180
+        assert [len(names) for _,names in OUTPUT_GROUPS] == [4,7,3]
+        assert OUTPUT_GROUPS[1][1][0] == 'Face Side'
+        assert OUTPUT_GROUPS[1][1][-1] == 'Vertex Source Weights'
+        assert all(candidate.outputs[name].hide for name in METADATA_OUTPUTS)
+        assert not any(candidate.outputs[name].hide for name in ('vertices','edges','polygons'))
+        for prop,names in OUTPUT_GROUPS:
+            setattr(candidate,prop,True)
+            assert all(not candidate.outputs[name].hide for name in names)
+            assert all(candidate.outputs[name].hide for name in METADATA_OUTPUTS if name not in names)
+            setattr(candidate,prop,False)
+        # Linked sockets remain visible and keep their links when folded.
+        target=tree.nodes.new('ListLengthNode')
+        for prop,names in OUTPUT_GROUPS:
+            setattr(candidate,prop,True)
+            socket=candidate.outputs[names[0]]
+            link=tree.links.new(socket,target.inputs['Data'])
+            setattr(candidate,prop,False)
+            assert socket.is_linked and not socket.hide
+            assert all(candidate.outputs[name].hide for name in names[1:])
+            tree.links.remove(link)
+            candidate.sv_update()
+            assert socket.hide
+        tree.nodes.remove(target)
+        candidate.show_mesh_data=True
+        visibility_data=JSONExporter.get_tree_structure(tree)
+        restored=bpy.data.node_groups.new('Bisect visibility','SverchCustomTreeType')
+        try:
+            importer=JSONImporter(visibility_data)
+            importer.import_into_tree(restored)
+            assert not importer.has_fails, importer.fail_massage
+            copied=restored.nodes[candidate.name]
+            assert copied.show_mesh_data and not copied.show_mask and not copied.show_contours
+            assert copied.width==180
+            for prop,names in OUTPUT_GROUPS:
+                assert all(copied.outputs[name].hide != getattr(copied,prop) for name in names)
+        finally:
+            bpy.data.node_groups.remove(restored)
+        candidate.show_mesh_data=False
+        print('BISECT OUTPUT GROUP VISIBILITY: OK',flush=True)
         assert candidate.inputs['edg_pol'].hide
         assert not candidate.inputs['edges'].hide and not candidate.inputs['polygons'].hide
         assert legacy.replacement_nodes[0][0] == 'SvBisectNodeMK2'

@@ -56,12 +56,6 @@ jobs:
         run: |
           mkdir -p bisect-results
           python tests/benchmark_mesh_bisect_split.py bisect-results/split.csv
-      - name: Paired planar dissolve benchmark against convex cap merging
-        if: github.event_name == 'push' && github.ref == 'refs/heads/feat/bisect_numpy'
-        run: |
-          git fetch --no-tags --depth=1 origin b09e578717a2a41a1e9bf3ac3020d84f1b9b2ed5
-          git show b09e578717a2a41a1e9bf3ac3020d84f1b9b2ed5:utils/mesh/mesh_bisect_caps.py > "$RUNNER_TEMP/caps_baseline.py"
-          python tests/benchmark_mesh_bisect_dissolve.py "$RUNNER_TEMP/caps_baseline.py" bisect-results/dissolve.csv
       - uses: actions/upload-artifact@v4
         if: always()
         with:

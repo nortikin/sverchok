@@ -166,6 +166,14 @@ Parameters
   and return one final mesh per input mesh; Per Object and Simplify Output
   are not applied in these two operations.
 * **Clean Output:** omit empty results.
+* **Mask / Mesh Data / Contours:** expand or collapse optional output
+  socket groups independently. Mask contains the four mask sockets;
+  Mesh Data starts at Face Side and ends at Vertex Source Weights;
+  Contours contains both coordinate outputs and Section Closed.
+  All three groups start collapsed. Connected outputs remain visible
+  and retain their links. Visibility is independent of computation:
+  metadata is still calculated only when requested by a connected socket.
+  New nodes have a default width of 180 pixels.
 
 The node's N-panel contains **Implementation**, **Simplify Output** (Flat / None / Join),
 **List Match** and independent **Output NumPy**

@@ -203,3 +203,15 @@ Full angle-based Limited Dissolve and interior vertex removal are out of
 scope. New tests check two-face annuli, concave regions, multiple holes,
 boundary edges, winding, protected edges and source groups. The paired
 benchmark measures both the dissolve stage and full nested-cap generation.
+
+## Planar dissolve validation and compact node layout
+
+Actions 49755323644 passed both jobs. All 14 annular benchmark
+configurations (8 to 256 points per ring, two hole sizes) yielded two
+simple faces. Same-runner median new/previous timing: 0.162 for the
+dissolve stage, 0.696 for complete cap generation; faster in 14/14
+cases for each stage. NumPy/BMesh medians: 0.747 single, 0.830 crossing,
+0.517 mixed, 0.097 miss, 2.115 nested caps (20/20 geometry matches).
+The compact UI uses three independent collapsed output groups, keeps
+linked sockets visible, and defaults to 180 px width. The geometry
+algorithm is unchanged in this UI follow-up.
