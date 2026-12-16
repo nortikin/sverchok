@@ -39,13 +39,16 @@ class TestNestedCaps(unittest.TestCase):
         xy=np.concatenate(polys,axis=0)
         boundary={core._edge(a,b) for r in rings for a,b in caps.edge_pairs(r)}
         for positive in (False,True):
-            faces=caps.triangulate_nested_loops(rings,polys,positive)
-            counts=Counter(core._edge(a,b) for f in faces for a,b in caps.edge_pairs(f))
-            self.assertEqual({e for e,n in counts.items() if n==1},boundary)
-            self.assertTrue(all(n in (1,2) for n in counts.values()))
-            areas=[caps.area2(xy[f])/2 for f in faces]
-            self.assertTrue(all(a<0 if positive else a>0 for a in areas))
-            self.assertAlmostEqual(abs(sum(areas)),expected,places=8)
+            for merge in (False,True):
+                faces=caps.triangulate_nested_loops(rings,polys,positive,merge_ngons=merge)
+                counts=Counter(core._edge(a,b) for f in faces for a,b in caps.edge_pairs(f))
+                self.assertEqual({e for e,n in counts.items() if n==1},boundary)
+                self.assertTrue(all(n in (1,2) for n in counts.values()))
+                areas=[caps.area2(xy[f])/2 for f in faces]
+                self.assertTrue(all(a<0 if positive else a>0 for a in areas))
+                self.assertAlmostEqual(abs(sum(areas)),expected,places=8)
+                for face in faces:
+                    caps.validate_contours([face],xy)
 
     def test_annulus(self):
         self.assert_region([square(0,0,3),square(0,0,1)],32.)

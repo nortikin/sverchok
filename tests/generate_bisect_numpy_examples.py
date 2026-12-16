@@ -173,8 +173,11 @@ def evaluate(tree, case):
         incidence = Counter(tuple(sorted((a,b))) for face in f[0]
                             for a,b in zip(face,face[1:]+face[:1]))
         assert set(incidence.values()) == {2}
-        # Triangle centroids cannot cover the central hole.
-        assert min(np.linalg.norm(verts[face].mean(axis=0)[:2]) for face in cap) > 1.3
+        from sverchok.utils.mesh.mesh_bisect_caps import inside,validate_contours
+        assert len(cap)==2
+        for face in cap:
+            validate_contours([face],verts[:,:2])
+            assert not inside((0.,0.),face,verts[:,:2])
     elif case in NEW_CASES:
         bisect=tree.nodes['Bisect MK2']
         fields = [node for node in tree.nodes if node.bl_idname=='ListLengthNode']
@@ -215,8 +218,12 @@ def evaluate(tree, case):
             assert sorted(map(len,paths))==sorted(map(len,uv))==[48,48]
             assert all(np.asarray(p).shape==(48,3) and np.all(np.asarray(p)[:,2]==0) for p in uv)
             assert all(np.allclose(np.asarray(p)[:,2],.137,atol=1e-5) for p in paths)
-            assert min(np.linalg.norm(np.asarray(v[0])[face].mean(axis=0)[:2])
-                       for face in f[0])>1.3
+            from sverchok.utils.mesh.mesh_bisect_caps import inside,validate_contours
+            assert len(f[0])==2
+            xy=np.asarray(v[0])[:,:2]
+            for face in f[0]:
+                validate_contours([face],xy)
+                assert not inside((0.,0.),face,xy)
         return v,e,f,metadata
     return v,e,f
 

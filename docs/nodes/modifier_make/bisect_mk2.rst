@@ -151,8 +151,10 @@ Parameters
   the former Section Surface operation; development-era JSON imports are
   converted to Independent with Inner, Outer and Fill enabled.
   Nested contours preserve holes. N-gons combines compatible triangles
-  into convex polygon patches around holes rather than treating a region
-  with a hole as one invalid polygon.
+  into simple, possibly concave polygons around holes rather than treating
+  a region with a hole as one invalid polygon. An annular cap is split into
+  two n-gons when the planar partition permits it. The dissolve retains
+  all boundary vertices and preferentially removes long diagonals.
 * **Cap Type (NumPy):** N-gons (default) or Triangles. Triangles subdivides
   only generated cap faces, retaining all original boundary vertices,
   hole topology and winding. No extra vertices are created. The mask
@@ -225,7 +227,7 @@ sections at several heights.
 Enable Inner and Fill, and use an identity cutting matrix. The resulting
 annular cap preserves the central hole in both modes. Triangles outputs
 only triangles; N-gons dissolves compatible internal edges to make
-convex polygon patches.
+simple, possibly concave n-gons.
 
 **Multiple planes:** supply several matrices for one input mesh, leave
 Per Object disabled, and choose Flat Output to get one mesh per plane.

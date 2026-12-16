@@ -124,7 +124,7 @@ class SvBisectNodeMK2(SverchCustomTreeNode, bpy.types.Node, SvRecursiveNode):
         default=False, update=updateNode)
     cap_mode: EnumProperty(
         name='Cap Type',
-        items=[('NGONS','N-gons','Simple caps as n-gons; merge convex patches around holes'),
+        items=[('NGONS','N-gons','Simple caps as n-gons; dissolve internal diagonals around holes'),
                ('TRIANGLES','Triangles','Triangulate only generated caps')],
         default='NGONS', update=updateNode)
     slice_mode: BoolProperty(

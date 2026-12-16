@@ -55,9 +55,17 @@ class TestAdvancedCaps(unittest.TestCase):
         self.assertAlmostEqual(area(ng.vertices,ng.faces),area(tr.vertices,tr.faces))
         np.testing.assert_array_equal(ng.vertices,tr.vertices)
         self.assertEqual(ng.edges[ng.masks.cut_edges].tolist(),tr.edges[tr.masks.cut_edges].tolist())
-        # Merged polygons are convex, so their centroid is in the annulus.
-        self.assertGreater(min(np.linalg.norm(ng.vertices[face].mean(axis=0)[:2])
-                               for face in ng.faces),1.9)
+        # Concave polygons can have centroids outside their own region.
+        # Test the actual hole, oriented area and exact boundary instead.
+        import mesh_bisect_caps as caps
+        self.assertEqual(len(ng.faces),2)
+        xy=ng.vertices[:,:2]
+        self.assertFalse(any(caps.inside((0.,0.),face,xy) for face in ng.faces))
+        self.assertEqual({e for e,n in incidence(ng.faces).items() if n==1},
+                         {e for e,n in incidence(tr.faces).items() if n==1})
+        for face in ng.faces:
+            caps.validate_contours([face],xy)
+            self.assertGreater(caps.area2(xy[face]),0.)
 
     def test_concave_cap(self):
         xy=np.array([(0,0),(3,0),(3,1),(1,1),(1,3),(0,3)],float)
@@ -105,8 +113,8 @@ class TestAdvancedCaps(unittest.TestCase):
             if mode=='TRIANGLES':
                 self.assertEqual(len(r.faces),8)
             else:
-                self.assertLess(len(r.faces),8)
-                self.assertTrue(any(len(face)>3 for face in r.faces))
+                self.assertEqual(len(r.faces),2)
+                self.assertTrue(all(len(face)>3 for face in r.faces))
             self.assertEqual(int(r.masks.cut_edges.sum()),8)
             self.assertEqual(set(incidence(r.faces).values()),{1,2})
             r.vertices[:]=99

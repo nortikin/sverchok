@@ -309,56 +309,6 @@ def triangulate_region(outer,holes,xy):
     return triangles
 
 
-def merge_convex_caps(triangles, xy):
-    """Dissolve compatible internal edges of a validated triangulation.
-
-    Merge only along a single shared edge, without sharing other vertices,
-    and only into a convex polygon. This cannot bridge a hole or create a
-    self-touching ring. Keep boundary vertices, including collinear ones.
-    """
-    faces = {i:list(t) for i,t in enumerate(triangles)}
-    owners = {}
-    def add(i, face):
-        for a,b in edge_pairs(face):
-            owners.setdefault(core._edge(a,b),set()).add(i)
-    def remove(i, face):
-        for a,b in edge_pairs(face):
-            owners[core._edge(a,b)].remove(i)
-    for i,face in faces.items():
-        add(i,face)
-    for key in sorted(owners):
-        if len(owners[key]) != 2:
-            continue
-        i,j = sorted(owners[key])
-        first,second = faces[i],faces[j]
-        if len(set(first).intersection(second)) != 2:
-            continue
-        a,b = key
-        k = first.index(a)
-        if first[(k+1)%len(first)] != b:
-            a,b = b,a
-            k = first.index(a)
-        l = second.index(b)
-        if second[(l+1)%len(second)] != a:
-            continue
-        ring = first[k+1:]+first[:k+1]
-        other = second[l+1:]+second[:l+1]
-        ring += other[1:-1]
-        if len(set(ring)) != len(ring):
-            continue
-        p = xy[ring]
-        d = np.roll(p,-1,axis=0)-p
-        nxt = np.roll(d,-1,axis=0)
-        if np.any(d[:,0]*nxt[:,1]-d[:,1]*nxt[:,0] < -EPS):
-            continue
-        remove(i,first)
-        remove(j,second)
-        faces[i] = ring
-        del faces[j]
-        add(i,ring)
-    return list(faces.values())
-
-
 def triangulate_nested_loops(loops, projected, keep_positive, *, merge_ngons=False):
     """Return original vertex IDs, using even/odd containment depth."""
     ids=[v for ring in loops for v in ring]
@@ -399,7 +349,11 @@ def triangulate_nested_loops(loops, projected, keep_positive, *, merge_ngons=Fal
         if holes:
             faces=triangulate_region(outer,holes,xy)
             if merge_ngons:
-                faces=merge_convex_caps(faces,xy)
+                try:
+                    from .mesh_planar_dissolve import dissolve_planar_faces
+                except ImportError:
+                    from mesh_planar_dissolve import dissolve_planar_faces
+                faces,_ = dissolve_planar_faces(faces,xy)
         else:
             faces=[outer if area2(xy[outer])>0 else outer[::-1]]
         for face in faces:

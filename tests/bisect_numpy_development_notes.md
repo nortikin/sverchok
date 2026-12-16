@@ -184,3 +184,22 @@ through successive cuts, and merge compatible nested cap triangles into
 convex patches in N-gons mode. The final-plane cut-edge/contour semantics
 are retained. The new behavior needs CI validation; no performance result
 is assumed.
+
+## Concave planar dissolve follow-up
+
+Actions 49510026628 passed both jobs after the interactive feedback.
+NumPy/BMesh medians: 0.753 single, 0.721 crossing, 0.518 mixed,
+0.105 misses and 2.611 nested caps (20/20 geometric matches). Convex-only
+merging retained many avoidable diagonals on annular caps.
+
+Replace convex merging with a reusable vertex-preserving planar dissolve.
+Regions are merged only when their vertex intersection consists of the
+endpoints of one oppositely oriented shared edge. This preserves a simple
+disk boundary without requiring convexity, using union-by-size and a
+single boundary reconstruction rather than rebuilding rings per merge.
+The longest diagonals are processed first; the result is deterministic,
+not a globally optimal polygon partition for arbitrary multiple holes.
+Full angle-based Limited Dissolve and interior vertex removal are out of
+scope. New tests check two-face annuli, concave regions, multiple holes,
+boundary edges, winding, protected edges and source groups. The paired
+benchmark measures both the dissolve stage and full nested-cap generation.
