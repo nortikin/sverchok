@@ -25,7 +25,6 @@ import numpy as np
 # SvListItemNode
 # Allows a list of indexes, with both negative and positive index and repeated values
 # Other output is not wrapped.
-# For now only accepts one list of indexes
 # Based on ListItem2 by Linus Yng
 
 
@@ -72,14 +71,44 @@ class SvListItemNode(SverchCustomTreeNode, bpy.types.Node):
         if self.level-1:
             out = self.get_(data, self.level-1, indexes, self.get_items)
         else:
-            out = self.get_items(data, indexes[0])
+            out = self.apply_index_tree(data, self.level_one_indexes(indexes), self.get_items)
         self.outputs[0].sv_set(out)
 
         if self.level-1:
             out = self.get_(data, self.level-1, indexes, self.get_other)
         else:
-            out = self.get_other(data, indexes[0])
+            out = self.apply_index_tree(data, self.level_one_indexes(indexes), self.get_other)
         self.outputs[1].sv_set(out)
+
+    @staticmethod
+    def is_index_group(value):
+        return isinstance(value, (list, tuple)) or (
+            isinstance(value, np.ndarray) and value.ndim > 0)
+
+    @classmethod
+    def is_flat_index_group(cls, value):
+        return cls.is_index_group(value) and not any(
+            cls.is_index_group(index) for index in value)
+
+    @classmethod
+    def level_one_indexes(cls, indexes):
+        # Level 1 historically uses only the first flat index group.
+        if (cls.is_index_group(indexes) and len(indexes)
+                and all(cls.is_flat_index_group(group) for group in indexes)):
+            return indexes[0]
+        return indexes
+
+    def apply_index_tree(self, data, indexes, func):
+        """Apply each leaf group to the same data, retaining nested branches."""
+        if not self.is_index_group(indexes):
+            result = func(data, [indexes])
+            if func == self.get_items:
+                # A scalar branch represents one item, not a singleton group.
+                return result[0] if result is not None and len(result) else []
+            return result
+        if self.is_flat_index_group(indexes):
+            return func(data, list(indexes))
+        return [self.apply_index_tree(data, group, func) for group in indexes]
 
     def get_items(self, data, indexes):
         '''extract the indexes from the list'''
@@ -123,6 +152,15 @@ class SvListItemNode(SverchCustomTreeNode, bpy.types.Node):
     def get_(self, data, level, indexes, func):  # get is built-in method of Node class
         """iterative function to get down to the requested level"""
         if level == 1:
+            if not len(data):
+                return []
+            # An unwrapped flat or mixed tree is one selection. With a single
+            # data list, return that tree directly, without an extra wrapper.
+            if (not self.is_index_group(indexes) or not len(indexes)
+                    or not all(self.is_index_group(group) for group in indexes)):
+                if len(data) == 1:
+                    return self.apply_index_tree(data[0], indexes, func)
+                return [self.apply_index_tree(obj, indexes, func) for obj in data]
             obj_num = max(len(data), len(indexes))
             index_iter = repeat_last(indexes)
             data_iter = repeat_last(data)
@@ -131,7 +169,7 @@ class SvListItemNode(SverchCustomTreeNode, bpy.types.Node):
         elif level:
             return [self.get_(obj, level-1, indexes, func) for obj in data]
         else:
-            return func(data, indexes)
+            return self.apply_index_tree(data, indexes, func)
 
 
 def register():
