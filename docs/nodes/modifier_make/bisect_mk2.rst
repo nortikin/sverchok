@@ -264,6 +264,51 @@ thresholds (or singleton groups) can supply one value per object.
 edges when downstream nodes can consume NumPy arrays. Polygons remain
 Python lists. No Numba installation is required.
 
+Reconstruct vertex data after a cut
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+The **Vertex Source Indices** and **Vertex Source Weights** outputs make
+it possible to transfer data from the original mesh to the bisected mesh.
+This example cuts a box while retaining both sides, with Fill disabled.
+Random Num Gen provides one scalar value per original vertex; spheres
+with radii driven by these values visualize the attribute before and
+after the cut. The original mesh is translated for comparison.
+
+.. image:: https://raw.githubusercontent.com/vicdoval/sverchok-examples/gh-pages/assets/previews/Bisect%20-%20Reconstruct%20Vert%20Data.webp
+   :alt: Original box and bisected box with spheres representing vertex data
+   :target: https://raw.githubusercontent.com/vicdoval/sverchok-examples/gh-pages/assets/previews/Bisect%20-%20Reconstruct%20Vert%20Data.webp
+
+Enable **Mesh Data** in Bisect and connect **Vertex Source Indices** to
+the Index input of List Item (Level 2). Connect the original scalar values
+to its Data input. List Item preserves the nested index groups, producing
+one list of source values for each output vertex.
+
+There are two ways to reconstruct the attribute in this tree:
+
+* **Weighted interpolation:** multiply the source values by
+  **Vertex Source Weights** using Scalar Math (Multiply). Use List Math
+  (Sum, Level 2, Wrap disabled) to reduce each group to a single value.
+  An unchanged vertex retains its original value; a new intersection
+  receives the weighted sum of its source values. This is the branch
+  connected to the radii of the green spheres.
+* **Maximum:** connect the source values directly to List Math
+  (Maximum, Level 2, Wrap enabled) to select the largest contributing
+  value instead of interpolating. This illustrates an alternative
+  attribute-transfer rule; its result is inspected with Stethoscope.
+
+The Stethoscope nodes show the source indices, weights, gathered values
+and reconstructed data at each stage. The Face Side output also drives
+the polygon colors of the bisected mesh.
+
+.. image:: https://raw.githubusercontent.com/vicdoval/sverchok-examples/gh-pages/assets/previews/Bisect%20-%20Reconstruct%20Vert%20Data_nodes.webp
+   :alt: Node tree showing the weighted interpolation and maximum reconstruction branches
+   :target: https://raw.githubusercontent.com/vicdoval/sverchok-examples/gh-pages/assets/previews/Bisect%20-%20Reconstruct%20Vert%20Data_nodes.webp
+
+`Download this example (.json) <https://raw.githubusercontent.com/vicdoval/sverchok-examples/main/json_examples/Examples%20Node%20Studies/Bisect%20-%20Reconstruct%20Vert%20Data.json>`_
+from Sverchok Examples and import it into a Sverchok node tree.
+The example requires Bisect MK2 and the List Item implementation that
+supports nested index lists.
+
 Reproducible JSON examples
 --------------------------
 
