@@ -1033,8 +1033,13 @@ def bisect_mesh(vertices, edge_pol, plane_point, plane_normal, *,
     return _finish_edge_origins(result,edge_origins,with_provenance)
 
 
-def between_plane_steps(planes):
-    """Convert two parallel (point, normal, threshold) planes to slab cuts."""
+def between_plane_steps(planes, *, invert=False):
+    """Normalize and order two parallel planes.
+
+    Default steps are successive cuts retaining the slab. With invert=True,
+    the steps are two independent cuts retaining the exterior half-spaces.
+    Apply both inverted steps to the original mesh, not successively.
+    """
     planes = list(planes)
     if len(planes) != 2:
         raise ValueError('Between Planes requires exactly two planes per mesh')
@@ -1046,6 +1051,11 @@ def between_plane_steps(planes):
     if abs(distance) <= 1e-12:
         raise ValueError('Between Planes requires distinct planes')
     lower, upper = ((p0,t0),(p1,t1)) if distance > 0 else ((p1,t1),(p0,t0))
+    if invert:
+        if abs(distance) <= lower[1]+upper[1]:
+            raise ValueError('Inverted Between Planes requires non-overlapping threshold bands')
+        return [(lower[0],n0,lower[1],False,True),
+                (upper[0],n0,upper[1],True,False)]
     return [(lower[0],n0,lower[1],True,False),
             (upper[0],n0,upper[1],False,True)]
 

@@ -75,6 +75,33 @@ class TestSequence(unittest.TestCase):
             with self.assertRaises(ValueError):
                 core.between_plane_steps(planes)
 
+    def test_inverted_between_planes(self):
+        a=((0,0,-.5),(0,0,3),1e-5)
+        b=((0,0,.5),(0,0,-2),1e-5)
+        edges=sorted({core._edge(x,y) for f in F for x,y in zip(f,f[1:]+f[:1])})
+        for planes in ((a,b),(b,a)):
+            steps=core.between_plane_steps(planes,invert=True)
+            pieces=[core.bisect_sequence(V,F,[step],edges=edges,fill=True,
+                                        with_masks=True,with_provenance=True,
+                                        with_edge_provenance=True)
+                    for step in steps]
+            self.assertAlmostEqual(sum(volume(p.vertices,p.faces) for p in pieces),4.)
+            self.assertEqual(sum(int(p.masks.cap_faces.sum()) for p in pieces),2)
+            for p in pieces:
+                self.assertEqual(set(incidence(p.faces).values()),{2})
+                self.assertTrue(np.all(p.vertices[:,2]<=-.5) or np.all(p.vertices[:,2]>=.5))
+                self.assertEqual(int((p.original_edge>=0).sum()),8)
+                self.assertEqual(int(p.masks.cut_vertices.sum()),4)
+                ids,weights=p.weighted_sources()
+                for x,i,w in zip(p.vertices,ids,weights):
+                    np.testing.assert_allclose(x,V[i].T@w,atol=1e-10)
+            middle=core.bisect_sequence(V,F,core.between_plane_steps(planes),fill=True)
+            self.assertAlmostEqual(volume(middle.vertices,middle.faces)+
+                                   sum(volume(p.vertices,p.faces) for p in pieces),8.)
+        with self.assertRaisesRegex(ValueError,'threshold'):
+            core.between_plane_steps([((0,0,0),(0,0,1),.01),
+                                      ((0,0,.01),(0,0,1),.01)],invert=True)
+
     def test_wires_empty_and_single(self):
         v=np.vstack((V,[[3,0,-1],[3,0,1]]))
         steps=[step((0,0,-.5),(0,0,1)),step((0,0,.5),(0,0,1),False,True)]

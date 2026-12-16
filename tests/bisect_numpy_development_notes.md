@@ -226,3 +226,19 @@ cuts and uses -1 for generated edges. Only an active edge-origin output
 requests the additional mapping; ordinary geometry behavior is unchanged.
 Topology Inputs moves to the N-panel, retaining the separate-input default
 and the legacy replacement behavior.
+
+## Inverted Between Planes
+
+Previous run 49785163092 passed standalone suites but failed the Blender
+Original Edge Index socket integration assertion. Guard metadata socket
+upgrades against partially constructed collections and enforce canonical
+output ordering. Keep the original assertion and add diagnostic checks.
+
+Between Planes gains Invert, default off. It evaluates the two exterior
+half-space cuts independently and joins their geometry without welding,
+preserving source indices and concatenating masks/contours in piece
+order. It retains one result per input mesh (including empty results
+unless Clean Output is enabled). Both engines use their existing cutting
+routines. Inverted cuts reject overlapping tolerance bands. New tests
+cover complement volume, caps, provenance, both engines, contours,
+output type, reversal, empty results and JSON property persistence.

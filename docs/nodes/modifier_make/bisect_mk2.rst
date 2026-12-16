@@ -151,8 +151,15 @@ Parameters
   applied at each step. Loose edges are retained between cuts.
 * **Between Planes:** exactly two distinct parallel planes per input mesh.
   Keep the slab between them regardless of normal direction or input order.
-  Fill closes both ends of a closed mesh. Near-parallel normals within
-  1e-7 radians use the first plane's normal as the common axis.
+  **Invert** (off by default) removes the slab and retains both exterior
+  half-spaces as a single mesh with disconnected components, without
+  welding or offsetting original source indices. Fill closes the retained
+  pieces independently. Both exterior cuts use the original input mesh,
+  and their masks and contours are concatenated. Face Side and local 2D
+  coordinates refer to the respective boundary plane for each piece.
+  If the two tolerance bands overlap, Invert raises an error rather than
+  duplicate geometry. Near-parallel normals within 1e-7 radians use the
+  first plane's normal as the common axis.
 * **Inner / Outer:** control which half-spaces are removed in Independent
   and Sequential modes. Both are ignored in Split and Between Planes.
 * **Fill:** cap closed section loops when one side is removed. With both

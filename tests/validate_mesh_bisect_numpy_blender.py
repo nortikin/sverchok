@@ -174,9 +174,14 @@ try:
         edge_candidate.fill=True
         cuts=[PlaneCut((0,0,z),(0,0,1),1e-5) for z in (0.,.5)]
         params=[[V],[explicit],[F],[cuts]]
-        index=list(edge_candidate.outputs.keys()).index('Original Edge Index')
+        expected_names=('vertices','edges','polygons',*METADATA_OUTPUTS)
+        actual_names=tuple(socket.name for socket in edge_candidate.outputs)
+        assert actual_names==expected_names, actual_names
+        assert edge_candidate.outputs['Original Edge Index'].is_linked
+        index=expected_names.index('Original Edge Index')
         flat_edge=edge_candidate.process_data(params)
-        assert len(flat_edge[index])==2
+        assert len(flat_edge[index])==2, (index,[len(g) for g in flat_edge],
+                                         edge_candidate.correct_output)
         for v,e,origins in zip(flat_edge[0],flat_edge[1],flat_edge[index]):
             assert len(e)==len(origins)
             assert sorted(i for i in origins if i>=0)==list(range(8))
@@ -195,6 +200,78 @@ try:
         edge_candidate.operation='BETWEEN'
         result=edge_candidate.process_data(params)
         assert sorted(i for i in result[index][0] if i>=0)==[1,2,3,4]
+        # Inverted slab: one output mesh, two disconnected pieces, original
+        # edge indices from the same input (no offset to source indices).
+        edge_candidate.invert=True
+        exterior=edge_candidate.process_data(params)
+        assert len(exterior[0])==1 and len(exterior[0][0])==16
+        assert len(exterior[2][0])==12
+        assert sorted(i for i in exterior[index][0] if i>=0)==sorted(list(range(12))+[1,2,3,4])
+        assert exterior[index][0].count(-1)==8
+        xyz=np.asarray(exterior[0][0])
+        assert np.all((xyz[:,2]<=1e-5)|(xyz[:,2]>=.5-1e-5))
+        edge_candidate.show_mask=True
+        edge_candidate.show_contours=True
+        mask_target=tree.nodes.new('ListLengthNode')
+        contour_target=tree.nodes.new('ListLengthNode')
+        tree.links.new(edge_candidate.outputs['Cut Vertices Mask'],mask_target.inputs['Data'])
+        tree.links.new(edge_candidate.outputs['Section Contours'],contour_target.inputs['Data'])
+        exterior=edge_candidate.process_data(params)
+        assert sum(exterior[3][0])==8 and sum(exterior[4][0])==8
+        assert sum(exterior[6][0])==2
+        assert exterior[-1]==[[True,True]]
+        assert sorted(round(float(np.asarray(p)[:,2].mean()),5) for p in exterior[-3][0])==[0.,.5]
+        for path in exterior[-2][0]:
+            assert np.all(np.asarray(path)[:,2]==0)
+        tree.nodes.remove(mask_target)
+        tree.nodes.remove(contour_target)
+        # Reversed input order and normals preserve the retained region.
+        reversed_cuts=[PlaneCut((0,0,.5),(0,0,-1),1e-5),cuts[0]]
+        rev=edge_candidate.process_data([[V],[explicit],[F],[reversed_cuts]])
+        assert sorted(map(tuple,rev[0][0]))==sorted(map(tuple,exterior[0][0]))
+        assert sorted(rev[index][0])==sorted(exterior[index][0])
+        edge_candidate.out_np=(True,True)
+        np_out=edge_candidate.process_data(params)
+        assert isinstance(np_out[0][0],np.ndarray) and isinstance(np_out[1][0],np.ndarray)
+        edge_candidate.out_np=(False,False)
+        tree.nodes.remove(edge_target)
+        for engine in ('NUMPY','BMESH'):
+            edge_candidate.implementation=engine
+            edge_candidate.fill=False
+            unfilled=geometry(edge_candidate,params)
+            assert len(unfilled[0])==1 and len(unfilled[0][0])==16
+            assert len(unfilled[2][0])==10
+            edge_candidate.fill=True
+            filled=geometry(edge_candidate,params)
+            assert len(filled[0])==1 and len(filled[0][0])==16
+            from collections import Counter
+            incidence=Counter(tuple(sorted((a,b))) for face in filled[2][0]
+                              for a,b in zip(face,face[1:]+face[:1]))
+            assert set(incidence.values())=={2}
+            # Slab outside the cube: entire original mesh survives.
+            outside=[PlaneCut((0,0,z),(0,0,1),1e-5) for z in (2.,3.)]
+            assert len(geometry(edge_candidate,[[V],[explicit],[F],[outside]])[0][0])==8
+            # Slab containing the cube: empty result, unless Clean Output.
+            enclosing=[PlaneCut((0,0,z),(0,0,1),1e-5) for z in (-2.,2.)]
+            edge_candidate.remove_empty=False
+            assert geometry(edge_candidate,[[V],[explicit],[F],[enclosing]])==([[]],[[]],[[]])
+            edge_candidate.remove_empty=True
+            assert geometry(edge_candidate,[[V],[explicit],[F],[enclosing]])==([],[],[])
+            edge_candidate.remove_empty=False
+        edge_candidate.implementation='NUMPY'
+        # Saved invert mode survives a native JSON round trip.
+        saved=JSONExporter.get_tree_structure(tree)
+        restored=bpy.data.node_groups.new('Bisect inverted slab','SverchCustomTreeType')
+        try:
+            importer=JSONImporter(saved)
+            importer.import_into_tree(restored)
+            assert not importer.has_fails, importer.fail_massage
+            copied=restored.nodes[edge_candidate.name]
+            assert copied.operation=='BETWEEN' and copied.invert
+        finally:
+            bpy.data.node_groups.remove(restored)
+        edge_target=tree.nodes.new('ListLengthNode')
+        tree.links.new(edge_candidate.outputs['Original Edge Index'],edge_target.inputs['Data'])
         edge_candidate.operation='SPLIT'
         result=edge_candidate.process_data(params)
         assert len(result[index])==4

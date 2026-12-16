@@ -134,6 +134,10 @@ class SvBisectNodeMK2(SverchCustomTreeNode, bpy.types.Node, SvRecursiveNode):
         items=OPERATION_ITEMS,
         default='INDEPENDENT', update=updateNode)
 
+    invert: BoolProperty(
+        name='Invert', description='Between Planes: remove the slab and keep both exterior regions',
+        default=False, update=updateNode)
+
     inner: BoolProperty(
         name='Inner', description='Remove the negative side of the cutting plane',
         default=False, update=updateNode)
@@ -248,14 +252,19 @@ class SvBisectNodeMK2(SverchCustomTreeNode, bpy.types.Node, SvRecursiveNode):
             self.id_data.links.new(new,target)
 
     def _ensure_metadata_sockets(self):
+        for index,name in enumerate(('vertices','edges','polygons')):
+            current = self.outputs.find(name)
+            if current >= 0 and current != index:
+                self.outputs.move(current,index)
         for index,name in enumerate(METADATA_OUTPUTS,3):
             if self.outputs.get(name) is None:
                 kind = 'SvVerticesSocket' if name in VECTOR_OUTPUTS else 'SvStringsSocket'
                 self.outputs.new(kind,name)
-                if len(self.outputs)-1 != index:
-                    self.outputs.move(len(self.outputs)-1,index)
             elif name in VECTOR_OUTPUTS:
                 self._upgrade_contour_socket(name)
+            current = self.outputs.find(name)
+            if current != index:
+                self.outputs.move(current,index)
 
     def _normalize_legacy_operation(self):
         if self.operation == 'SECTION_SURFACE':
@@ -267,8 +276,14 @@ class SvBisectNodeMK2(SverchCustomTreeNode, bpy.types.Node, SvRecursiveNode):
             self['fill'] = True
 
     def sv_update(self):
-        # Also upgrade existing .blend trees on their next tree update.
-        self._ensure_metadata_sockets()
+        # Socket changes can trigger updates during sv_init or JSON import.
+        # Do not populate a partially constructed collection: sv_init and
+        # load_from_json do that explicitly. Upgrade complete older MK2
+        # collections on their next normal tree update.
+        expected = ('vertices','edges','polygons',*METADATA_OUTPUTS)
+        if all(self.outputs.get(name) is not None for name in expected
+               if name not in EDGE_OUTPUTS):
+            self._ensure_metadata_sockets()
         self._sync_output_visibility()
 
     def load_from_json(self, data, version):
@@ -304,6 +319,8 @@ class SvBisectNodeMK2(SverchCustomTreeNode, bpy.types.Node, SvRecursiveNode):
             row.prop(self, 'outer', text='Outer', toggle=True)
         row = layout.row(align=True)
         row.prop(self, 'fill', text='Fill', toggle=True)
+        if self.operation == 'BETWEEN':
+            row.prop(self, 'invert', toggle=True)
         if not self._successive:
             row.prop(self, 'slice_mode', text='Per Object', toggle=True)
         if self.implementation == 'NUMPY' and self.fill:
@@ -500,7 +517,7 @@ class SvBisectNodeMK2(SverchCustomTreeNode, bpy.types.Node, SvRecursiveNode):
     def _sequence_steps(self, cuts):
         planes = [self._plane_components(cut) for cut in cuts]
         if self.operation == 'BETWEEN':
-            steps = between_plane_steps(planes)
+            steps = between_plane_steps(planes,invert=self.invert)
         else:
             steps = [(*plane,self.inner,self.outer) for plane in planes]
         if not steps:
@@ -576,15 +593,45 @@ class SvBisectNodeMK2(SverchCustomTreeNode, bpy.types.Node, SvRecursiveNode):
         if self._successive:
             for vertices,edge_pol,cuts,edges in zip(verts_s,edge_pol_s,cut_mats_s,edges_s):
                 steps = self._sequence_steps(cuts)
-                result = self._cut_sequence(vertices,edge_pol,steps,edges,
-                                            need_masks,with_provenance,with_edge_provenance)
-                if self.remove_empty and not len(result.vertices):
-                    continue
+                if self.operation == 'BETWEEN' and self.invert:
+                    # Union of two disjoint half-spaces, not their intersection.
+                    # Both cuts start from the original mesh and retain its IDs.
+                    prepared = (PreparedBisectMesh(
+                        vertices,edge_pol,edges=edges,
+                        with_edge_provenance=with_edge_provenance)
+                        if self.implementation == 'NUMPY' else None)
+                    pieces = []
+                    local_metadata = [[] for _ in METADATA_OUTPUTS]
+                    for point,normal,threshold,inner,outer in steps:
+                        piece = self._bisect(
+                            vertices,edge_pol,PlaneCut(point,normal,threshold),
+                            prepared=prepared,edges=edges,clear_inner=inner,
+                            clear_outer=outer,with_masks=need_masks,
+                            with_provenance=with_provenance,
+                            with_edge_provenance=with_edge_provenance)
+                        pieces.append(piece)
+                        append_metadata(piece,local_metadata,
+                                        (point,normal,threshold) if with_contours else None)
+                    if self.remove_empty and not any(len(p.vertices) for p in pieces):
+                        continue
+                    offset = len(pieces[0].vertices)
+                    result = BisectResult(
+                        np.concatenate([p.vertices for p in pieces]),
+                        np.concatenate((pieces[0].edges,pieces[1].edges+offset)),
+                        pieces[0].faces + [[i+offset for i in f] for f in pieces[1].faces])
+                    if with_metadata:
+                        for out,data in zip(metadata_out,local_metadata):
+                            out.append([item for group in data for item in group])
+                else:
+                    result = self._cut_sequence(vertices,edge_pol,steps,edges,
+                                                need_masks,with_provenance,with_edge_provenance)
+                    if self.remove_empty and not len(result.vertices):
+                        continue
+                    append_metadata(result,metadata_out,steps[-1][:3] if with_contours else None)
                 v,e,f = self._output(result)
                 verts_out.append(v)
                 edges_out.append(e)
                 polys_out.append(f)
-                append_metadata(result,metadata_out,steps[-1][:3] if with_contours else None)
         elif self._per_object:
             for vertices, edge_pol, mat, edges in zip(verts_s, edge_pol_s, cut_mats_s, edges_s):
                 for result in self._cut_results(
