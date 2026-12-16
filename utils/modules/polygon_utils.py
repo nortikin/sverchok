@@ -7,8 +7,6 @@
 
 import numpy as np
 from mathutils import Vector
-from mathutils.geometry import area_tri as area
-from mathutils.geometry import tessellate_polygon as tessellate
 from sverchok.data_structure import has_element
 from sverchok.utils.math import np_normalize_vectors
 from sverchok.utils.sv_bmesh_utils import bmesh_from_pydata
@@ -16,39 +14,20 @@ from sverchok.utils.modules.matrix_utils import vectors_center_axis_to_matrix
 from sverchok.utils.modules.vertex_utils import vertex_shell_factor, adjacent_edg_pol, adjacent_edg_pol_idx
 from sverchok.nodes.analyzer.mesh_filter import Faces
 from .edge_utils import adjacent_faces_idx
+from .area_kernel import areas_from_polygons, prepare_dense, numpy_dense
 
 
-def areas_from_polygons(verts, polygons, sum_faces=False):
-    '''
-    returns pols area as [float, float,...]
-    vertices: list as [vertex, vertex, ...], being each vertex [float, float, float].
-    faces: list as [polygon, polygon,..], being each polygon [int, int, ...].
-    sum_faces if True it will return the sum of the areas as [float]
-    '''
-    areas = []
-    concat_area = areas.append
+def areas_from_polygons_numpy(verts, polygons):
+    """Compatibility entry point; all fallbacks are independent of Blender."""
+    data = prepare_dense(verts, polygons)
+    if data is None:
+        return areas_from_polygons(verts, polygons)
+    return numpy_dense(*data).tolist()
 
-    for polygon in polygons:
-        num = len(polygon)
-        if num == 3:
-            concat_area(area(verts[polygon[0]], verts[polygon[1]], verts[polygon[2]]))
-        elif num == 4:
-            area_1 = area(verts[polygon[0]], verts[polygon[1]], verts[polygon[2]])
-            area_2 = area(verts[polygon[0]], verts[polygon[2]], verts[polygon[3]])
-            concat_area(area_1 + area_2)
-        elif num > 4:
-            ngon_area = 0.0
-            subcoords = [Vector(verts[idx]) for idx in polygon]
-            for tri in tessellate([subcoords]):
-                ngon_area += area(*[verts[polygon[i]] for i in tri])
-            concat_area(ngon_area)
-        else:
-            concat_area(0)
 
-    if sum_faces:
-        areas = [sum(areas)]
-
-    return areas
+def pols_area(verts, polygons, sum_faces=False, output_numpy=False):
+    """Expose the shared area kernel to Component Analyzer's positional options."""
+    return areas_from_polygons(verts, polygons, sum_faces, output_numpy=output_numpy)
 
 
 def pols_perimeters(verts, polygons, sum_perimeters=False, output_numpy=False):
@@ -472,7 +451,7 @@ faces_modes_dict = {
     'Normal Absolute':    (21, 'vp', 'a',  '',  pols_absolute_normals, 'v',   'Normal_Abs', 'Median Center + Normal'),
     'Tangent':            (30, 'vp', 't',  '',  pols_tangent,          'v',   'Tangent', 'Face tangent.'),
     'Matrix':             (40, 'vp', 'qt', 'u', pols_matrix,           'm',   'Matrix', 'Matrix of face. Z axis on normal. X to first corner'),
-    'Area':               (50, 'vp', 's',  '',  areas_from_polygons,   's',   'Area', "Area of faces"),
+    'Area':               (50, 'vp', 'sa', '',  pols_area,              's',   'Area', "Area of faces"),
     'Perimeter':          (51, 'vp', 'sa', '',  pols_perimeters,       's',   'Perimeter', 'Perimeter of faces'),
     'Sides Number':       (52, 'p',  's',  '',  pols_sides,            's',   'Sides', "Number of sides of faces"),
     'Adjacent Faces Num': (53, 'p',  '',   '',  pols_adjacent_num,     's',   'Number', "Number of Faces that share a edge with face"),

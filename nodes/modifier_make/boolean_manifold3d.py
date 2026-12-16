@@ -19,11 +19,8 @@
 """
 Boolean operations using manifold3d
 
-Requires:  pip install manifold3d
-(or from Blender's Python console:
-    from sverchok.utils.pip_utils import install_package
-    install_package("manifold3d")
-) (restart required for now)
+Requires: manifold3d (install from Sverchok's add-on preferences,
+Dependencies section, then restart Blender).
 
 Features
 --------
@@ -279,9 +276,7 @@ def boolean_manifold(VA, PA, VB, PB, operation,
     if not MANIFOLD_AVAILABLE:
         raise RuntimeError(
             "manifold3d is not installed.\n"
-            "In Blender's Python console run:\n"
-            ">>> from sverchok.utils.pip_utils import install_package\n"
-            ">>> install_package(\"manifold3d\")"
+            "Install it from Sverchok preferences > Dependencies, then restart Blender."
         )
 
     a = mesh_to_manifold(VA, PA, make_original=track_origins)
@@ -416,7 +411,7 @@ class SvManifoldBooleanNode(ModifierLiteNode, SverchCustomTreeNode, bpy.types.No
     def draw_buttons(self, context, layout):
         if not MANIFOLD_AVAILABLE:
             layout.label(text="manifold3d not found!", icon="ERROR")
-            layout.label(text="pip install manifold3d")
+            layout.label(text="Install from Sverchok preferences > Dependencies")
             return
 
         row = layout.row()

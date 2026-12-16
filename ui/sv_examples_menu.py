@@ -5,19 +5,21 @@
 # SPDX-License-Identifier: GPL3
 # License-Filename: LICENSE
 
-from itertools import chain
+from collections.abc import MutableMapping
 from os.path import basename
+from zipfile import BadZipFile
 from pathlib import Path
 
 import bpy
 from bpy.types import Operator
-from bpy.utils import previews
 
 import sverchok
 from sverchok.ui.utils import datafiles
 from sverchok.utils.sv_json_import import JSONImporter
-from sverchok.ui.sv_icons import icon
 from sverchok.ui.sv_3d_panel import preview_collections
+from sverchok.utils.sv_examples_catalog import (
+    Catalog, canonical_root, menu_identifier, scan_catalog,
+)
 
 
 
@@ -96,6 +98,162 @@ class SW_OT_Orbit_Around_Selection(Operator):
             bpy.context.preferences.inputs.use_mouse_depth_navigate = bpy.context.preferences.inputs.use_rotate_around_active
         return {'FINISHED'}
 
+class ExampleLibraries(MutableMapping):
+    """Legacy mapping API with synchronous updates on provider changes.
+
+    Old add-ons use extra_examples.pop() during unregister. Treat this like
+    remove_extra_examples(), without polling the filesystem in the background.
+    """
+    def __init__(self):
+        self._paths = {}
+
+    def __getitem__(self, provider):
+        return self._paths[provider]
+
+    def __setitem__(self, provider, path):
+        self._paths[provider] = Path(path)
+        refresh_examples()
+
+    def __delitem__(self, provider):
+        del self._paths[provider]
+        refresh_examples()
+
+    def __iter__(self):
+        return iter(self._paths)
+
+    def __len__(self):
+        return len(self._paths)
+
+    def copy(self):
+        return self._paths.copy()
+
+
+# Existing extensions retain their own legacy submenu classes.
+extra_examples = ExampleLibraries()
+submenu_classes = {}  # Only classes owned by Sverchok, keyed by catalog key.
+_catalog = Catalog((), {}, ())
+_registered = False
+
+
+def _libraries():
+    yield 'Sverchok', Path(sverchok.__file__).parent / 'json_examples'
+    yield from sorted(extra_examples.items(), key=lambda item: str(item[0]).casefold())
+
+
+def _draw_example(layout, example, text=None):
+    op = layout.operator('node.tree_importer_silent',
+                         text=text or example.label)
+    op.filepath = example.filepath
+
+
+def _draw_folder(layout, key):
+    folder = _catalog.folders.get(key)
+    if folder is None:
+        layout.label(text="Example folder no longer available")
+        return
+    for child in folder.children:
+        layout.menu(menu_identifier(child), text=_catalog.folders[child].label, icon='FILE_FOLDER')
+    for example in folder.examples:
+        _draw_example(layout, example)
+
+
+def _make_catalog_menu(key):
+    def draw(self, context):
+        _draw_folder(self.layout, key)
+
+    class_name = menu_identifier(key)
+    provider, _, relative = key
+    return type(class_name, (bpy.types.Menu,), {
+        'bl_label': relative[-1] if relative else provider,
+        'bl_idname': class_name,
+        'draw': draw,
+    })
+
+
+def refresh_examples():
+    """Rescan and reconcile only changed menu classes, outside UI drawing.
+
+    Call from Blender's main thread during registration and library changes.
+    Normal drawing and searching use the index.
+    """
+    global _catalog
+    if not _registered:
+        return
+    new_catalog = scan_catalog(_libraries())
+    if new_catalog == _catalog:
+        return
+    new_keys = new_catalog.folders.keys()
+    added = []
+    try:
+        for key in new_keys - submenu_classes.keys():
+            cls = _make_catalog_menu(key)
+            bpy.utils.register_class(cls)
+            submenu_classes[key] = cls
+            added.append(key)
+    except Exception:
+        for key in reversed(added):
+            bpy.utils.unregister_class(submenu_classes.pop(key))
+        raise
+
+    for key in submenu_classes.keys() - new_keys:
+        bpy.utils.unregister_class(submenu_classes.pop(key))
+    _catalog = new_catalog
+
+
+def add_extra_examples(provider, path):
+    """Register or replace an example library; retains the legacy API."""
+    extra_examples[provider] = path
+
+
+def remove_extra_examples(provider):
+    """Unregister a provider without touching other libraries."""
+    extra_examples.pop(provider, None)
+
+
+def example_categories_names():
+    """Legacy iterator of immediate categories, for older add-ons."""
+    for _, path in _libraries():
+        path = Path(path)
+        try:
+            categories = sorted(path.iterdir(), key=lambda p: p.name.casefold())
+            for category in categories:
+                if category.is_dir():
+                    yield path, category.name
+        except OSError:
+            continue
+
+
+def make_submenu_classes(path, category_name):
+    """Legacy factory: the calling add-on still owns class registration.
+
+    Managed menus use a different namespace, so an existing add-on may
+    register its own class before OR after add_extra_examples().
+    """
+    root = canonical_root(path)
+    relative = Path(category_name).parts
+    class_name = menu_identifier((root, relative), legacy=True)
+
+    def draw(self, context):
+        for key in _catalog.folders:
+            if key[1:] == (root, relative):
+                _draw_folder(self.layout, key)
+                return
+        # The old factory may also be used without registering a library.
+        self.path_menu(searchpaths=[str(Path(root).joinpath(*relative))],
+                       operator='node.tree_importer_silent',
+                       filter_ext=lambda ext: ext.lower() in {'.json', '.zip'})
+
+    return type(class_name, (bpy.types.Menu,), {
+        'bl_label': category_name,
+        'bl_idname': class_name,
+        'draw': draw,
+    })
+
+
+def _in_sverchok_editor(context):
+    return getattr(getattr(context, 'space_data', None), 'tree_type', None) == 'SverchCustomTreeType'
+
+
 class SV_MT_LayoutsExamples(bpy.types.Menu):
     """Node tree examples"""
     bl_idname = 'SV_MT_layouts_examples'
@@ -105,158 +263,68 @@ class SV_MT_LayoutsExamples(bpy.types.Menu):
 
     @classmethod
     def poll(cls, context):
-        try:
-            return context.space_data.node_tree.bl_idname == 'SverchCustomTreeType'
-        except Exception as err:
-            return False
-
+        return _in_sverchok_editor(context)
 
     def draw(self, context):
-        layout = self.layout
-
-        # Search field всегда visible
-        row = layout.row()
-        row.prop(context.window_manager, "sv_examples_search_string", icon='VIEWZOOM', text="")
-
-        search_string = context.window_manager.sv_examples_search_string.lower().strip()
-
-        if search_string:
-            # Показать результаты поиска
-            found_files = self.search_examples(search_string)
-            if found_files:
-                categorized = self.categorize_files(found_files)
-                for category_name, files in categorized.items():
-                    if category_name:
-                        layout.label(text=category_name)
-                    for file_path, display_name in files:
-                        op = layout.operator("node.tree_importer_silent", text=display_name)
-                        op.filepath = file_path
-            else:
-                layout.label(text="No examples found")
-        else:
-            # Показать категории как раньше
-            for path, category_name in example_categories_names():
-                self.layout.menu("SV_MT_PyMenu_" + category_name.replace(' ', '_'))
-
-    def search_examples(self, search_string):
-        """Search through all example files"""
-        found_files = []
-
-        # Search in main examples
-        examples_path = Path(sverchok.__file__).parent / 'json_examples'
-        found_files.extend(self.search_in_directory(examples_path, search_string))
-
-        # Search in extra examples
-        for provider, path in extra_examples.items():
-            found_files.extend(self.search_in_directory(path, search_string))
-
-        return found_files
-
-    def search_in_directory(self, directory_path, search_string):
-        """Search for files in a directory matching search string"""
-        found = []
-        directory = Path(directory_path)
-
-        if not directory.exists():
-            return found
-
-        for category_path in directory.iterdir():
-            if category_path.is_dir():
-                for file_path in category_path.glob("*.json"):
-                    # Search in filename without extension
-                    file_stem = file_path.stem.lower()
-                    category_name = category_path.name.lower()
-
-                    if (search_string in file_stem or
-                        search_string in category_name or
-                        search_string in f"{category_name} {file_stem}"):
-
-                        # Create nice display name
-                        display_name = f"{file_path.stem} ({category_path.name})"
-                        found.append((str(file_path), display_name))
-
-        return found
-
-    def categorize_files(self, file_list):
-        """Categorize files by their parent directory"""
-        categories = {}
-        for file_path, display_name in file_list:
-            category = Path(file_path).parent.name
-            if category not in categories:
-                categories[category] = []
-            categories[category].append((file_path, display_name))
-
-        # Sort categories and files within categories
-        for category in categories:
-            categories[category].sort(key=lambda x: x[1])
-
-        return dict(sorted(categories.items()))
-
-    def draw_all_examples(self, layout):
-        """Draw all examples without categorization"""
-        all_files = []
-
-        # Collect all files
-        examples_path = Path(sverchok.__file__).parent / 'json_examples'
-        all_files.extend(self.get_all_example_files(examples_path))
-
-        for provider, path in extra_examples.items():
-            all_files.extend(self.get_all_example_files(path))
-
-        # Sort alphabetically
-        all_files.sort(key=lambda x: x[1])
-
-        # Draw all files
-        for file_path, display_name in all_files:
-            op = layout.operator("node.tree_importer_silent", text=display_name)
-            op.filepath = file_path
-
-    def get_all_example_files(self, directory_path):
-        """Get all example files from a directory"""
-        files = []
-        directory = Path(directory_path)
-
-        if not directory.exists():
-            return files
-
-        for category_path in directory.iterdir():
-            if category_path.is_dir():
-                for file_path in category_path.glob("*.json"):
-                    display_name = f"{file_path.stem} ({category_path.name})"
-                    files.append((str(file_path), display_name))
-
-        return files
+        _draw_examples_menu(self.layout)
 
 
-def make_submenu_classes(path, category_name):
-    """Generator of submenus classes"""
-    def draw_submenu(self, context):
-        """Draw Svershok template submenu"""
-        category_path = path / category_name
-        self.path_menu(searchpaths=[str(category_path)], operator='node.tree_importer_silent')
+def _draw_examples_menu(layout):
+    """Show each library's top-level folders without an extra wrapper."""
+    for key in _catalog.roots:
+        _draw_folder(layout, key)
+    if not _catalog.roots:
+        layout.label(text="No examples found")
 
-    class_name = "SV_MT_PyMenu_" + category_name.replace(' ', '_')
+    layout.separator()
+    row = layout.row()
+    row.operator_context = 'INVOKE_DEFAULT'
+    row.operator('node.sv_search_examples', icon='VIEWZOOM')
 
-    return type(class_name, (bpy.types.Menu,), {'bl_label': category_name, 'draw': draw_submenu,
-                                               'bl_idname': class_name})
 
-extra_examples= dict()
-def add_extra_examples(provider, path):
-    global extra_examples
-    extra_examples[provider] = path
+# Blender's dynamic enum requires Python to keep references to its strings.
+# Use a snapshot for the duration of a search, independent of catalog changes.
+_search_items = []
+_search_paths = {}
 
-def example_categories_names():
-    examples_path = Path(sverchok.__file__).parent / 'json_examples'
-    names = []
-    for category_path in examples_path.iterdir():
-        if category_path.is_dir():
-            names.append((examples_path, category_path.name))
-    for c in extra_examples:
-        for category_path in extra_examples[c].iterdir():
-            if category_path.is_dir():
-                names.append((extra_examples[c], category_path.name))
-    for name in names:
-        yield name
+
+def _example_search_items(self, context):
+    return _search_items
+
+
+class SV_OT_SearchExamples(bpy.types.Operator):
+    """Find an example by provider, folder or filename and import it"""
+    bl_idname = 'node.sv_search_examples'
+    bl_label = "Search Examples"
+    bl_property = 'example'
+
+    example: bpy.props.EnumProperty(items=_example_search_items, options={'SKIP_SAVE'})
+
+    @classmethod
+    def poll(cls, context):
+        return _in_sverchok_editor(context)
+
+    def invoke(self, context, event):
+        global _search_items, _search_paths
+        _search_paths = {}
+        _search_items = []
+        for number, item in enumerate(_catalog.examples):
+            identifier = menu_identifier((item.provider, item.root, item.relative))
+            _search_paths[identifier] = item
+            _search_items.append((identifier, item.search_label, item.filepath, number))
+        if not _search_items:
+            self.report({'INFO'}, "No examples found")
+            return {'CANCELLED'}
+        context.window_manager.invoke_search_popup(self)
+        return {'RUNNING_MODAL'}
+
+    def execute(self, context):
+        item = _search_paths.get(self.example)
+        # Check the current index; the importer checks the selected file on disk.
+        if item is None or item not in _catalog.examples:
+            self.report({'WARNING'}, "Example is no longer available")
+            return {'CANCELLED'}
+        return bpy.ops.node.tree_importer_silent(filepath=item.filepath)
 
 
 def sv_helps_categories_names():
@@ -276,9 +344,22 @@ class SvNodeTreeImporterSilent(bpy.types.Operator):
     filepath: bpy.props.StringProperty(  # path to template file got from path_menu
         name="File Path",
         description="File path used to import from",
-        maxlen=1024, default="", subtype='FILE_PATH')
+        default="", subtype='FILE_PATH')
 
     def execute(self, context):
+        # A file may disappear after a menu was opened.
+        try:
+            if not Path(self.filepath).is_file():
+                self.report({'WARNING'}, "Example file is no longer available")
+                return {'CANCELLED'}
+            importer = JSONImporter.init_from_path(self.filepath)
+            if importer is None or importer._structure is None:
+                self.report({'WARNING'}, "Not a valid JSON or ZIP example")
+                return {'CANCELLED'}
+        except (OSError, ValueError, BadZipFile) as error:
+            self.report({'ERROR'}, str(error))
+            return {'CANCELLED'}
+
         # if triggered from a non-initialized tree, we first make a tree
         tree = context.space_data.node_tree
         if tree is None:
@@ -292,32 +373,9 @@ class SvNodeTreeImporterSilent(bpy.types.Operator):
 
         # Deselect everything, so as a result only imported nodes will be selected
         bpy.ops.node.select_all(action='DESELECT')
-        JSONImporter.init_from_path(self.filepath).import_into_tree(tree)
+        importer.import_into_tree(tree)
         return {'FINISHED'}
 
-
-# Operators for search functionality
-class SV_OT_ToggleExamplesSearch(bpy.types.Operator):
-    """Toggle between search and categories view"""
-    bl_idname = "wm.sv_examples_toggle_search"
-    bl_label = "Toggle Examples Search"
-
-    def execute(self, context):
-        wm = context.window_manager
-        wm.sv_examples_show_search = not wm.sv_examples_show_search
-        if not wm.sv_examples_show_search:
-            wm.sv_examples_search_string = ""  # Clear search when switching to categories
-        return {'FINISHED'}
-
-
-class SV_OT_ClearExamplesSearch(bpy.types.Operator):
-    """Clear search string"""
-    bl_idname = "wm.sv_examples_clear_search"
-    bl_label = "Clear Examples Search"
-
-    def execute(self, context):
-        context.window_manager.sv_examples_search_string = ""
-        return {'FINISHED'}
 
 classes = [
     SW_OT_Orbit_Around_Selection,
@@ -325,34 +383,31 @@ classes = [
     SV_MT_LayoutsExamples,
     SV_MT_LayoutsSplash,
     SvNodeTreeImporterSilent,
-    SV_OT_ToggleExamplesSearch,
-    SV_OT_ClearExamplesSearch
+    SV_OT_SearchExamples,
 ]
 
 
 
 def register():
-    global submenu_classes
-    bpy.types.WindowManager.sv_examples_search_string = bpy.props.StringProperty(
-        name="Search Examples",
-        description="Search through Sverchok examples",
-        default=""
-    )
-
-    bpy.types.WindowManager.sv_examples_show_search = bpy.props.BoolProperty(
-        name="Show Search",
-        description="Show search field instead of categories",
-        default=False
-    )
-    submenu_classes = [make_submenu_classes(path, category_name) for path, category_name in example_categories_names()]
-    _ = [bpy.utils.register_class(cls) for cls in chain(classes, submenu_classes)]
+    global _registered
+    for cls in classes:
+        bpy.utils.register_class(cls)
+    _registered = True
+    refresh_examples()
     bpy.types.NODE_HT_header.append(node_examples_pulldown)
     bpy.types.NODE_HT_header.append(node_settings_pulldown)
 
 
 def unregister():
+    global _registered, _catalog
+    _registered = False
     bpy.types.NODE_HT_header.remove(node_settings_pulldown)
     bpy.types.NODE_HT_header.remove(node_examples_pulldown)
-    _ = [bpy.utils.unregister_class(cls) for cls in reversed(list(chain(classes, submenu_classes)))]
-    del bpy.types.WindowManager.sv_examples_search_string
-    del bpy.types.WindowManager.sv_examples_show_search
+    for cls in reversed(list(submenu_classes.values())):
+        bpy.utils.unregister_class(cls)
+    submenu_classes.clear()
+    _catalog = Catalog((), {}, ())
+    _search_items.clear()
+    _search_paths.clear()
+    for cls in reversed(classes):
+        bpy.utils.unregister_class(cls)

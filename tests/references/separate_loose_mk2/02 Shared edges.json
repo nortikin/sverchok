@@ -1,0 +1,269 @@
+{
+  "export_version": "1.0",
+  "main_tree": {
+    "nodes": {
+      "Mesh Expression": {
+        "bl_idname": "SvMeshEvalNode",
+        "attributes": {
+          "location": [
+            -460,
+            180
+          ],
+          "width": 190,
+          "label": "Editable mesh template"
+        },
+        "inputs": {},
+        "outputs": {
+          "Vertices": {
+            "name": "Vertices",
+            "bl_idname": "SvVerticesSocket"
+          },
+          "Edges": {
+            "name": "Edges",
+            "bl_idname": "SvStringsSocket"
+          },
+          "Faces": {
+            "name": "Faces",
+            "bl_idname": "SvStringsSocket"
+          },
+          "VertexData": {
+            "name": "VertexData",
+            "bl_idname": "SvStringsSocket"
+          },
+          "FaceData": {
+            "name": "FaceData",
+            "bl_idname": "SvStringsSocket"
+          }
+        },
+        "properties": {
+          "filename": "Separate Loose point contact geometry"
+        },
+        "advanced_properties": {
+          "geom": "{\n  \"vertices\": [\n    [\n      0,\n      0,\n      0\n    ],\n    [\n      1,\n      0,\n      0\n    ],\n    [\n      0,\n      1,\n      0\n    ],\n    [\n      -1,\n      0,\n      0\n    ],\n    [\n      0,\n      -1,\n      0\n    ]\n  ],\n  \"edges\": [\n    [\n      0,\n      1\n    ],\n    [\n      1,\n      2\n    ],\n    [\n      2,\n      0\n    ],\n    [\n      0,\n      3\n    ],\n    [\n      3,\n      4\n    ],\n    [\n      4,\n      0\n    ]\n  ],\n  \"faces\": [\n    [\n      0,\n      1,\n      2\n    ],\n    [\n      0,\n      3,\n      4\n    ]\n  ]\n}"
+        }
+      },
+      "Separate Loose Parts": {
+        "bl_idname": "SvSeparateMeshNodeMk2",
+        "attributes": {
+          "location": [
+            -160,
+            180
+          ],
+          "width": 210
+        },
+        "inputs": {
+          "Vertices": {
+            "name": "Vertices",
+            "bl_idname": "SvVerticesSocket"
+          },
+          "Edges": {
+            "name": "Edges",
+            "bl_idname": "SvStringsSocket"
+          },
+          "Polygons": {
+            "name": "Polygons",
+            "bl_idname": "SvStringsSocket"
+          }
+        },
+        "outputs": {
+          "Vertices": {
+            "name": "Vertices",
+            "bl_idname": "SvVerticesSocket"
+          },
+          "Edges": {
+            "name": "Edges",
+            "bl_idname": "SvStringsSocket"
+          },
+          "Polygons": {
+            "name": "Polygons",
+            "bl_idname": "SvStringsSocket"
+          },
+          "Vertex Indices": {
+            "name": "Vertex Indices",
+            "bl_idname": "SvStringsSocket"
+          },
+          "Edge Indices": {
+            "name": "Edge Indices",
+            "bl_idname": "SvStringsSocket"
+          },
+          "Polygon Indices": {
+            "name": "Polygon Indices",
+            "bl_idname": "SvStringsSocket"
+          },
+          "Mesh Index": {
+            "name": "Mesh Index",
+            "bl_idname": "SvStringsSocket"
+          },
+          "Vertex Component ID": {
+            "name": "Vertex Component ID",
+            "bl_idname": "SvStringsSocket"
+          },
+          "Part Count": {
+            "name": "Part Count",
+            "bl_idname": "SvStringsSocket"
+          }
+        },
+        "properties": {
+          "connectivity": "EDGE"
+        }
+      },
+      "Viewer Draw": {
+        "attributes": {
+          "location": [
+            200,
+            180
+          ],
+          "width": 190,
+          "label": "Separated geometry"
+        },
+        "inputs": {
+          "Vertices": {
+            "bl_idname": "SvVerticesSocket",
+            "name": "Vertices",
+            "properties": {
+              "custom_draw": "draw_property_socket"
+            }
+          },
+          "Edges": {
+            "bl_idname": "SvStringsSocket",
+            "name": "Edges",
+            "properties": {
+              "custom_draw": "draw_property_socket"
+            }
+          },
+          "Polygons": {
+            "bl_idname": "SvStringsSocket",
+            "name": "Polygons"
+          },
+          "Matrix": {
+            "bl_idname": "SvMatrixSocket",
+            "name": "Matrix"
+          },
+          "Vector Color": {
+            "bl_idname": "SvColorSocket",
+            "name": "Vector Color",
+            "properties": {
+              "custom_draw": "draw_color_socket",
+              "prop_name": "vector_color"
+            }
+          },
+          "Edge Color": {
+            "bl_idname": "SvColorSocket",
+            "name": "Edge Color",
+            "properties": {
+              "custom_draw": "draw_color_socket",
+              "prop_name": "edge_color"
+            }
+          },
+          "Polygon Color": {
+            "bl_idname": "SvColorSocket",
+            "name": "Polygon Color",
+            "properties": {
+              "custom_draw": "draw_color_socket",
+              "prop_name": "polygon_color"
+            }
+          },
+          "attrs": {
+            "bl_idname": "SvStringsSocket",
+            "name": "attrs",
+            "properties": {
+              "quick_link_to_node": "SvVDAttrsNodeMk2"
+            }
+          }
+        },
+        "bl_idname": "SvViewerDrawMk4",
+        "properties": {
+          "activate": true
+        }
+      },
+      "Part Count": {
+        "bl_idname": "SvStethoscopeNodeMK2",
+        "attributes": {
+          "location": [
+            200,
+            -100
+          ],
+          "label": "Number of parts",
+          "width": 180
+        },
+        "inputs": {
+          "Data": {
+            "name": "Data",
+            "bl_idname": "SvStringsSocket"
+          }
+        },
+        "outputs": {},
+        "properties": {}
+      },
+      "Component IDs": {
+        "bl_idname": "SvStethoscopeNodeMK2",
+        "attributes": {
+          "location": [
+            200,
+            -330
+          ],
+          "label": "Original vertex component IDs",
+          "width": 180
+        },
+        "inputs": {
+          "Data": {
+            "name": "Data",
+            "bl_idname": "SvStringsSocket"
+          }
+        },
+        "outputs": {},
+        "properties": {}
+      }
+    },
+    "links": [
+      {
+        "from_node": "Mesh Expression",
+        "from_socket": "Vertices",
+        "to_node": "Separate Loose Parts",
+        "to_socket": "Vertices"
+      },
+      {
+        "from_node": "Mesh Expression",
+        "from_socket": "Edges",
+        "to_node": "Separate Loose Parts",
+        "to_socket": "Edges"
+      },
+      {
+        "from_node": "Mesh Expression",
+        "from_socket": "Faces",
+        "to_node": "Separate Loose Parts",
+        "to_socket": "Polygons"
+      },
+      {
+        "from_node": "Separate Loose Parts",
+        "from_socket": "Vertices",
+        "to_node": "Viewer Draw",
+        "to_socket": "Vertices"
+      },
+      {
+        "from_node": "Separate Loose Parts",
+        "from_socket": "Edges",
+        "to_node": "Viewer Draw",
+        "to_socket": "Edges"
+      },
+      {
+        "from_node": "Separate Loose Parts",
+        "from_socket": "Polygons",
+        "to_node": "Viewer Draw",
+        "to_socket": "Polygons"
+      },
+      {
+        "from_node": "Separate Loose Parts",
+        "from_socket": "Part Count",
+        "to_node": "Part Count",
+        "to_socket": "Data"
+      },
+      {
+        "from_node": "Separate Loose Parts",
+        "from_socket": "Vertex Component ID",
+        "to_node": "Component IDs",
+        "to_socket": "Data"
+      }
+    ]
+  }
+}

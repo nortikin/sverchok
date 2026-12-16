@@ -35,10 +35,10 @@ class JSONImporter:
     @classmethod
     def init_from_path(cls, path: str) -> JSONImporter:
         """It will decode json from given path and initialize importer"""
-        if path.endswith('.zip'):
+        if path.lower().endswith('.zip'):
             structure = get_file_obj_from_zip(path)
             return cls(structure)
-        elif path.endswith('.json'):
+        elif path.lower().endswith('.json'):
             with open(path) as fp:
                 structure = json.load(fp)
                 return cls(structure)

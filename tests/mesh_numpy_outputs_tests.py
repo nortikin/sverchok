@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Output NumPy compatibility and area regression tests (no Blender needed).
 
-    python3 tests/test_mesh_numpy_outputs.py
+    python3 tests/mesh_numpy_outputs_tests.py
 """
 from __future__ import annotations
 

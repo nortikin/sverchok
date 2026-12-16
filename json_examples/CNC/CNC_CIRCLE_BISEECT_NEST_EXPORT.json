@@ -2525,7 +2525,7 @@
         },
         "properties": {
           "selected_mode": "DIFF",
-          "solver_options": "FAST"
+          "solver_options": "EXACT"
         },
         "inputs": {
           "Verts A": {

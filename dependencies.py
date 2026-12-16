@@ -132,7 +132,8 @@ try:
 except ImportError:
     skimage = None
 
-mcubes_d = sv_dependencies["mcubes"] = SvDependency("mcubes", "https://github.com/pmneila/PyMCubes")
+mcubes_d = sv_dependencies["mcubes"] = SvDependency("PyMCubes", "https://github.com/pmneila/PyMCubes")
+mcubes_d.pip_installable = True
 try:
     import mcubes
     mcubes_d.module = mcubes
@@ -234,6 +235,38 @@ try:
 except ImportError:
     spyrrow = None 
 
+pyexcel_d = sv_dependencies["pyexcel"] = SvDependency("pyexcel", "https://docs.pyexcel.org/")
+pyexcel_d.pip_installable = True
+try:
+    import pyexcel
+    pyexcel_d.module = pyexcel
+except ImportError:
+    pyexcel = None
+
+pyexcel_xlsx_d = sv_dependencies["pyexcel_xlsx"] = SvDependency("pyexcel-xlsx", "https://github.com/pyexcel/pyexcel-xlsx")
+pyexcel_xlsx_d.pip_installable = True
+try:
+    import pyexcel_xlsx
+    pyexcel_xlsx_d.module = pyexcel_xlsx
+except ImportError:
+    pyexcel_xlsx = None
+
+manifold3d_d = sv_dependencies["manifold3d"] = SvDependency("manifold3d", "https://github.com/elalish/manifold")
+manifold3d_d.pip_installable = True
+try:
+    import manifold3d
+    manifold3d_d.module = manifold3d
+except ImportError:
+    manifold3d = None
+
+more_itertools_d = sv_dependencies["more_itertools"] = SvDependency("more-itertools", "https://more-itertools.readthedocs.io/")
+more_itertools_d.pip_installable = True
+try:
+    import more_itertools
+    more_itertools_d.module = more_itertools
+except ImportError:
+    more_itertools = None
+
 settings.pip = pip
 settings.sv_dependencies = sv_dependencies
 settings.ensurepip = ensurepip
@@ -253,10 +286,7 @@ class DI_OT_install_or_update_dependencies_operator(bpy.types.Operator):
         print(items)
         for item in items:
             try:
-                if item in sv_dependencies and item == 'mcubes':
-                    dependency = sv_dependencies[item]
-                    sv_dependencies[item].pip_installable = True
-                elif item in sv_dependencies:
+                if item in sv_dependencies:
                     dependency = sv_dependencies[item]
                     print(dependency,dependency.module)
                 else:
