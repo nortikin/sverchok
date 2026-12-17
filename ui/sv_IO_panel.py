@@ -204,14 +204,12 @@ class SvNodeTreeImporter(bpy.types.Operator):
     current_tree_name: bpy.props.StringProperty()  # from where it was called
     new_nodetree_name: bpy.props.StringProperty()
     #_selected_tree_name: bpy.props.StringProperty()
-    io_panel_properties: bpy.props.PointerProperty(type=SvIOPanelProperties)
 
     def execute(self, context):
         if len(context.space_data.path) > 1:
             self.report({"WARNING"}, "Import is not supported inside node groups")
             return {'CANCELLED'}
 
-        # ng = self.io_panel_properties.import_tree
         ng = context.window_manager.io_panel_properties.import_tree
 
         if not ng:
