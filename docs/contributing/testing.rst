@@ -30,7 +30,7 @@ Test data files are located under ``tests/references/`` directory. There are ``.
 Test cases can be run in two ways:
 
 * From running Blender. For this you have to enable "Developer mode" under Sverchok addon preferences. Then in Sverchok's N panel you will see Testing panel and a button "Run all tests" in it. You can observe test results in Sverchok's log.
-* From command line. There is script named ``run_tests.sh`` in root directory (this is for bash,  I imagine anyone familiar with Windows's ``cmd.exe`` / Powershell scripting can easily write similar script for Windows). If your blender executable is not available as simple ``blender`` command, you have to pass it in the command line, like ``BLENDER=~/soft/blender-2.79-linux-glibc219-x86_64/blender ./run_tests.sh``.
+* From command line. There is script named ``run_tests.sh`` in root directory (this is for bash) and ``run_tests_win.bat`` (for Windows ``cmd.exe``, pass the path to the Blender executable as the first argument). If your blender executable is not available as simple ``blender`` command, you have to pass it in the command line, like ``BLENDER=~/soft/blender-2.79-linux-glibc219-x86_64/blender ./run_tests.sh``. The scripts enable the add-on themselves, with ``addon_utils.enable('sverchok', default_set=True)``, when it is not enabled in the Blender preferences yet: Sverchok reads its add-on preferences while registering, so just passing ``--addons sverchok`` to a Blender whose preferences do not already have Sverchok enabled makes the registration fail. The ``sverchok`` directory has to be in one of Blender's add-on directories.
 
 Please do run the tests at least before making a pull request.
 
