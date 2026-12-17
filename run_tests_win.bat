@@ -7,4 +7,4 @@ echo off
 set arg1=%1 
 
 shift
-%arg1% -b --addons sverchok --python utils/testing.py --python-exit-code 1 --
+%arg1% -b --python-expr "import addon_utils; addon_utils.enable('sverchok', default_set=True)" --python utils/testing.py --python-exit-code 1 --

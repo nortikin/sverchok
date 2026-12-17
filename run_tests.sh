@@ -10,5 +10,5 @@ set -e
 
 BLENDER=${BLENDER:-blender}
 
-$BLENDER -b --addons sverchok --python utils/testing.py --python-exit-code 1 -- $@
+$BLENDER -b --python-expr "import addon_utils; addon_utils.enable('sverchok', default_set=True)" --python utils/testing.py --python-exit-code 1 -- $@
 
