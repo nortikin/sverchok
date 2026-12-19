@@ -145,7 +145,10 @@ class SvNumberNode(Show3DProperties, DraftMode, SverchCustomTreeNode, bpy.types.
         c1 = layout.column()
         r1 = c1.row(align=True)
         r1.prop(self, 'selected_mode', expand=True)
-        r1.prop(self, 'scientific', text='E', toggle=True)
+        # a narrow toggle, about as wide as the settings icon, so float/int keep their room
+        e_toggle = r1.row(align=True)
+        e_toggle.ui_units_x = 1.2
+        e_toggle.prop(self, 'scientific', text='E', toggle=True)
         r1.prop(self, 'show_limits', icon='SETTINGS', text='')
         if self.scientific and not self.inputs[0].custom_draw:
             # nodes made before the value row had its own draw: show the exponent here instead
@@ -165,11 +168,14 @@ class SvNumberNode(Show3DProperties, DraftMode, SverchCustomTreeNode, bpy.types.
         if get_param('show_input_menus', 'QUICKLINK') == 'ALL':
             socket.draw_link_input_menu(context, row, self)
         # no "Float"/"Int" text on the slider, the mode buttons above already say which
-        row.prop(self, socket.get_prop_name(), text=socket.label or "")
         if self.scientific:
-            exponent = row.row(align=True)
-            exponent.ui_units_x = 3
-            exponent.prop(self, 'exponent', text='E')
+            # the exponent takes a share of the row, so it stays readable when the node is narrow;
+            # no "E" text in it, the E toggle above already says what it is
+            split = row.split(factor=0.62, align=True)
+            split.prop(self, socket.get_prop_name(), text=socket.label or "")
+            split.prop(self, 'exponent', text="")
+        else:
+            row.prop(self, socket.get_prop_name(), text=socket.label or "")
 
     def get_prop_name(self):
         if self.id_data.sv_draft:
