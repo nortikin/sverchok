@@ -2,7 +2,21 @@ name: Bisect NumPy CI
 
 on:
   push:
-    branches: ['feat/bisect_numpy']
+    branches: [master, 'feat/**']
+    paths:
+      - '.github/workflows/bisect-numpy-ci.yml'
+      - 'utils/mesh/mesh_bisect*.py'
+      - 'utils/mesh/mesh_intersections.py'
+      - 'utils/mesh/mesh_planar_dissolve.py'
+      - 'nodes/modifier_make/bisect_mk2.py'
+      - 'old_nodes/bisect.py'
+      - 'docs/nodes/modifier_make/bisect*.rst'
+      - 'tests/*bisect*.py'
+      - 'menus/full_by_*.yaml'
+      - 'json_examples/CNC/CNC_CIRCLE_BISEECT_NEST_EXPORT.json'
+      - 'json_examples/CNC/CNC_PANNO.json'
+      - 'json_examples/CNC/CNC_SVG_A4.json'
+      - 'json_examples/CNC/CNC_WAFFLE_MESH.json'
   pull_request:
     paths:
       - '.github/workflows/bisect-numpy-ci.yml'
@@ -14,7 +28,16 @@ on:
       - 'docs/nodes/modifier_make/bisect*.rst'
       - 'tests/*bisect*.py'
       - 'menus/full_by_*.yaml'
+      - 'json_examples/CNC/CNC_CIRCLE_BISEECT_NEST_EXPORT.json'
+      - 'json_examples/CNC/CNC_PANNO.json'
+      - 'json_examples/CNC/CNC_SVG_A4.json'
+      - 'json_examples/CNC/CNC_WAFFLE_MESH.json'
   workflow_dispatch:
+    inputs:
+      benchmarks:
+        description: Run the extended performance benchmarks
+        type: boolean
+        default: true
 
 permissions:
   contents: read
@@ -27,6 +50,9 @@ env:
   OPENBLAS_NUM_THREADS: '1'
   OMP_NUM_THREADS: '1'
   MKL_NUM_THREADS: '1'
+  # Keep regression checks on PRs and master; run the extended benchmarks
+  # on development pushes or explicitly by workflow_dispatch.
+  RUN_BENCHMARKS: ${{ (github.event_name == 'workflow_dispatch' && inputs.benchmarks) || (github.event_name == 'push' && github.ref_name != 'master') }}
 
 jobs:
   standalone:
@@ -49,15 +75,17 @@ jobs:
           done
           exit "$failed"
       - name: Benchmark multiple planes against independent cuts
+        if: env.RUN_BENCHMARKS == 'true'
         run: |
           mkdir -p bisect-results
           python tests/benchmark_mesh_bisect_prepared.py bisect-results/prepared.csv
       - name: Benchmark split against two independent half-space cuts
+        if: env.RUN_BENCHMARKS == 'true'
         run: |
           mkdir -p bisect-results
           python tests/benchmark_mesh_bisect_split.py bisect-results/split.csv
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: always() && env.RUN_BENCHMARKS == 'true'
         with:
           name: bisect-prepared
           path: bisect-results/
@@ -95,17 +123,17 @@ jobs:
         run: blender -b --factory-startup --python-exit-code 1 --python tests/validate_mesh_bisect_numpy_blender.py
       - name: Bisect JSON round-trip regression
         run: blender -b --factory-startup --python-exit-code 1 --python tests/generate_bisect_numpy_examples.py -- "$RUNNER_TEMP/bisect-roundtrip"
-      - name: CNC circle example benchmark
+      - name: CNC circle geometry and timing smoke test
         run: blender -b --factory-startup --python-exit-code 1 --python tests/benchmark_mesh_bisect_cnc_example_blender.py -- bisect-results/cnc-circle.csv
-      - name: CNC Panno example benchmark
+      - name: CNC Panno geometry and timing smoke test
         run: blender -b --factory-startup --python-exit-code 1 --python tests/benchmark_mesh_bisect_cnc_example_blender.py -- bisect-results/cnc-panno.csv CNC_PANNO
       - name: Benchmark matrix
-        if: ${{ !cancelled() && steps.blender-install.outcome == 'success' }}
+        if: ${{ !cancelled() && env.RUN_BENCHMARKS == 'true' && steps.blender-install.outcome == 'success' }}
         run: |
           mkdir -p bisect-results
           blender -b --factory-startup --python-exit-code 1 --python tests/benchmark_mesh_bisect_matrix.py -- --sizes 4,20,40 --runs 7 --csv bisect-results/benchmark.csv
       - name: Report benchmark results
-        if: ${{ !cancelled() && steps.blender-install.outcome == 'success' }}
+        if: ${{ !cancelled() && env.RUN_BENCHMARKS == 'true' && steps.blender-install.outcome == 'success' }}
         run: |
           python3 - <<'PY'
           import csv, statistics, os
@@ -126,10 +154,10 @@ jobs:
               raise SystemExit('Incomplete or mismatched benchmark')
           PY
       - name: Multiple planes vs BMesh
-        if: ${{ !cancelled() && steps.blender-install.outcome == 'success' }}
+        if: ${{ !cancelled() && env.RUN_BENCHMARKS == 'true' && steps.blender-install.outcome == 'success' }}
         run: blender -b --factory-startup --python-exit-code 1 --python tests/benchmark_mesh_bisect_multiplane_blender.py -- bisect-results/multiplane.csv
       - name: Nested caps vs BMesh
-        if: ${{ !cancelled() && steps.blender-install.outcome == 'success' }}
+        if: ${{ !cancelled() && env.RUN_BENCHMARKS == 'true' && steps.blender-install.outcome == 'success' }}
         run: blender -b --factory-startup --python-exit-code 1 --python tests/benchmark_mesh_bisect_nested_caps.py -- bisect-results/nested-caps.csv
       - uses: actions/upload-artifact@v4
         if: always()

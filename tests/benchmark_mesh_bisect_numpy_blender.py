@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Compare NumPy and legacy BMesh Bisect on identical geometry in Blender.
+"""Compare MK2 NumPy and BMesh Bisect on identical geometry in Blender.
 
 Example (from the Sverchok checkout):
 
@@ -19,11 +19,12 @@ from pathlib import Path
 
 import bmesh
 import numpy as np
-from mathutils import Vector
 
 REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO / 'utils' / 'mesh'))
 from mesh_bisect_numpy import bisect_mesh
+sys.path.insert(0, str(REPO / 'tests'))
+from benchmark_mesh_bisect_matrix import _bmesh_bisect
 
 
 def cube_grid(cuts):
@@ -38,32 +39,7 @@ def cube_grid(cuts):
 
 
 def bmesh_legacy(verts, faces, inner, outer, fill, threshold):
-    bm = bmesh.new()
-    vv = [bm.verts.new(tuple(map(float, co))) for co in verts]
-    bm.verts.ensure_lookup_table()
-    for face in faces:
-        bm.faces.new([vv[i] for i in face])
-    bm.normal_update()
-    geometry = bm.verts[:] + bm.edges[:] + bm.faces[:]
-    r = bmesh.ops.bisect_plane(
-        bm, geom=geometry, dist=threshold,
-        plane_co=Vector((0.07, 0.02, 0.0)),
-        plane_no=Vector((0.3, 0.4, 1.0)),
-        use_snap_center=False, clear_inner=inner, clear_outer=outer,
-    )
-    if fill:
-        prepared = bmesh.ops.edgenet_prepare(
-            bm, edges=[edge for edge in r['geom_cut'] if isinstance(edge, bmesh.types.BMEdge)])
-        bmesh.ops.triangle_fill(
-            bm, edges=prepared['edges'], use_beauty=True,
-            use_dissolve=True, normal=Vector((0.3, 0.4, 1.0)))
-    bm.verts.index_update()
-    bm.edges.index_update()
-    vertices = [tuple(v.co) for v in bm.verts]
-    edges = [tuple(v.index for v in e.verts) for e in bm.edges]
-    polygons = [[v.index for v in f.verts] for f in bm.faces]
-    bm.free()
-    return vertices, edges, polygons
+    return _bmesh_bisect(verts, faces, (inner, outer, fill), threshold)
 
 
 def numpy_bisect(verts, faces, inner, outer, fill, threshold):

@@ -1,10 +1,10 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Compare Sverchok's experimental NumPy Bisect against BMesh in Blender.
+"""Compare Sverchok's NumPy Bisect against BMesh in Blender.
 
 Designed to run *directly* from Blender's Python Console (Shift+F4):
 
     import runpy
-    bench = runpy.run_path('/home/vic/Descargas/benchmark_mesh_bisect_matrix.py')
+    bench = runpy.run_path('/path/to/sverchok/tests/benchmark_mesh_bisect_matrix.py')
     bench['run']()
 
 A larger scaling test, up to ~100,000 quad faces:
@@ -15,9 +15,10 @@ A larger scaling test, up to ~100,000 quad faces:
 You may also save this script under sverchok/tests/ and run it using
     blender -b --python tests/benchmark_mesh_bisect_matrix.py
 
-All preparation, geometric diagnostics, and CSV writes are OUTSIDE timings.
-The measured calls include BMesh construction and Python output conversion,
-as in the initial Bisect benchmark. They do NOT include node-tree evaluation.
+Input geometry generation, geometric diagnostics, and CSV writes are outside
+timings. The measured calls include mesh preparation, the BMesh work copy,
+cutting and Python list output conversion, like the MK2 node. They do not
+include node-tree evaluation.
 No external packages other than NumPy/Blender; no changes to Sverchok.
 """
 from __future__ import annotations
@@ -54,7 +55,6 @@ def _get_core(repo):
         choices = [Path(repo).expanduser().resolve()]
     else:
         choices = [Path(__file__).resolve().parent.parent,
-                   Path.home() / 'Projects' / 'sverchok',
                    Path.cwd()]
     for root in choices:
         core = root / 'utils' / 'mesh' / 'mesh_bisect_numpy.py'
@@ -72,7 +72,7 @@ def _get_core(repo):
             return root, module.bisect_mesh
     raise FileNotFoundError(
         'Cannot find utils/mesh/mesh_bisect_numpy.py. '
-        "Call run(repo='/home/vic/Projects/sverchok')."
+        "Call run(repo='/path/to/sverchok')."
     )
 
 
@@ -162,39 +162,65 @@ def _options(mode):
     }[mode]
 
 
-def _bmesh_bisect(vertices, faces, options, threshold):
+def _prepare_bmesh(vertices, faces):
+    """Build the immutable input, mirroring bmesh_from_pydata."""
+    import bmesh
+    source = bmesh.new()
+    try:
+        coordinates = vertices.tolist() if isinstance(vertices, np.ndarray) else vertices
+        for co in coordinates:
+            source.verts.new(co)
+        source.verts.index_update()
+        source.verts.ensure_lookup_table()
+        for face in faces:
+            source.faces.new(tuple(source.verts[int(i)] for i in face))
+        source.faces.index_update()
+        return source
+    except BaseException:
+        source.free()
+        raise
+
+
+def _bisect_prepared_bmesh(source, options, threshold, point, normal):
+    """Clip a disposable copy using the same operation as the legacy helper."""
     import bmesh
     from mathutils import Vector
     inner, outer, fill = options
-    bm = bmesh.new()
+    work = source.copy()
     try:
-        vv = [bm.verts.new(tuple(map(float, coordinate))) for coordinate in vertices]
-        bm.verts.ensure_lookup_table()
-        for face in faces:
-            bm.faces.new([vv[int(i)] for i in face])
-        bm.normal_update()
-        all_geometry = bm.verts[:] + bm.edges[:] + bm.faces[:]
+        pp, pno = Vector(point), Vector(normal)
+        work.normal_update()
+        all_geometry = work.verts[:] + work.edges[:] + work.faces[:]
         res = bmesh.ops.bisect_plane(
-            bm, geom=all_geometry, dist=threshold,
-            plane_co=Vector(PLANE_POINT), plane_no=Vector(PLANE_NORMAL),
-            use_snap_center=False, clear_inner=inner, clear_outer=outer,
+            work, geom=all_geometry, dist=threshold,
+            plane_co=pp, plane_no=pno, use_snap_center=False,
+            clear_inner=inner, clear_outer=outer,
         )
         if fill:
             cut_edges = [e for e in res['geom_cut']
                          if isinstance(e, bmesh.types.BMEdge)]
-            prepared = bmesh.ops.edgenet_prepare(bm, edges=cut_edges)
+            prepared = bmesh.ops.edgenet_prepare(work, edges=cut_edges)
             bmesh.ops.triangle_fill(
-                bm, edges=prepared['edges'], use_beauty=True,
-                use_dissolve=True, normal=Vector(PLANE_NORMAL),
+                work, edges=prepared['edges'], use_beauty=True,
+                use_dissolve=True, normal=pno,
             )
-        bm.verts.index_update()
-        bm.edges.index_update()
-        vertices_out = [tuple(v.co) for v in bm.verts]
-        edges_out = [tuple(v.index for v in e.verts) for e in bm.edges]
-        faces_out = [[v.index for v in f.verts] for f in bm.faces]
+        work.verts.index_update()
+        work.edges.index_update()
+        work.faces.index_update()
+        vertices_out = [list(v.co) for v in work.verts]
+        edges_out = [[v.index for v in e.verts] for e in work.edges]
+        faces_out = [[v.index for v in f.verts] for f in work.faces]
         return vertices_out, edges_out, faces_out
     finally:
-        bm.free()
+        work.free()
+
+
+def _bmesh_bisect(vertices, faces, options, threshold):
+    source = _prepare_bmesh(vertices, faces)
+    try:
+        return _bisect_prepared_bmesh(source, options, threshold, PLANE_POINT, PLANE_NORMAL)
+    finally:
+        source.free()
 
 
 def _numpy_bisect(vertices, faces, options, threshold, bisect_mesh):

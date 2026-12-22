@@ -159,8 +159,8 @@ Parameters
   for each plane. Fill closes each half independently; both halves retain
   original coplanar geometry. NumPy shares plane classification, eligible
   vectorized face clipping and, when encounter order matches, intersection
-  coordinates; BMesh performs two
-  independent cuts. Both preserve their respective half-space algorithms.
+  coordinates; BMesh performs two independent cuts on copies of one
+  prepared source mesh. Both preserve their respective half-space algorithms.
 * **Sequential:** apply the planes in input order to the previous result;
   return only the final mesh per input mesh. Inner/Outer and Fill are
   applied at each step. Loose edges are retained between cuts.
@@ -195,7 +195,8 @@ Parameters
   BMesh retains its original Fill method.
 * **Per Object:** match meshes and matrices one-to-one; otherwise evaluate each
   input mesh against every matrix independently in Independent and Split.
-  Sequential and Between Planes always consume the complete plane group
+  Both engines prepare the input mesh once for independent cuts; BMesh
+  clips a fresh copy for each plane. Sequential and Between Planes always consume the complete plane group
   and return one final mesh per input mesh; Per Object and Simplify Output
   are not applied in these two operations.
 * **Simplify Output:** controls the nesting for Independent and Split
@@ -392,3 +393,15 @@ Blender benchmark from the repository root:
 This measures the BMesh and NumPy paths on identical subdivided cube data,
 including construction/output conversion but excluding Sverchok's node-tree
 scheduling. It reports medians; no performance advantage is assumed.
+For multiple independent planes, the corresponding isolated benchmark
+prepares the source once for either engine (including the BMesh work
+copies), and reports geometric checks alongside timings:
+
+.. code-block:: bash
+
+    blender --background --factory-startup --python-exit-code 1 \
+      --python tests/benchmark_mesh_bisect_multiplane_blender.py -- /tmp/bisect-multiplane.csv
+
+The Bisect CI runs correctness checks on pull requests and master; extended
+performance benchmarks can be run on demand using its workflow dispatch.
+

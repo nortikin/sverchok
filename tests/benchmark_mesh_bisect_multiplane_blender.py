@@ -1,9 +1,10 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Approximate end-to-end multi-plane comparison in Blender.
 
-Each plane cuts the original mesh independently. BMesh is rebuilt per plane,
-as in the single-cut benchmark. NumPy preparation is included once per run.
-Both include list output conversion; no node-tree scheduling is measured.
+Each plane cuts the original mesh independently. Both engines prepare the
+input once per run; BMesh cuts a disposable copy for every plane, while
+NumPy reuses its prepared mesh. Both include construction and list output
+conversion; node-tree scheduling is excluded.
 """
 import csv
 from pathlib import Path
@@ -35,10 +36,13 @@ def main():
                 options = bm._options(mode)
                 ci,co,fill = options
                 def run_bmesh():
-                    for offset in z:
-                        bm.PLANE_POINT = (0,0,float(offset))
-                        bm.PLANE_NORMAL = (0,0,1)
-                        yield bm._bmesh_bisect(v,f,options,1e-5)
+                    source = bm._prepare_bmesh(v, f)
+                    try:
+                        for offset in z:
+                            yield bm._bisect_prepared_bmesh(
+                                source, options, 1e-5, (0, 0, float(offset)), (0, 0, 1))
+                    finally:
+                        source.free()
                 def run_numpy():
                     prepared = PreparedBisectMesh(v,f)
                     for offset in z:
