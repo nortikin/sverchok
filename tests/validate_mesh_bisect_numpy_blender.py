@@ -157,9 +157,9 @@ try:
             return result
 
         for mode,ref in (('FLAT',expected),('NONE',tuple([x] for x in expected)),
-                         ('JOIN',mesh_join(*expected))):
+                         ('JOIN',tuple(list(group) for group in mesh_join(*expected)))):
             node.correct_output=mode
-            assert checked(params,1)==tuple(ref)
+            assert checked(params,1)==tuple(ref), mode
         node.correct_output='FLAT'
         # Native BMesh lists, and the optional NumPy arrays, are equivalent.
         for flags in ((True,False),(False,True),(True,True)):
