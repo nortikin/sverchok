@@ -571,7 +571,7 @@
       "width": 140.0
     },
     "Path SVG": {
-      "bl_idname": "SvSvgPathNodeMk2",
+      "bl_idname": "SvSvgPathNodeMk3",
       "custom_socket_props": {},
       "height": 100.0,
       "hide": false,

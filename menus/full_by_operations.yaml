@@ -1056,7 +1056,7 @@
     - extra_menu: ConnectionPartialMenu
     - SvSvgDocumentNode
     - SvSvgCircleNode
-    - SvSvgPathNodeMk2
+    - SvSvgPathNodeMk3
     - SvSvgMeshNode
     - SvSvgTextNode
     - SvSvgDimensionNodeMK2
