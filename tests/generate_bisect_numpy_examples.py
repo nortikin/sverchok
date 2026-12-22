@@ -1,11 +1,11 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Generate and round-trip real Sverchok JSON examples in Blender.
+"""Round-trip synthetic Bisect JSON regression fixtures in Blender.
 
 blender -b --factory-startup --python-exit-code 1 \
     --python tests/generate_bisect_numpy_examples.py -- /tmp/bisect-examples
 
 No external files, custom scripts in nodes, or GPU drawing are required.
-The Viewer Draw nodes are retained in the exports for interactive preview.
+The Viewer Draw nodes are retained to exercise connected geometry sockets.
 """
 from collections import Counter
 import json
@@ -263,12 +263,8 @@ def main():
                 path = directory / (case+'.json')
                 path.write_text(json.dumps(data,indent=2,ensure_ascii=False)+'\n',
                                 encoding='utf-8')
-                # In CI also verify the exact files shipped in the Examples
-                # menu, rather than only testing freshly generated exports.
-                committed = ROOT / 'json_examples' / 'Bisect MK2' / path.name
-                import_path = committed if '--check-committed' in sys.argv else path
-                print(f'Reimporting example: {import_path}',flush=True)
-                importer = JSONImporter.init_from_path(str(import_path))
+                print(f'Reimporting temporary regression fixture: {path}',flush=True)
+                importer = JSONImporter.init_from_path(str(path))
                 importer.import_into_tree(imported)
                 assert not importer.has_fails, importer.fail_massage
                 assert len(original.nodes) == len(imported.nodes)
@@ -291,11 +287,6 @@ def main():
                 actual = evaluate(imported,case)
                 assert plain(expected) == plain(actual), case
                 print(f'BISECT EXAMPLE ROUNDTRIP OK: {path.name}',flush=True)
-                # Retain exact exported JSON in the CI log as well as the
-                # downloadable artifact, for review and later inclusion.
-                if '--log-json' in sys.argv:
-                    print('BISECT_EXAMPLE_JSON '+json.dumps(
-                        {'filename':path.name,'tree':data},separators=(',',':')),flush=True)
             finally:
                 bpy.data.node_groups.remove(imported)
                 bpy.data.node_groups.remove(original)

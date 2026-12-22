@@ -254,55 +254,81 @@ Limitations
 Examples
 --------
 
-**Split a box:** connect a Box node's vertices and polygons to the
-corresponding inputs. Connect a Matrix In node to **cut_matrix**, with translation
-Z = 0 and identity rotation. Leave Inner, Outer and Fill disabled to split
-the box while retaining both halves in the same mesh.
+The following examples are available in the Sverchok Examples library under
+**Mesh > CAD > Bisect**. Download the individual JSON files and import them
+into a Sverchok node tree.
 
-**Split into two pieces:** choose Split and enable Fill. Each plane yields
-a positive piece followed by a negative piece. Flat and Per Object return
-both as separate objects; None groups all pieces by input mesh; Join combines
-them without welding. Clean Output discards empty pieces, so a missed plane
-can yield only one piece. Leave Clean Output disabled to preserve pairs.
-All masks and source indices refer to the associated half of the same
-original mesh. The outputs own independent geometry buffers.
+Cut by Two Planes
+~~~~~~~~~~~~~~~~~
 
-**Section Surface:** choose Independent and enable Inner, Outer and Fill
-to extract the planar region from a closed mesh. For a cube cut through its center, N-gons returns a
-single quad; Triangles returns two triangles sharing an internal diagonal.
-For a torus, the central hole stays open in either cap mode. Tangent cuts
-that do not generate a new cap return an empty surface.
+Use **Between Planes** with **Point + Normal** and **Fill**. A centered Line along Z supplies two points for parallel planes with the default Z normal. The first Bisect retains the enclosed slab; the second enables **Invert**, removing the slab and retaining the two capped exterior components. A Matrix In translates the second viewer for comparison.
 
-**Closed half-box:** enable Inner and Fill. With a box spanning -1 to 1
-along Z, the identity cutting matrix produces a closed upper half.
-Enable Outer instead to retain the lower half.
+.. image:: https://github.com/user-attachments/assets/0b0da8d3-98fa-4a75-843d-f13e90799a29
+   :alt: Box clipped between two planes and inverted result
+   :target: https://github.com/user-attachments/assets/0b0da8d3-98fa-4a75-843d-f13e90799a29
 
-**Section curves:** enable both Inner and Outer. Connect vertices and
-edges to a viewer. The output contains only on-plane vertices and section
-edges, with no polygons. Use a list of translated matrices to obtain
-sections at several heights.
+`Download this example (.json) <https://raw.githubusercontent.com/vicdoval/sverchok-examples/main/json_examples/Mesh/CAD/Bisect/Cut%20by%20two%20Planes.json>`__
+from Sverchok Examples.
 
-**Hollow section:** connect a closed torus whose symmetry axis is Z.
-Enable Inner and Fill, and use an identity cutting matrix. The resulting
-annular cap preserves the central hole in both modes. Triangles outputs
-only triangles; N-gons dissolves compatible internal edges to make
-simple, possibly concave n-gons.
+Cutting a Box in two pieces
+~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-**Multiple planes:** supply several matrices for one input mesh, leave
-Per Object disabled, and choose Flat Output to get one mesh per plane.
-None retains the extra matrix nesting; Join combines the results for each
-input mesh into one mesh without welding them. Enable Clean Output to
-skip cuts that remove the entire mesh. The planes act independently on the
-original mesh, not successively on the previous result. Input preparation
-is reused automatically within the evaluation. In Point + Normal mode,
-points, normals and linked thresholds are matched per mesh, then per cut,
-using List Match. Unlinked values are constants and never shorten the
-matching. In Per Object mode, a single group of points, normals or
-thresholds (or singleton groups) can supply one value per object.
+Connect a Box to Bisect in **Combined** topology mode and define the plane with a Matrix In rotated 30 degrees about X. Leave **Inner**, **Outer** and **Fill** disabled: the plane splits the intersected faces, but both sides remain part of the same mesh. Enable **Mesh Data** and connect **Face Side** to the viewer's Polygon Color input to distinguish the two sides.
 
-**NumPy output:** enable the corresponding output toggle for vertices or
-edges when downstream nodes can consume NumPy arrays. Polygons remain
-Python lists. No Numba installation is required.
+.. image:: https://github.com/user-attachments/assets/3438c508-e36b-4f60-bd9d-bfdad03009e7
+   :alt: Box cut by a tilted plane with the two sides colored differently
+   :target: https://github.com/user-attachments/assets/3438c508-e36b-4f60-bd9d-bfdad03009e7
+
+`Download this example (.json) <https://raw.githubusercontent.com/vicdoval/sverchok-examples/main/json_examples/Mesh/CAD/Bisect/Cutting%20a%20Box%20in%20two%20pieces.json>`__
+from Sverchok Examples.
+
+Section of a Torus
+~~~~~~~~~~~~~~~~~~
+
+Use **Point + Normal** with a slightly tilted normal and a point above the torus center. Enable **Inner**, **Outer** and **Fill** to extract the planar section while preserving its hole. Enable **Contours** and **Flatten Contours** to expose each contour independently. Connect **Section Contours 2D** and **Contour Edges** to a second viewer, translated sideways, to display the paths in the plane's own coordinates. The main geometry outputs display the filled three-dimensional section.
+
+.. image:: https://github.com/user-attachments/assets/ba4ca08e-2bf9-4229-9b74-6c3983df237f
+   :alt: Torus with its inclined filled section and flattened two-dimensional contours
+   :target: https://github.com/user-attachments/assets/ba4ca08e-2bf9-4229-9b74-6c3983df237f
+
+`Download this example (.json) <https://raw.githubusercontent.com/vicdoval/sverchok-examples/main/json_examples/Mesh/CAD/Bisect/Section%20of%20a%20Torus.json>`__
+from Sverchok Examples.
+
+Sequential Cuts
+~~~~~~~~~~~~~~~
+
+Choose **Sequential** and **Point + Normal**. A List Input node supplies three plane normals, all through the default point at the origin. With **Inner** and **Fill** enabled, each plane cuts the geometry produced by the preceding plane and caps the retained part. Only the final clipped mesh is returned; the original box is shown as a wireframe reference.
+
+.. image:: https://github.com/user-attachments/assets/ae090c9b-141a-4cc4-8304-f15fa2241843
+   :alt: Box with the result of three successive cuts
+   :target: https://github.com/user-attachments/assets/ae090c9b-141a-4cc4-8304-f15fa2241843
+
+`Download this example (.json) <https://raw.githubusercontent.com/vicdoval/sverchok-examples/main/json_examples/Mesh/CAD/Bisect/Sequential%20Cuts.json>`__
+from Sverchok Examples.
+
+Slicing a Box
+~~~~~~~~~~~~~
+
+A Number controls the number of points on a centered vertical Line (eight in the example). Matrix In turns those points into parallel cutting matrices. In **Independent** mode, enable both **Inner** and **Outer** and leave **Fill** disabled to extract the section edges at each height. With **Flat Output**, each slice is a separate object, visualized with different colors.
+
+.. image:: https://github.com/user-attachments/assets/b240461a-5399-4fc0-8814-d3cc1b6af0c3
+   :alt: Eight horizontal section contours through a box
+   :target: https://github.com/user-attachments/assets/b240461a-5399-4fc0-8814-d3cc1b6af0c3
+
+`Download this example (.json) <https://raw.githubusercontent.com/vicdoval/sverchok-examples/main/json_examples/Mesh/CAD/Bisect/Slicing%20a%20Box.json>`__
+from Sverchok Examples.
+
+Split a box in two parts
+~~~~~~~~~~~~~~~~~~~~~~~~
+
+Choose **Split** with **Point + Normal** and enable **Fill** to return two separate closed mesh objects, one on each side of the plane. A Bounding Box node computes each piece's center; Scale reduces the pieces about their own centers to 85 percent, making the separation visible. The viewer uses the original Bisect edge and polygon indices with these scaled vertices.
+
+.. image:: https://github.com/user-attachments/assets/2155c748-06fb-44be-9000-bfcf46266a90
+   :alt: Two individually scaled closed halves of a box
+   :target: https://github.com/user-attachments/assets/2155c748-06fb-44be-9000-bfcf46266a90
+
+`Download this example (.json) <https://raw.githubusercontent.com/vicdoval/sverchok-examples/main/json_examples/Mesh/CAD/Bisect/Split%20a%20box%20in%20two%20parts.json>`__
+from Sverchok Examples.
 
 Reconstruct vertex data after a cut
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -344,46 +370,10 @@ the polygon colors of the bisected mesh.
    :alt: Node tree showing the weighted interpolation and maximum reconstruction branches
    :target: https://raw.githubusercontent.com/vicdoval/sverchok-examples/gh-pages/assets/previews/Bisect%20-%20Reconstruct%20Vert%20Data_nodes.webp
 
-`Download this example (.json) <https://raw.githubusercontent.com/vicdoval/sverchok-examples/main/json_examples/Examples%20Node%20Studies/Bisect%20-%20Reconstruct%20Vert%20Data.json>`_
+`Download this example (.json) <https://raw.githubusercontent.com/vicdoval/sverchok-examples/main/json_examples/Examples%20Node%20Studies/Bisect%20-%20Reconstruct%20Vert%20Data.json>`__
 from Sverchok Examples and import it into a Sverchok node tree.
 The example requires Bisect MK2 and the List Item implementation that
 supports nested index lists.
-
-Reproducible JSON examples
---------------------------
-
-Open **Examples > Bisect MK2** in Sverchok, or import any of the nine native
-JSON files from ``json_examples/Bisect MK2/``.
-
-01. **Split box:** retain both sides in a single mesh with the combined input.
-02. **Closed half box:** keep and cap the positive half.
-03. **Multiple sections:** extract section edges at five heights.
-04. **Hollow torus:** cap an annular section while retaining its hole.
-05. **Split closed halves:** produce two closed mesh objects.
-06. **Between parallel planes:** extract a closed slab from a box.
-07. **Sequential perpendicular cuts:** clip to a quarter of a box, with
-    weighted source indices and weights for attribute transfer.
-08. **Triangular section surface:** return two triangles without the box.
-09. **Hollow section contours:** display the annular surface and expose
-    ordered 3D and local 2D paths with closed flags.
-
-All nine files are native Blender-generated exports with connected nodes,
-not hand-written JSON. The first four also exercise compatibility with
-earlier combined-input examples.
-
-Each tree is imported into a fresh tree to verify the connected socket
-results, including linked metadata, against the originals. The CI
-also checks the committed example files, including node locations and links.
-Run it from the repository root with:
-
-.. code-block:: bash
-
-    blender -b --factory-startup --python-exit-code 1 \
-      --python tests/generate_bisect_numpy_examples.py -- /tmp/bisect-examples
-
-The Bisect CI publishes the resulting JSON files in the
-``bisect-json-examples`` artifact. Import them using Sverchok's normal
-JSON import command.
 
 Benchmark
 ---------

@@ -13,7 +13,6 @@ on:
       - 'old_nodes/bisect.py'
       - 'docs/nodes/modifier_make/bisect*.rst'
       - 'tests/*bisect*.py'
-      - 'json_examples/Bisect MK2/**'
       - 'menus/full_by_*.yaml'
   workflow_dispatch:
 
@@ -94,14 +93,8 @@ jobs:
           sudo apt-get install -y libgl1 libx11-6 libxi6 libxrender1 libxkbcommon0 libsm6 libxxf86vm1
       - name: Node registration and processing
         run: blender -b --factory-startup --python-exit-code 1 --python tests/validate_mesh_bisect_numpy_blender.py
-      - name: Generate and reimport Bisect examples
-        run: blender -b --factory-startup --python-exit-code 1 --python tests/generate_bisect_numpy_examples.py -- bisect-examples --check-committed
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: bisect-json-examples
-          path: bisect-examples/*.json
-          if-no-files-found: warn
+      - name: Bisect JSON round-trip regression
+        run: blender -b --factory-startup --python-exit-code 1 --python tests/generate_bisect_numpy_examples.py -- "$RUNNER_TEMP/bisect-roundtrip"
       - name: CNC circle example benchmark
         run: blender -b --factory-startup --python-exit-code 1 --python tests/benchmark_mesh_bisect_cnc_example_blender.py -- bisect-results/cnc-circle.csv
       - name: CNC Panno example benchmark
