@@ -37,7 +37,11 @@ def main():
     data = json.loads(path.read_text())
     main_tree=data['main_tree']
     # Preserve the exact transitive input graph and settings from the example.
-    keep={'Bisect'}
+    bisect_names = [name for name, record in main_tree['nodes'].items()
+                    if record['bl_idname'] in {'SvBisectNode', 'SvBisectNodeMK2'}]
+    assert len(bisect_names) == 1, bisect_names
+    bisect_name = bisect_names[0]
+    keep={bisect_name}
     while True:
         ancestors={link['from_node'] for link in main_tree['links']
                    if link['to_node'] in keep}
@@ -56,7 +60,7 @@ def main():
         importer=JSONImporter(data)
         importer.import_into_tree(tree)
         assert not importer.has_fails, importer.fail_massage
-        original=tree.nodes['Bisect']
+        original=tree.nodes[bisect_name]
         graph=SearchTree(tree)
         # Its input sockets stay linked even without downstream viewers.
         for node in graph.sort_nodes(list(tree.nodes)):
@@ -66,24 +70,38 @@ def main():
         # before running process(). Here the consumer is timed separately.
         prepare_input_data(graph.previous_sockets(original),original.inputs)
         verts=ensure_min_nesting(original.inputs['vertices'].sv_get(),3)
-        faces=ensure_min_nesting(original.inputs['edg_pol'].sv_get(),3)
+        is_mk2 = original.bl_idname == 'SvBisectNodeMK2'
+        combined = not is_mk2 or original.input_mode == 'LEGACY'
+        faces_socket = 'edg_pol' if combined else 'polygons'
+        faces=ensure_min_nesting(original.inputs[faces_socket].sv_get(),3)
+        if not combined:
+            assert not original.inputs['edges'].is_linked, 'Benchmark expects polygon-only topology'
+            assert original.plane_mode == 'MATRIX' and original.operation == 'INDEPENDENT'
         planes=ensure_min_nesting(original.inputs['cut_matrix'].sv_get(),2)
         assert len(verts)==len(faces)==len(planes)==1
         assert len(planes[0])==expected_planes and original.inner and original.outer and original.fill
         # Both MK2 engines use identical inputs, flags and output conversion.
         candidate=tree.nodes.new('SvBisectNodeMK2')
-        candidate.input_mode='LEGACY'
-        candidate.inner,candidate.outer,candidate.fill=original.inner,original.outer,original.fill
-        candidate.threshold=original.threshold
-        candidate.correct_output=original.correct_output
-        candidate.slice_mode=original.slice_mode
-        params=[verts,faces,planes]
+        candidate.input_mode='LEGACY' if combined else 'SEPARATE'
+        if is_mk2:
+            from sverchok import old_nodes
+            old_nodes.register_old('SvBisectNode')
+            legacy_node=tree.nodes.new('SvBisectNode')
+        else:
+            legacy_node=original
+        for node in (candidate, legacy_node):
+            node.inner,node.outer,node.fill=original.inner,original.outer,original.fill
+            node.threshold=original.threshold
+            node.correct_output=original.correct_output
+            node.slice_mode=original.slice_mode
+            node.remove_empty=original.remove_empty
+        params=[verts,faces,planes] if combined else [verts,[[] for _ in verts],faces,planes]
         rows=[]
 
         def legacy():
             bm=bmesh_from_pydata(verts[0],[],faces[0])
             try:
-                return original.process_data([[bm],planes])
+                return legacy_node.process_data([[bm],planes])
             finally:
                 bm.free()
 
