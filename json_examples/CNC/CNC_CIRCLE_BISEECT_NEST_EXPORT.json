@@ -132,12 +132,12 @@
           }
         },
         "properties": {
-          "torus_r": 0.30000001192092896,
-          "torus_eR": 1.100000023841858,
-          "torus_iR": 0.5,
           "torus_R": 0.800000011920929,
-          "torus_n2": 7,
-          "torus_n1": 85
+          "torus_r": 0.30000001192092896,
+          "torus_iR": 0.5,
+          "torus_eR": 1.100000023841858,
+          "torus_n1": 85,
+          "torus_n2": 7
         },
         "inputs": {
           "R": {
@@ -224,62 +224,6 @@
         },
         "bl_idname": "SvTorusNodeMK2"
       },
-      "Bisect": {
-        "attributes": {
-          "location": [
-            1250.0,
-            -390.0
-          ],
-          "parent": {
-            "type": "NODE",
-            "value": "Frame.004"
-          }
-        },
-        "properties": {
-          "inner": true,
-          "outer": true,
-          "fill": true
-        },
-        "inputs": {
-          "vertices": {
-            "bl_idname": "SvVerticesSocket",
-            "name": "vertices",
-            "properties": {
-              "is_mandatory": true
-            }
-          },
-          "edg_pol": {
-            "bl_idname": "SvStringsSocket",
-            "name": "edg_pol",
-            "properties": {
-              "is_mandatory": true
-            }
-          },
-          "cut_matrix": {
-            "bl_idname": "SvMatrixSocket",
-            "name": "cut_matrix",
-            "properties": {
-              "nesting_level": 2,
-              "default_mode": "MATRIX"
-            }
-          }
-        },
-        "outputs": {
-          "vertices": {
-            "bl_idname": "SvVerticesSocket",
-            "name": "vertices"
-          },
-          "edges": {
-            "bl_idname": "SvStringsSocket",
-            "name": "edges"
-          },
-          "polygons": {
-            "bl_idname": "SvStringsSocket",
-            "name": "polygons"
-          }
-        },
-        "bl_idname": "SvBisectNode"
-      },
       "Circle": {
         "attributes": {
           "location": [
@@ -298,8 +242,8 @@
           }
         },
         "properties": {
-          "vert_": 22,
-          "rad_": 0.800000011920929
+          "rad_": 0.800000011920929,
+          "vert_": 22
         },
         "inputs": {
           "Radius": {
@@ -558,7 +502,7 @@
       "Viewer Draw.002": {
         "attributes": {
           "location": [
-            1009.9999389648438,
+            1010.0,
             -219.1016845703125
           ],
           "color": [
@@ -653,20 +597,20 @@
           }
         },
         "properties": {
+          "selected_draw_mode": "flat",
           "display_verts": false,
-          "polygon_color": [
-            0.14000000059604645,
-            0.5400000214576721,
-            0.8100000023841858,
-            0.3406107425689697
-          ],
           "edge_color": [
             0.28497251868247986,
             0.8899915814399719,
             0.2629523277282715,
             1.0
           ],
-          "selected_draw_mode": "flat"
+          "polygon_color": [
+            0.14000000059604645,
+            0.5400000214576721,
+            0.8100000023841858,
+            0.3406107425689697
+          ]
         },
         "inputs": {
           "Vertices": {
@@ -819,10 +763,10 @@
           }
         },
         "properties": {
-          "range_mode": "RANGE_COUNT",
-          "current_mode": "RANGE_COUNT",
+          "stop_float": 344.489990234375,
           "count_": 22,
-          "stop_float": 344.489990234375
+          "current_mode": "RANGE_COUNT",
+          "range_mode": "RANGE_COUNT"
         },
         "inputs": {
           "Start": {
@@ -836,16 +780,16 @@
             "bl_idname": "SvStringsSocket",
             "name": "Step",
             "properties": {
-              "prop_name": "stop_float",
-              "label": "stop"
+              "label": "stop",
+              "prop_name": "stop_float"
             }
           },
           "Stop": {
             "bl_idname": "SvStringsSocket",
             "name": "Stop",
             "properties": {
-              "prop_name": "count_",
-              "label": "count"
+              "label": "count",
+              "prop_name": "count_"
             }
           }
         },
@@ -953,8 +897,8 @@
         },
         "properties": {
           "mode": "BySphere",
-          "radius": 0.23800000548362732,
-          "include_partial": true
+          "include_partial": true,
+          "radius": 0.23800000548362732
         },
         "inputs": {
           "Vertices": {
@@ -1108,10 +1052,15 @@
         },
         "properties": {
           "location_theta": 1.0080000162124634,
+          "text_color": [
+            0.949999988079071,
+            0.949999988079071,
+            0.949999988079071
+          ],
+          "activate": false,
           "num_elements": 65,
-          "compact": true,
           "line_width": 66,
-          "activate": false
+          "compact": true
         },
         "inputs": {
           "Data": {
@@ -1206,8 +1155,8 @@
           }
         },
         "properties": {
-          "display_verts": false,
-          "activate": false
+          "activate": false,
+          "display_verts": false
         },
         "inputs": {
           "Vertices": {
@@ -1288,19 +1237,19 @@
         },
         "properties": {
           "display_verts": false,
+          "edge_color": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
           "polygon_color": [
             0.14000000059604645,
             0.5400000214576721,
             0.8100000023841858,
             0.6218466758728027
           ],
-          "display_faces": false,
-          "edge_color": [
-            0.0,
-            0.0,
-            0.0,
-            1.0
-          ]
+          "display_faces": false
         },
         "inputs": {
           "Vertices": {
@@ -1419,8 +1368,8 @@
           }
         },
         "properties": {
-          "remove_loose_verts": true,
           "remove_unreferenced_faces": true,
+          "remove_loose_verts": true,
           "remove_duplicated_faces": true,
           "remove_degenerated_faces": true
         },
@@ -1478,7 +1427,7 @@
       "Viewer Index+.001": {
         "attributes": {
           "location": [
-            809.9999389648438,
+            810.0,
             -439.1016845703125
           ],
           "color": [
@@ -1523,10 +1472,10 @@
       "Frame": {
         "attributes": {
           "location": [
-            250.0,
-            -20.0
+            2960.0,
+            -44.0
           ],
-          "height": 678.0,
+          "height": 697.0,
           "width": 470.0,
           "label": "spyrrow nest lib needed"
         },
@@ -1535,10 +1484,10 @@
       "Frame.001": {
         "attributes": {
           "location": [
-            -10.00006103515625,
-            520.8983154296875
+            -220.0,
+            -183.0
           ],
-          "height": 595.0,
+          "height": 592.0,
           "width": 1400.0,
           "label": "matrices"
         },
@@ -1547,10 +1496,10 @@
       "Frame.002": {
         "attributes": {
           "location": [
-            -1650.0,
-            -362.0
+            -2400.0,
+            156.0
           ],
-          "height": 1036.0,
+          "height": 1033.0,
           "width": 2100.0,
           "label": "geometry"
         },
@@ -1559,10 +1508,10 @@
       "Frame.003": {
         "attributes": {
           "location": [
-            310.0,
-            -60.0
+            1450.0,
+            -124.0
           ],
-          "height": 408.0,
+          "height": 380.0,
           "width": 880.0,
           "label": "leave_only_needed"
         },
@@ -1571,27 +1520,21 @@
       "Frame.004": {
         "attributes": {
           "location": [
-            50.0,
-            -50.0
+            1224.5,
+            -337.0
           ],
-          "height": 410.0,
-          "width": 210.0,
-          "color": [
-            0.7649147510528564,
-            0.31098321080207825,
-            0.2276122123003006
-          ],
-          "use_custom_color": true
+          "height": 561.0,
+          "width": 210.0
         },
         "bl_idname": "NodeFrame"
       },
       "Frame.005": {
         "attributes": {
           "location": [
-            -110.0,
-            0.0
+            2370.0,
+            -124.0
           ],
-          "height": 529.0,
+          "height": 526.0,
           "width": 570.0,
           "label": "prepare"
         },
@@ -1715,9 +1658,10 @@
           }
         },
         "properties": {
-          "center": false,
+          "radius_t": 2.0,
           "radius_b": 1.0210000276565552,
-          "radius_t": 2.0
+          "height": 2.0,
+          "center": false
         },
         "inputs": {
           "RadiusT": {
@@ -2114,8 +2058,8 @@
           }
         },
         "properties": {
-          "new_max": 1.399999976158142,
-          "new_min": 0.20000000298023224
+          "new_min": 0.20000000298023224,
+          "new_max": 1.399999976158142
         },
         "inputs": {
           "Value": {
@@ -2180,7 +2124,12 @@
           }
         },
         "properties": {
-          "location_theta": 1.0080000162124634,
+          "location_theta": 4.0320000648498535,
+          "text_color": [
+            0.949999988079071,
+            0.949999988079071,
+            0.949999988079071
+          ],
           "num_elements": 1
         },
         "inputs": {
@@ -2524,8 +2473,7 @@
           }
         },
         "properties": {
-          "selected_mode": "DIFF",
-          "solver_options": "EXACT"
+          "selected_mode": "DIFF"
         },
         "inputs": {
           "Verts A": {
@@ -2574,8 +2522,8 @@
       "Viewer Draw.006": {
         "attributes": {
           "location": [
-            1260.0,
-            -700.0
+            1264.613525390625,
+            -818.7901611328125
           ],
           "hide": true,
           "color": [
@@ -2706,7 +2654,7 @@
             2740.0,
             -520.0
           ],
-          "label": "Matrix Invert",
+          "label": "Matrix Math: Invert",
           "parent": {
             "type": "NODE",
             "value": "Frame.005"
@@ -2846,15 +2794,15 @@
           }
         },
         "properties": {
-          "linetype": "DASHED",
-          "lineweight": "0.15",
+          "color_int": 1,
           "unit_color": [
             0.3000863492488861,
             0.04816105216741562,
             0.029983945190906525,
             1.0
           ],
-          "color_int": 1
+          "linetype": "DASHED",
+          "lineweight": "0.15"
         },
         "inputs": {
           "verts": {
@@ -2911,10 +2859,10 @@
       "Frame.006": {
         "attributes": {
           "location": [
-            0.0,
-            0.0
+            3470.0,
+            -64.0
           ],
-          "height": 406.0,
+          "height": 452.0,
           "width": 420.0,
           "label": "ezdxf lib needed"
         },
@@ -2926,6 +2874,12 @@
             4150.0,
             -150.0
           ],
+          "color": [
+            0.800000011920929,
+            0.0,
+            0.0
+          ],
+          "use_custom_color": true,
           "parent": {
             "type": "NODE",
             "value": "Frame.008"
@@ -2985,6 +2939,9 @@
             "type": "NODE",
             "value": "Frame.007"
           }
+        },
+        "properties": {
+          "file_name": ""
         },
         "inputs": {
           "Folder Path": {
@@ -3196,8 +3153,8 @@
           }
         },
         "properties": {
-          "number_mode": "int",
           "current_mode": "RANGE_STEP",
+          "number_mode": "int",
           "range_mode": "RANGE_STEP"
         },
         "inputs": {
@@ -3212,16 +3169,16 @@
             "bl_idname": "SvStringsSocket",
             "name": "Step",
             "properties": {
-              "prop_name": "step_int",
-              "label": "step"
+              "label": "step",
+              "prop_name": "step_int"
             }
           },
           "Stop": {
             "bl_idname": "SvStringsSocket",
             "name": "Stop",
             "properties": {
-              "prop_name": "count_",
-              "label": "count"
+              "label": "count",
+              "prop_name": "count_"
             }
           }
         },
@@ -3270,10 +3227,10 @@
       "Frame.007": {
         "attributes": {
           "location": [
-            10.0,
-            -30.0
+            3460.0,
+            -500.0
           ],
-          "height": 717.0,
+          "height": 718.0,
           "width": 680.0
         },
         "bl_idname": "NodeFrame"
@@ -3353,10 +3310,10 @@
       "Frame.008": {
         "attributes": {
           "location": [
-            10.0,
-            30.0
+            3920.0,
+            -114.0
           ],
-          "height": 355.0,
+          "height": 352.0,
           "width": 570.0,
           "label": "Sverchok-extra needed"
         },
@@ -3383,6 +3340,10 @@
           "Col 0": {
             "bl_idname": "SvStringsSocket",
             "name": "Col 0"
+          },
+          "Col 1": {
+            "bl_idname": "SvStringsSocket",
+            "name": "Col 1"
           }
         },
         "bl_idname": "SvTextOutNodeMK2"
@@ -3390,10 +3351,10 @@
       "Frame.009": {
         "attributes": {
           "location": [
-            0.0,
-            50.0
+            -2200.0,
+            -194.0
           ],
-          "height": 282.0,
+          "height": 279.0,
           "width": 810.0,
           "label": "smooth and adjust scale numerically",
           "parent": {
@@ -3402,6 +3363,209 @@
           }
         },
         "bl_idname": "NodeFrame"
+      },
+      "Bisect.001": {
+        "attributes": {
+          "location": [
+            1254.6138916015625,
+            -366.93463134765625
+          ],
+          "parent": {
+            "type": "NODE",
+            "value": "Frame.004"
+          }
+        },
+        "properties": {
+          "inner": true,
+          "outer": true,
+          "fill": true
+        },
+        "inputs": {
+          "vertices": {
+            "bl_idname": "SvVerticesSocket",
+            "name": "vertices"
+          },
+          "edges": {
+            "bl_idname": "SvStringsSocket",
+            "name": "edges"
+          },
+          "polygons": {
+            "bl_idname": "SvStringsSocket",
+            "name": "polygons"
+          },
+          "edg_pol": {
+            "bl_idname": "SvStringsSocket",
+            "name": "edg_pol",
+            "attributes": {
+              "hide": true
+            }
+          },
+          "cut_matrix": {
+            "bl_idname": "SvMatrixSocket",
+            "name": "cut_matrix"
+          },
+          "Point": {
+            "bl_idname": "SvVerticesSocket",
+            "name": "Point",
+            "attributes": {
+              "hide": true
+            },
+            "properties": {
+              "prop_name": "plane_point"
+            }
+          },
+          "Normal": {
+            "bl_idname": "SvVerticesSocket",
+            "name": "Normal",
+            "attributes": {
+              "hide": true
+            },
+            "properties": {
+              "prop_name": "plane_normal"
+            }
+          },
+          "Threshold": {
+            "bl_idname": "SvStringsSocket",
+            "name": "Threshold",
+            "properties": {
+              "prop_name": "threshold"
+            }
+          }
+        },
+        "outputs": {
+          "vertices": {
+            "bl_idname": "SvVerticesSocket",
+            "name": "vertices"
+          },
+          "edges": {
+            "bl_idname": "SvStringsSocket",
+            "name": "edges"
+          },
+          "polygons": {
+            "bl_idname": "SvStringsSocket",
+            "name": "polygons"
+          },
+          "Cut Vertices Mask": {
+            "bl_idname": "SvStringsSocket",
+            "name": "Cut Vertices Mask",
+            "attributes": {
+              "hide": true
+            }
+          },
+          "Cut Edges Mask": {
+            "bl_idname": "SvStringsSocket",
+            "name": "Cut Edges Mask",
+            "attributes": {
+              "hide": true
+            }
+          },
+          "New Vertices Mask": {
+            "bl_idname": "SvStringsSocket",
+            "name": "New Vertices Mask",
+            "attributes": {
+              "hide": true
+            }
+          },
+          "Cap Faces Mask": {
+            "bl_idname": "SvStringsSocket",
+            "name": "Cap Faces Mask",
+            "attributes": {
+              "hide": true
+            }
+          },
+          "Face Side": {
+            "bl_idname": "SvStringsSocket",
+            "name": "Face Side",
+            "attributes": {
+              "hide": true
+            }
+          },
+          "Original Vertex Index": {
+            "bl_idname": "SvStringsSocket",
+            "name": "Original Vertex Index",
+            "attributes": {
+              "hide": true
+            }
+          },
+          "Vertex Sources": {
+            "bl_idname": "SvStringsSocket",
+            "name": "Vertex Sources",
+            "attributes": {
+              "hide": true
+            }
+          },
+          "Vertex Factor": {
+            "bl_idname": "SvStringsSocket",
+            "name": "Vertex Factor",
+            "attributes": {
+              "hide": true
+            }
+          },
+          "Original Face Index": {
+            "bl_idname": "SvStringsSocket",
+            "name": "Original Face Index",
+            "attributes": {
+              "hide": true
+            }
+          },
+          "Original Edge Index": {
+            "bl_idname": "SvStringsSocket",
+            "name": "Original Edge Index",
+            "attributes": {
+              "hide": true
+            }
+          },
+          "Vertex Source Indices": {
+            "bl_idname": "SvStringsSocket",
+            "name": "Vertex Source Indices",
+            "attributes": {
+              "hide": true
+            }
+          },
+          "Vertex Source Weights": {
+            "bl_idname": "SvStringsSocket",
+            "name": "Vertex Source Weights",
+            "attributes": {
+              "hide": true
+            }
+          },
+          "Section Contours": {
+            "bl_idname": "SvVerticesSocket",
+            "name": "Section Contours",
+            "attributes": {
+              "hide": true
+            }
+          },
+          "Section Contours 2D": {
+            "bl_idname": "SvVerticesSocket",
+            "name": "Section Contours 2D",
+            "attributes": {
+              "hide": true
+            }
+          },
+          "Section Closed": {
+            "bl_idname": "SvStringsSocket",
+            "name": "Section Closed",
+            "attributes": {
+              "hide": true
+            }
+          },
+          "Contour Edges": {
+            "bl_idname": "SvStringsSocket",
+            "name": "Contour Edges",
+            "attributes": {
+              "hide": true
+            }
+          },
+          "Contour Polygons": {
+            "bl_idname": "SvStringsSocket",
+            "name": "Contour Polygons",
+            "attributes": {
+              "hide": true
+            }
+          }
+        },
+        "bl_idname": "SvBisectNodeMK2"
       }
     },
     "links": [
@@ -3416,24 +3580,6 @@
         "from_socket": "Faces",
         "to_node": "Spyrrow Nester",
         "to_socket": "Faces"
-      },
-      {
-        "from_node": "Internal Boolean",
-        "from_socket": "Vertices",
-        "to_node": "Bisect",
-        "to_socket": "vertices"
-      },
-      {
-        "from_node": "Internal Boolean",
-        "from_socket": "Polygons",
-        "to_node": "Bisect",
-        "to_socket": "edg_pol"
-      },
-      {
-        "from_node": "Matrix Deform.001",
-        "from_socket": "Matrix",
-        "to_node": "Bisect",
-        "to_socket": "cut_matrix"
       },
       {
         "from_node": "A Number",
@@ -3490,7 +3636,7 @@
         "to_socket": "Matrix"
       },
       {
-        "from_node": "Bisect",
+        "from_node": "Bisect.001",
         "from_socket": "vertices",
         "to_node": "Viewer Draw.003",
         "to_socket": "Vertices"
@@ -3538,19 +3684,19 @@
         "to_socket": "Stop"
       },
       {
-        "from_node": "Bisect",
+        "from_node": "Bisect.001",
         "from_socket": "vertices",
         "to_node": "Select Mesh Elements",
         "to_socket": "Vertices"
       },
       {
-        "from_node": "Bisect",
+        "from_node": "Bisect.001",
         "from_socket": "edges",
         "to_node": "Select Mesh Elements",
         "to_socket": "Edges"
       },
       {
-        "from_node": "Bisect",
+        "from_node": "Bisect.001",
         "from_socket": "polygons",
         "to_node": "Select Mesh Elements",
         "to_socket": "Polygons"
@@ -3562,7 +3708,7 @@
         "to_socket": "Center"
       },
       {
-        "from_node": "Bisect",
+        "from_node": "Bisect.001",
         "from_socket": "polygons",
         "to_node": "List Mask (Out)",
         "to_socket": "data"
@@ -3622,7 +3768,7 @@
         "to_socket": "verts"
       },
       {
-        "from_node": "Bisect",
+        "from_node": "Bisect.001",
         "from_socket": "vertices",
         "to_node": "Mesh Clean",
         "to_socket": "Vertices"
@@ -3760,19 +3906,19 @@
         "to_socket": "Polys B"
       },
       {
-        "from_node": "Bisect",
+        "from_node": "Bisect.001",
         "from_socket": "vertices",
         "to_node": "Viewer Draw.006",
         "to_socket": "Vertices"
       },
       {
-        "from_node": "Bisect",
+        "from_node": "Bisect.001",
         "from_socket": "edges",
         "to_node": "Viewer Draw.006",
         "to_socket": "Edges"
       },
       {
-        "from_node": "Bisect",
+        "from_node": "Bisect.001",
         "from_socket": "polygons",
         "to_node": "Viewer Draw.006",
         "to_socket": "Polygons"
@@ -3926,6 +4072,24 @@
         "from_socket": "area",
         "to_node": "Text Out+",
         "to_socket": "Col 0"
+      },
+      {
+        "from_node": "Internal Boolean",
+        "from_socket": "Vertices",
+        "to_node": "Bisect.001",
+        "to_socket": "vertices"
+      },
+      {
+        "from_node": "Internal Boolean",
+        "from_socket": "Polygons",
+        "to_node": "Bisect.001",
+        "to_socket": "polygons"
+      },
+      {
+        "from_node": "Matrix Deform.001",
+        "from_socket": "Matrix",
+        "to_node": "Bisect.001",
+        "to_socket": "cut_matrix"
       }
     ]
   }
