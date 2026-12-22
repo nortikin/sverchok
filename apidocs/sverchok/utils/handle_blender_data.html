@@ -44,6 +44,30 @@ el.replaceWith(d);
 <section>
 <h2 class="section-title" id="header-functions">Functions</h2>
 <dl>
+<dt id="sverchok.utils.handle_blender_data.class_annotations"><code class="name flex">
+<span>def <span class="ident">class_annotations</span></span>(<span>obj) ‑> dict</span>
+</code></dt>
+<dd>
+<details class="source">
+<summary>
+<span>Expand source code</span>
+</summary>
+<pre><code class="python">def class_annotations(obj) -&gt; dict:
+    &#34;&#34;&#34;
+    The annotations (bpy.props declarations) of an object&#39;s class, or of the nearest parent class
+    that has some. Read from the class: from Python 3.14 (PEP 649) `instance.__annotations__`
+    no longer finds them, because they are not in the class __dict__ any more.
+    &#34;&#34;&#34;
+    for cls in type(obj).__mro__:
+        annotations = inspect.get_annotations(cls)
+        if annotations:
+            return annotations
+    return {}</code></pre>
+</details>
+<div class="desc"><p>The annotations (bpy.props declarations) of an object's class, or of the nearest parent class
+that has some. Read from the class: from Python 3.14 (PEP 649) <code>instance.__annotations__</code>
+no longer finds them, because they are not in the class <strong>dict</strong> any more.</p></div>
+</dd>
 <dt id="sverchok.utils.handle_blender_data.correct_collection_length"><code class="name flex">
 <span>def <span class="ident">correct_collection_length</span></span>(<span>collection: bpy.types.bpy_prop_collection, length: int) ‑> None</span>
 </code></dt>
@@ -538,7 +562,7 @@ def type(self):
 
             # in some nodes collections are getting just PropertyGroup type instead of its subclasses
             # PropertyGroup itself does not have any properties
-            item_properties = item.__annotations__ if hasattr(item, &#39;__annotations__&#39;) else []
+            item_properties = class_annotations(item)
             for prop_name in chain([&#39;name&#39;], item_properties):  # item.items() will return only changed values
                 prop = BPYProperty(item, prop_name)
                 if not prop.is_valid:
@@ -567,7 +591,7 @@ def type(self):
             prop_list = []
             # in some nodes collections are getting just PropertyGroup type instead of its subclasses
             # PropertyGroup itself does not have any properties
-            item_properties = item.__annotations__ if hasattr(item, &#39;__annotations__&#39;) else []
+            item_properties = class_annotations(item)
             for prop_name in chain([&#39;name&#39;], item_properties):  # item.items() will return only changed values
                 prop = BPYProperty(item, prop_name)
                 prop_list.append(prop)
@@ -582,7 +606,7 @@ def type(self):
 
             # in some nodes collections are getting just PropertyGroup type instead of its subclasses
             # PropertyGroup itself does not have any properties
-            item_properties = item.__annotations__ if hasattr(item, &#39;__annotations__&#39;) else []
+            item_properties = class_annotations(item)
             for prop_name in chain([&#39;name&#39;], item_properties):  # item.items() will return only changed values
                 prop = BPYProperty(item, prop_name)
                 if prop.is_valid:
@@ -780,7 +804,7 @@ def value(self) -&gt; Any:
         prop_list = []
         # in some nodes collections are getting just PropertyGroup type instead of its subclasses
         # PropertyGroup itself does not have any properties
-        item_properties = item.__annotations__ if hasattr(item, &#39;__annotations__&#39;) else []
+        item_properties = class_annotations(item)
         for prop_name in chain([&#39;name&#39;], item_properties):  # item.items() will return only changed values
             prop = BPYProperty(item, prop_name)
             prop_list.append(prop)
@@ -810,7 +834,7 @@ in this example the collection has two items, each item has 3 properties</p></di
 
         # in some nodes collections are getting just PropertyGroup type instead of its subclasses
         # PropertyGroup itself does not have any properties
-        item_properties = item.__annotations__ if hasattr(item, &#39;__annotations__&#39;) else []
+        item_properties = class_annotations(item)
         for prop_name in chain([&#39;name&#39;], item_properties):  # item.items() will return only changed values
             prop = BPYProperty(item, prop_name)
             if not prop.is_valid:
@@ -1895,6 +1919,7 @@ def sv_trees(self) -&gt; Iterable[Union[SverchCustomTree, SvGroupTree]]:
 </li>
 <li><h3><a href="#header-functions">Functions</a></h3>
 <ul class="">
+<li><code><a title="sverchok.utils.handle_blender_data.class_annotations" href="#sverchok.utils.handle_blender_data.class_annotations">class_annotations</a></code></li>
 <li><code><a title="sverchok.utils.handle_blender_data.correct_collection_length" href="#sverchok.utils.handle_blender_data.correct_collection_length">correct_collection_length</a></code></li>
 <li><code><a title="sverchok.utils.handle_blender_data.delete_data_block" href="#sverchok.utils.handle_blender_data.delete_data_block">delete_data_block</a></code></li>
 <li><code><a title="sverchok.utils.handle_blender_data.get_func_and_args" href="#sverchok.utils.handle_blender_data.get_func_and_args">get_func_and_args</a></code></li>

@@ -112,7 +112,7 @@ el.replaceWith(d);
 <dl>
 <dt id="sverchok.utils.svg.SvgCurve"><code class="flex name class">
 <span>class <span class="ident">SvgCurve</span></span>
-<span>(</span><span>curve, attributes, node)</span>
+<span>(</span><span>curve, attributes, node, cyclic=None)</span>
 </code></dt>
 <dd>
 <details class="source">
@@ -123,14 +123,17 @@ el.replaceWith(d);
     def __repr__(self):
         return &#34;&lt;SVG Curve&gt;&#34;
 
-    def __init__(self, curve, attributes, node):
+    def __init__(self, curve, attributes, node, cyclic=None):
         self.curve = curve
         self.attributes = attributes
         self.node = node
+        # None retains the legacy node-wide closure behavior.
+        self.cyclic = cyclic
 
     def draw(self, document):
         height = document.height
         scale = document.scale
+        cyclic = self.node.cyclic if self.cyclic is None else self.cyclic
         if isinstance(self.curve, SvLine):
             svg = &#39;&lt;path\n&#39;
             u_min, u_max = self.curve.get_u_bounds()
@@ -143,7 +146,10 @@ el.replaceWith(d);
 
             x = scale * p2[0]
             y = height - scale * p2[1]
-            svg += f&#39; L {x} {y}&#34; &#39;
+            svg += f&#39; L {x} {y}&#39;
+            if self.cyclic:
+                svg += &#39; Z&#39;
+            svg += &#39;&#34; &#39;
             svg += end_path(self.attributes, document)
 
         elif hasattr(self.curve, &#39;to_bezier_segments&#39;):
@@ -154,6 +160,8 @@ el.replaceWith(d);
                 bezier_points = segment.get_control_points()
                 if last_point != bezier_points[0].tolist():
                     if last_point:
+                        if self.cyclic:
+                            svg += &#39; Z&#39;
                         svg += &#39;&#34; &#39;
                         svg += end_path(self.attributes, document)
 
@@ -186,14 +194,14 @@ el.replaceWith(d);
                 else:
                     generic_path(self, height, scale, document)
 
-            if self.node.cyclic:
+            if cyclic:
                 svg += &#39; Z&#39;
             svg += &#39;&#34; &#39;
             svg += end_path(self.attributes, document)
         else:
             svg = &#39;&lt;path\n&#39;
             svg += generic_path(self, height, scale, document, start=True)
-            if self.node.cyclic:
+            if cyclic:
                 svg += &#39; Z&#39;
             svg += &#39;&#34; &#39;
             svg += end_path(self.attributes, document)
@@ -214,6 +222,7 @@ el.replaceWith(d);
 <pre><code class="python">def draw(self, document):
     height = document.height
     scale = document.scale
+    cyclic = self.node.cyclic if self.cyclic is None else self.cyclic
     if isinstance(self.curve, SvLine):
         svg = &#39;&lt;path\n&#39;
         u_min, u_max = self.curve.get_u_bounds()
@@ -226,7 +235,10 @@ el.replaceWith(d);
 
         x = scale * p2[0]
         y = height - scale * p2[1]
-        svg += f&#39; L {x} {y}&#34; &#39;
+        svg += f&#39; L {x} {y}&#39;
+        if self.cyclic:
+            svg += &#39; Z&#39;
+        svg += &#39;&#34; &#39;
         svg += end_path(self.attributes, document)
 
     elif hasattr(self.curve, &#39;to_bezier_segments&#39;):
@@ -237,6 +249,8 @@ el.replaceWith(d);
             bezier_points = segment.get_control_points()
             if last_point != bezier_points[0].tolist():
                 if last_point:
+                    if self.cyclic:
+                        svg += &#39; Z&#39;
                     svg += &#39;&#34; &#39;
                     svg += end_path(self.attributes, document)
 
@@ -269,14 +283,14 @@ el.replaceWith(d);
             else:
                 generic_path(self, height, scale, document)
 
-        if self.node.cyclic:
+        if cyclic:
             svg += &#39; Z&#39;
         svg += &#39;&#34; &#39;
         svg += end_path(self.attributes, document)
     else:
         svg = &#39;&lt;path\n&#39;
         svg += generic_path(self, height, scale, document, start=True)
-        if self.node.cyclic:
+        if cyclic:
             svg += &#39; Z&#39;
         svg += &#39;&#34; &#39;
         svg += end_path(self.attributes, document)

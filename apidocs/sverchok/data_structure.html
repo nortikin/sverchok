@@ -758,11 +758,10 @@ ensure_nesting_level([[[17]]], 1) =&gt; exception</p></div>
     &#34;&#34;&#34;
     bl_class = getattr(bpy.types, cls.__name__)
     for base_cls in chain([cls], cls.__bases__):
-        # https://docs.python.org/3/howto/annotations.html#accessing-the-annotations-dict-of-an-object-in-python-3-9-and-older
-        # avoiding getting inherited annotations
-        if &#39;__annotations__&#39; in base_cls.__dict__:
-            for name, prop in base_cls.__dict__[&#39;__annotations__&#39;].items():
-                setattr(bl_class, name, prop)
+        # the class&#39;s own annotations, not inherited ones. Not base_cls.__dict__[&#39;__annotations__&#39;]:
+        # from Python 3.14 (PEP 649) annotations are made on demand and are not in the class __dict__
+        for name, prop in inspect.get_annotations(base_cls).items():
+            setattr(bl_class, name, prop)
         for key in (key for key in dir(base_cls) if not key.startswith(&#39;_&#39;)):
             setattr(bl_class, key, getattr(base_cls, key))
     return cls</code></pre>
