@@ -99,12 +99,27 @@ Outputs
   their first vertex. Open chains and isolated on-plane points are
   retained; branches are split into maximal paths. Ordering is deterministic,
   but loop winding is not an outer/hole classification.
+* **Contour Edges:** local vertex index pairs for each ordered path,
+  including the closing edge of a closed path. Isolated points have no
+  edges. Indices refer to either Section Contours coordinate output.
+* **Contour Polygons:** one polygon per closed path with at least three
+  vertices (only when Fill is enabled). Open paths and isolated points
+  have no polygons. These are individual contour polygons, not the
+  hole-aware, potentially triangulated caps of the main polygons output.
+  Use the main geometry with both Remove flags and Fill enabled for a
+  filled section that preserves holes.
 
 Contours are optional NumPy-only outputs. They are generated from retained
 section edges, excluding new cap diagonals. In Sequential and Between
-Planes they refer to the final plane only. Split returns contours for
+Planes they refer to the final plane only (inverted Between Planes
+returns both boundaries). Split returns contours for
 each half. Join concatenates contour lists without welding; local 2D
-coordinates remain relative to each cut's own frame.
+coordinates remain relative to each cut's own frame. By default, the
+coordinate and topology outputs keep each contour as a separate list
+within the result. Flatten Contours removes the grouping by input mesh and cut result so
+that each contour becomes a separate Sverchok object. The vertex lists
+are never concatenated and topology indices remain local to each contour.
+Section Closed is flattened to one boolean per contour in the same order.
 
 Masks and provenance are separate optional NumPy-engine metadata groups.
 Each group is evaluated only when at least one of its outputs is linked. Connecting them in BMesh mode produces an explicit
@@ -183,20 +198,38 @@ Parameters
   Sequential and Between Planes always consume the complete plane group
   and return one final mesh per input mesh; Per Object and Simplify Output
   are not applied in these two operations.
+* **Simplify Output:** controls the nesting for Independent and Split
+  when Per Object is disabled. None retains the list of cut results per
+  input mesh; Flat Output (default) outputs one mesh per cut result;
+  Join combines all cut results for each input mesh without welding.
+  The same grouping applies to masks, provenance and contours. It does
+  not apply in Sequential, Between Planes or Per Object mode.
 * **Clean Output:** omit empty results.
 * **Mask / Mesh Data / Contours:** expand or collapse optional output
   socket groups independently. Mask contains the four mask sockets;
   Mesh Data starts at Face Side and ends at Vertex Source Weights;
-  Contours contains both coordinate outputs and Section Closed.
+  Contours contains both coordinate outputs, Section Closed, Contour
+  Edges and (when Fill is enabled) Contour Polygons.
   All three groups start collapsed. Connected outputs remain visible
-  and retain their links. Visibility is independent of computation:
+  and retain their links. If Fill is disabled, an already linked Contour
+  Polygons socket remains connected but returns no data. Visibility is independent of computation:
   metadata is still calculated only when requested by a connected socket.
   New nodes have a default width of 180 pixels.
+* **Flatten Contours:** off by default. When on, outputs one object per
+  contour, removing the extra input mesh / cut result grouping from the
+  contour sockets regardless of Simplify Output. For example, two
+  contours of one mesh are output as ``[contour_a, contour_b]`` instead
+  of ``[[contour_a, contour_b]]``. Each contour retains its own vertices,
+  edges and polygons with local indices starting at zero. Section Closed
+  is flattened to a matching list of booleans. The option appears on the
+  node when Contours is expanded and is available in the N-panel even
+  when Contours is collapsed. It does not change the main mesh outputs.
 
 The node's N-panel contains **Implementation**, **Topology Inputs**, **Simplify Output** (Flat / None / Join),
 **List Match** and independent **Output NumPy**
 options for vertices and edges. The default outputs are Python lists, matching
-the legacy node for benchmarking.
+the legacy node for benchmarking. Output NumPy is also available in the
+node's right-click menu.
 
 Limitations
 -----------

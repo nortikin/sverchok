@@ -26,7 +26,9 @@ PROVENANCE_OUTPUTS = ('Original Vertex Index', 'Vertex Sources',
                       'Vertex Factor', 'Original Face Index')
 EDGE_OUTPUTS = ('Original Edge Index',)
 WEIGHT_OUTPUTS = ('Vertex Source Indices', 'Vertex Source Weights')
-CONTOUR_OUTPUTS = ('Section Contours', 'Section Contours 2D', 'Section Closed')
+CONTOUR_PATH_OUTPUTS = ('Section Contours', 'Section Contours 2D', 'Section Closed')
+CONTOUR_TOPOLOGY_OUTPUTS = ('Contour Edges', 'Contour Polygons')
+CONTOUR_OUTPUTS = CONTOUR_PATH_OUTPUTS + CONTOUR_TOPOLOGY_OUTPUTS
 METADATA_OUTPUTS = MASK_OUTPUTS + PROVENANCE_OUTPUTS + EDGE_OUTPUTS + WEIGHT_OUTPUTS + CONTOUR_OUTPUTS
 VECTOR_OUTPUTS = CONTOUR_OUTPUTS[:2]
 # UI groups are independent of the internal metadata computation groups.
@@ -89,8 +91,13 @@ class SvBisectNodeMK2(SverchCustomTreeNode, bpy.types.Node, SvRecursiveNode):
         name='Mesh Data', description='Show Face Side and source/interpolation data',
         default=False, update=update_output_visibility)
     show_contours: BoolProperty(
-        name='Contours', description='Show section contours and closed flags',
+        name='Contours', description='Show section contours, topology and closed flags',
         default=False, update=update_output_visibility)
+
+    flatten_contours: BoolProperty(
+        name='Flatten Contours',
+        description='Output each contour as an independent mesh, removing result grouping',
+        default=False, update=updateNode)
 
     implementation: EnumProperty(
         name='Implementation', description='Geometry engine; topology and ordering may differ',
@@ -144,9 +151,13 @@ class SvBisectNodeMK2(SverchCustomTreeNode, bpy.types.Node, SvRecursiveNode):
     outer: BoolProperty(
         name='Outer', description='Remove the positive side of the cutting plane',
         default=False, update=updateNode)
+    def update_fill(self, context):
+        self._sync_output_visibility()
+        updateNode(self, context)
+
     fill: BoolProperty(
         name='Fill', description='Cap closed section loops, preserving holes, when one side is removed',
-        default=False, update=updateNode)
+        default=False, update=update_fill)
     cap_mode: EnumProperty(
         name='Cap Type',
         items=[('NGONS','N-gons','Simple caps as n-gons; dissolve internal diagonals around holes'),
@@ -194,7 +205,8 @@ class SvBisectNodeMK2(SverchCustomTreeNode, bpy.types.Node, SvRecursiveNode):
                 socket = self.outputs.get(name)
                 if socket is not None:
                     # Never use hide_safe: that removes connected links.
-                    hidden = not show and not socket.is_linked
+                    active = show and (name != 'Contour Polygons' or self.fill)
+                    hidden = not active and not socket.is_linked
                     if socket.hide != hidden:
                         socket.hide = hidden
 
@@ -282,7 +294,7 @@ class SvBisectNodeMK2(SverchCustomTreeNode, bpy.types.Node, SvRecursiveNode):
         # collections on their next normal tree update.
         expected = ('vertices','edges','polygons',*METADATA_OUTPUTS)
         if all(self.outputs.get(name) is not None for name in expected
-               if name not in EDGE_OUTPUTS):
+               if name not in EDGE_OUTPUTS + CONTOUR_TOPOLOGY_OUTPUTS):
             self._ensure_metadata_sockets()
         self._sync_output_visibility()
 
@@ -329,11 +341,15 @@ class SvBisectNodeMK2(SverchCustomTreeNode, bpy.types.Node, SvRecursiveNode):
         row = layout.row(align=True)
         for prop, _ in OUTPUT_GROUPS:
             row.prop(self, prop, toggle=True)
+        if self.show_contours:
+            layout.prop(self, 'flatten_contours', toggle=True)
 
     def draw_buttons_ext(self, context, layout):
         layout.prop(self, 'implementation')
         layout.prop(self, 'input_mode')
         self.draw_buttons(context, layout)
+        if not self.show_contours:
+            layout.prop(self, 'flatten_contours', toggle=True)
         if not self._successive:
             layout.prop(self, 'correct_output')
         layout.prop(self, 'list_match')
@@ -347,6 +363,10 @@ class SvBisectNodeMK2(SverchCustomTreeNode, bpy.types.Node, SvRecursiveNode):
         layout.prop_menu_enum(self, 'list_match', text='List Match')
         if not self.slice_mode and not self._successive:
             layout.prop_menu_enum(self, 'correct_output')
+        layout.separator()
+        layout.label(text='Output NumPy:')
+        layout.prop(self, 'out_np', index=0, text='Vertices')
+        layout.prop(self, 'out_np', index=1, text='Edges')
 
     @property
     def _successive(self):
@@ -550,7 +570,8 @@ class SvBisectNodeMK2(SverchCustomTreeNode, bpy.types.Node, SvRecursiveNode):
             verts_s, edges_s, edge_pol_s, cut_mats_s = params
         verts_out, edges_out, polys_out = [], [], []
         metadata_out = [[] for _ in METADATA_OUTPUTS]
-        with_contours = any(self.outputs[name].is_linked for name in CONTOUR_OUTPUTS)
+        with_contours = any(self.outputs[name].is_linked for name in CONTOUR_OUTPUTS
+                            if name != 'Contour Polygons' or self.fill)
         with_masks = any(self.outputs[name].is_linked for name in MASK_OUTPUTS)
         need_masks = with_masks or with_contours
         with_weights = any(self.outputs[name].is_linked for name in WEIGHT_OUTPUTS)
@@ -586,7 +607,8 @@ class SvBisectNodeMK2(SverchCustomTreeNode, bpy.types.Node, SvRecursiveNode):
                     out.append(data)
             if with_contours:
                 from sverchok.utils.mesh.mesh_bisect_contours import section_contours
-                for out,data in zip(destination[-len(CONTOUR_OUTPUTS):],
+                start = len(METADATA_OUTPUTS) - len(CONTOUR_OUTPUTS)
+                for out,data in zip(destination[start:start+len(CONTOUR_PATH_OUTPUTS)],
                                     section_contours(result,*plane)):
                     out.append(data)
 
@@ -696,6 +718,37 @@ class SvBisectNodeMK2(SverchCustomTreeNode, bpy.types.Node, SvRecursiveNode):
                     if with_metadata:
                         for out, data in zip(metadata_out, local_metadata):
                             out.append([item for group in data for item in group])
+        if with_contours:
+            # Each contour keeps its own vertices and local indices.
+            # Flatten removes only the grouping by input/cut result.
+            from sverchok.utils.mesh.mesh_bisect_contours import contour_output_geometry
+            start = len(METADATA_OUTPUTS) - len(CONTOUR_OUTPUTS)
+            xyz, planar, closed = metadata_out[start:start+len(CONTOUR_PATH_OUTPUTS)]
+            outputs = [[] for _ in CONTOUR_OUTPUTS]
+
+            def format_paths(groups, destination):
+                for out, data in zip(destination, contour_output_geometry(
+                        *groups, fill=self.fill)):
+                    if self.flatten_contours:
+                        out.extend(data)
+                    else:
+                        out.append(data)
+
+            if not self._successive and not self._per_object and self.correct_output == 'NONE':
+                for grouped in zip(xyz, planar, closed):
+                    local = outputs if self.flatten_contours else [[] for _ in CONTOUR_OUTPUTS]
+                    for paths in zip(*grouped):
+                        format_paths(paths, local)
+                    if not self.flatten_contours:
+                        for out, data in zip(outputs, local):
+                            out.append(data)
+            else:
+                for paths in zip(xyz, planar, closed):
+                    format_paths(paths, outputs)
+            metadata_out[start:] = outputs
+        if not self.fill:
+            # Clear even a previously linked polygon output while Fill is off.
+            metadata_out[-1] = []
         return (verts_out, edges_out, polys_out, *metadata_out)
 
 

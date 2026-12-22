@@ -27,6 +27,12 @@ def geometry(node, params):
     return node.process_data(params)[:3]
 
 
+def contour_data(node, result):
+    return tuple(result[node.outputs.find(name)] for name in (
+        'Section Contours', 'Section Contours 2D', 'Section Closed',
+        'Contour Edges', 'Contour Polygons'))
+
+
 # Enable through Blender so AddonPreferences exists during registration.
 assert bpy.ops.preferences.addon_enable(module='sverchok') == {'FINISHED'}
 assert bpy.context.preferences.addons.get('sverchok') is not None
@@ -123,14 +129,51 @@ try:
         assert candidate.implementation == 'NUMPY'
         assert candidate.input_mode == 'SEPARATE'
         assert candidate.width == 180
-        assert [len(names) for _,names in OUTPUT_GROUPS] == [4,8,3]
+        assert [len(names) for _,names in OUTPUT_GROUPS] == [4,8,5]
+        assert not candidate.flatten_contours
+        assert candidate.outputs['Contour Edges'].bl_idname == 'SvStringsSocket'
+        assert candidate.outputs['Contour Polygons'].bl_idname == 'SvStringsSocket'
+        candidate.show_contours = True
+        assert not candidate.outputs['Contour Edges'].hide
+        assert candidate.outputs['Contour Polygons'].hide
+        candidate.fill = True
+        assert not candidate.outputs['Contour Polygons'].hide
+        candidate.fill = False
+        assert candidate.outputs['Contour Polygons'].hide
+        candidate.show_contours = False
+        # The layout is callable without a GUI; check the controls are
+        # exposed in the intended panel/menu and not on a collapsed node.
+        class LayoutRecorder:
+            def __init__(self):
+                self.props = []
+            def prop(self, node, prop, **kwargs):
+                self.props.append((prop, kwargs.get('index')))
+            def row(self, **kwargs):
+                return self
+            def column(self, **kwargs):
+                return self
+            def __getattr__(self, name):
+                return lambda *args, **kwargs: None
+        for expanded in (False, True):
+            candidate.show_contours = expanded
+            layout=LayoutRecorder()
+            candidate.draw_buttons(None,layout)
+            assert (('flatten_contours',None) in layout.props)==expanded
+            layout=LayoutRecorder()
+            candidate.draw_buttons_ext(None,layout)
+            assert layout.props.count(('flatten_contours',None))==1
+        candidate.show_contours=False
+        layout=LayoutRecorder()
+        candidate.rclick_menu(None,layout)
+        assert ('out_np',0) in layout.props and ('out_np',1) in layout.props
         assert OUTPUT_GROUPS[1][1][0] == 'Face Side'
         assert OUTPUT_GROUPS[1][1][-1] == 'Vertex Source Weights'
         assert all(candidate.outputs[name].hide for name in METADATA_OUTPUTS)
         assert not any(candidate.outputs[name].hide for name in ('vertices','edges','polygons'))
         for prop,names in OUTPUT_GROUPS:
             setattr(candidate,prop,True)
-            assert all(not candidate.outputs[name].hide for name in names)
+            assert all(not candidate.outputs[name].hide for name in names
+                       if name != 'Contour Polygons')
             assert all(candidate.outputs[name].hide for name in METADATA_OUTPUTS if name not in names)
             setattr(candidate,prop,False)
         # Linked sockets remain visible and keep their links when folded.
@@ -219,10 +262,18 @@ try:
         exterior=edge_candidate.process_data(params)
         assert sum(exterior[3][0])==8 and sum(exterior[4][0])==8
         assert sum(exterior[6][0])==2
-        assert exterior[-1]==[[True,True]]
-        assert sorted(round(float(np.asarray(p)[:,2].mean()),5) for p in exterior[-3][0])==[0.,.5]
-        for path in exterior[-2][0]:
+        xyz,uv,closed,cedges,cpolys=contour_data(edge_candidate,exterior)
+        assert closed==[[True,True]]
+        assert sorted(round(float(np.asarray(p)[:,2].mean()),5) for p in xyz[0])==[0.,.5]
+        for path in uv[0]:
             assert np.all(np.asarray(path)[:,2]==0)
+        edge_candidate.flatten_contours=True
+        cx,cu,cc,ce,cp=contour_data(edge_candidate,edge_candidate.process_data(params))
+        assert [len(path) for path in cx]==[4,4]
+        assert cx==xyz[0] and cu==uv[0] and cc==closed[0]
+        assert ce==[[[0,1],[1,2],[2,3],[3,0]]]*2
+        assert cp==[[[0,1,2,3]]]*2
+        edge_candidate.flatten_contours=False
         tree.nodes.remove(mask_target)
         tree.nodes.remove(contour_target)
         # Reversed input order and normals preserve the retained region.
@@ -705,6 +756,8 @@ try:
         record['properties']['fill']=False
         for name in ('Section Contours','Section Contours 2D'):
             record['outputs'][name]['bl_idname']='SvStringsSocket'
+        for name in ('Contour Edges','Contour Polygons'):
+            record['outputs'].pop(name,None)
         restored=bpy.data.node_groups.new('Bisect development JSON','SverchCustomTreeType')
         try:
             importer=JSONImporter(legacy_data)
@@ -715,31 +768,93 @@ try:
             assert all(copied.outputs[name].bl_idname=='SvVerticesSocket'
                        and copied.outputs[name].identifier==name
                        for name in ('Section Contours','Section Contours 2D'))
+            assert all(copied.outputs[name].bl_idname=='SvStringsSocket'
+                       for name in ('Contour Edges','Contour Polygons'))
         finally:
             bpy.data.node_groups.remove(restored)
         # Ordered contour sockets: both cap diagonals and original mesh
         # geometry away from the plane must be absent.
-        tree.links.new(candidate.outputs['Section Contours'],sink.inputs['Vertices'])
-        tree.links.new(candidate.outputs['Section Closed'],sink.inputs['Polygons'])
+        xyz_link=tree.links.new(candidate.outputs['Section Contours'],sink.inputs['Vertices'])
+        closed_link=tree.links.new(candidate.outputs['Section Closed'],sink.inputs['Polygons'])
         candidate.correct_output='FLAT'
-        section=candidate.process_data([[V],[[]],[F],[cuts]])
+        section_params=[[V],[[]],[F],[cuts]]
+        section=contour_data(candidate,candidate.process_data(section_params))
         for i,z in enumerate((-.5,.5)):
-            xyz,uv,closed=(g[i] for g in section[-3:])
+            xyz,uv,closed=(g[i] for g in section[:3])
             assert len(xyz)==len(uv)==1 and closed==[True]
             assert len(xyz[0])==len(uv[0])==4
             assert np.asarray(uv[0]).shape==(4,3) and np.all(np.asarray(uv[0])[:,2]==0)
             assert np.allclose(np.asarray(xyz[0])[:,2],z)
         candidate.correct_output='NONE'
-        nested=candidate.process_data([[V],[[]],[F],[cuts]])
-        assert nested[-3:]==tuple([g] for g in section[-3:])
+        nested=contour_data(candidate,candidate.process_data(section_params))
+        assert nested[:4]==tuple([g] for g in section[:4])
         candidate.correct_output='JOIN'
-        joined=candidate.process_data([[V],[[]],[F],[cuts]])
-        assert joined[-3:]==tuple([[item for group in g for item in group]] for g in section[-3:])
+        joined=contour_data(candidate,candidate.process_data(section_params))
+        assert joined[:4]==tuple([[item for group in g for item in group]] for g in section[:4])
+        # Connecting just contour topology also computes the vertex paths.
+        tree.links.remove(xyz_link)
+        tree.links.remove(closed_link)
+        edge_sink=tree.nodes.new('ListLengthNode')
+        poly_sink=tree.nodes.new('ListLengthNode')
+        candidate.show_contours=True
+        candidate.fill=True
+        tree.links.new(candidate.outputs['Contour Edges'],edge_sink.inputs['Data'])
+        tree.links.new(candidate.outputs['Contour Polygons'],poly_sink.inputs['Data'])
+        candidate.flatten_contours=True
+        flat_join=contour_data(candidate,candidate.process_data(section_params))
+        assert [len(path) for path in flat_join[0]]==[4,4]
+        assert [len(path) for path in flat_join[1]]==[4,4]
+        assert flat_join[2]==[True,True]
+        assert flat_join[3]==[[[0,1],[1,2],[2,3],[3,0]]]*2
+        assert flat_join[4]==[[[0,1,2,3]]]*2
+        candidate.correct_output='FLAT'
+        flat=contour_data(candidate,candidate.process_data(section_params))
+        assert flat==flat_join
+        assert all(len(path)==4 for path in flat[0])
+        assert flat[3]==[[[0,1],[1,2],[2,3],[3,0]]]*2
+        assert flat[4]==[[[0,1,2,3]]]*2
+        candidate.correct_output='NONE'
+        assert contour_data(candidate,candidate.process_data(section_params))==flat
+        candidate.correct_output='FLAT'
+        # Two disconnected loops at one plane, without any welding.
+        double_v=V+[(x+4,y,z) for x,y,z in V]
+        double_f=F+[[i+len(V) for i in f] for f in F]
+        double_params=[[double_v],[[]],[double_f],[[cuts[0]]]]
+        flat_double=contour_data(candidate,candidate.process_data(double_params))
+        assert [len(path) for path in flat_double[0]]==[4,4]
+        assert flat_double[2]==[True,True]
+        assert flat_double[3:]==flat_join[3:]
+        candidate.flatten_contours=False
+        separate=contour_data(candidate,candidate.process_data(double_params))
+        assert [len(path) for path in separate[0][0]]==[4,4]
+        assert separate[3]==[[[[0,1],[1,2],[2,3],[3,0]]]*2]
+        assert separate[4]==[[[[0,1,2,3]]]*2]
+        assert flat_double==tuple(g[0] for g in separate)
+        candidate.fill=False
+        assert contour_data(candidate,candidate.process_data(double_params))[4]==[]
+        assert candidate.outputs['Contour Polygons'].is_linked
+        tree.nodes.remove(poly_sink)
+        candidate.sv_update()
+        assert candidate.outputs['Contour Polygons'].hide
+        tree.nodes.remove(edge_sink)
+        tree.links.new(candidate.outputs['Section Contours'],sink.inputs['Vertices'])
+        tree.links.new(candidate.outputs['Section Closed'],sink.inputs['Polygons'])
+        candidate.flatten_contours=True
+        data=JSONExporter.get_tree_structure(tree)
+        restored=bpy.data.node_groups.new('Bisect flatten contours','SverchCustomTreeType')
+        try:
+            importer=JSONImporter(data)
+            importer.import_into_tree(restored)
+            assert not importer.has_fails, importer.fail_massage
+            assert restored.nodes[candidate.name].flatten_contours
+        finally:
+            bpy.data.node_groups.remove(restored)
+        candidate.flatten_contours=False
         candidate.operation='BETWEEN'
         candidate.fill=True
-        slab=candidate.process_data([[V],[[]],[F],[cuts]])
-        assert slab[-1]==[[True]]
-        assert np.allclose(np.asarray(slab[-3][0][0])[:,2],.5)
+        slab=contour_data(candidate,candidate.process_data(section_params))
+        assert slab[2]==[[True]]
+        assert np.allclose(np.asarray(slab[0][0][0])[:,2],.5)
         candidate.operation='INDEPENDENT'
         candidate.implementation='BMESH'
         try:

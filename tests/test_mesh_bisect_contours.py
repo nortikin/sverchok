@@ -5,7 +5,7 @@ from collections import Counter
 import numpy as np
 from test_mesh_bisect_numpy import V,F
 import mesh_bisect_numpy as core
-from mesh_bisect_contours import ordered_paths,section_contours
+from mesh_bisect_contours import ordered_paths,section_contours,contour_output_geometry
 
 
 def path_edges(paths,closed):
@@ -14,6 +14,22 @@ def path_edges(paths,closed):
 
 
 class TestContours(unittest.TestCase):
+    def test_contour_local_topology(self):
+        xyz=[[[0,0,0],[1,0,0],[0,1,0]],
+             [[2,0,0],[3,0,0]],[[4,0,0]],
+             [[5,0,0],[6,0,0],[6,1,0],[5,1,0]]]
+        planar=[[list(v) for v in path] for path in xyz]
+        closed=[True,False,False,True]
+        separate=contour_output_geometry(xyz,planar,closed,fill=True)
+        self.assertEqual(separate[:3],(xyz,planar,closed))
+        self.assertEqual(separate[3],[[[0,1],[1,2],[2,0]],[[0,1]],[],
+                                      [[0,1],[1,2],[2,3],[3,0]]])
+        self.assertEqual(separate[4],[[[0,1,2]],[],[],[[0,1,2,3]]])
+        self.assertEqual(contour_output_geometry(xyz,planar,closed)[4],
+                         [[],[],[],[]])
+        self.assertEqual(contour_output_geometry([],[],[],True),
+                         ([],[],[],[],[]))
+
     def test_graph_coverage(self):
         edges=[(0,1),(1,2),(2,0),(2,3),(3,4),(2,5),
                (6,7),(7,8),(8,6),(9,9)]

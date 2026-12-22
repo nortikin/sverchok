@@ -83,3 +83,23 @@ def section_contours(result, point, normal, threshold=1e-5):
     planar = [np.column_stack(((p-point)@u,(p-point)@v,np.zeros(len(p)))).tolist()
               for p in xyz]
     return [p.tolist() for p in xyz],planar,closed
+
+
+def contour_output_geometry(xyz, planar, closed, fill=False):
+    """Build matching local topology for each independent contour.
+
+    Each closed path defines one independent polygon when fill is enabled.
+    These polygons describe the contours themselves, not the hole-aware cap
+    faces of the bisected mesh. Open paths and singletons have no polygons.
+    """
+    edges, polygons = [], []
+    for path, is_closed in zip(xyz, closed):
+        count = len(path)
+        path_edges = [[i, i+1] for i in range(count-1)]
+        if is_closed and count > 2:
+            path_edges.append([count-1, 0])
+        path_polygons = [list(range(count))] if (
+            fill and is_closed and count >= 3) else []
+        edges.append(path_edges)
+        polygons.append(path_polygons)
+    return xyz, planar, closed, edges, polygons
