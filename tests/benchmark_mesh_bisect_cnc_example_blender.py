@@ -25,7 +25,7 @@ def main():
     output.parent.mkdir(parents=True,exist_ok=True)
     assert bpy.ops.preferences.addon_enable(module='sverchok') == {'FINISHED'}
     from sverchok.utils.sv_json_import import JSONImporter
-    from sverchok.core.update_system import SearchTree
+    from sverchok.core.update_system import SearchTree, prepare_input_data
     from sverchok.data_structure import ensure_min_nesting
     from sverchok.utils.sv_bmesh_utils import bmesh_from_pydata
 
@@ -58,6 +58,9 @@ def main():
         for node in graph.sort_nodes(list(tree.nodes)):
             if node != original:
                 graph.update_node(node,suppress=False)
+        # SearchTree normally populates the input socket cache immediately
+        # before running process(). Here the consumer is timed separately.
+        prepare_input_data(graph.previous_sockets(original),original.inputs)
         verts=ensure_min_nesting(original.inputs['vertices'].sv_get(),3)
         faces=ensure_min_nesting(original.inputs['edg_pol'].sv_get(),3)
         planes=ensure_min_nesting(original.inputs['cut_matrix'].sv_get(),2)
