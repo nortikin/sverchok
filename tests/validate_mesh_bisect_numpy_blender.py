@@ -119,6 +119,102 @@ try:
     finally:
         bpy.data.node_groups.remove(migration)
 
+    # BMesh must prepare the source once for independent cuts, including
+    # Split / inverted Between, and never leak the source or working copies.
+    prepared_tree=bpy.data.node_groups.new('Bisect prepared BMesh','SverchCustomTreeType')
+    try:
+        from mathutils import Vector
+        from sverchok.utils import sv_bmesh_utils as bmesh_utils
+        from sverchok.utils.mesh_functions import mesh_join
+        node=prepared_tree.nodes.new('SvBisectNodeMK2')
+        node.implementation='BMESH'
+        node.input_mode='LEGACY'
+        node.inner=node.outer=node.fill=True
+        mats=[Matrix.Translation((0,0,z)) for z in (-.43,.137,.61)]
+        params=[[V],[F],[mats]]
+        # Legacy prepares once and copies for each plane. Keep its exact
+        # geometry/index order, with MK2's usual list rather than tuple rows.
+        source=bmesh_from_pydata(V,[],F)
+        try:
+            pieces=[legacy_module.bisect_bmesh(source.copy(),mat.to_translation(),
+                                                Vector((0,0,1.)),True,True,True,
+                                                node.threshold) for mat in mats]
+        finally:
+            source.free()
+        expected=([list(map(list,v)) for v,e,f in pieces],
+                  [e for v,e,f in pieces],[f for v,e,f in pieces])
+        sources=[]
+        def build(*args,**kwargs):
+            bm=bmesh_from_pydata(*args,**kwargs)
+            sources.append(bm)
+            return bm
+        def checked(data, count):
+            sources.clear()
+            with patch.object(bmesh_utils,'bmesh_from_pydata',side_effect=build):
+                result=geometry(node,data)
+            assert len(sources)==count, (node.operation,len(sources),count)
+            assert all(not bm.is_valid for bm in sources)
+            return result
+
+        for mode,ref in (('FLAT',expected),('NONE',tuple([x] for x in expected)),
+                         ('JOIN',mesh_join(*expected))):
+            node.correct_output=mode
+            assert checked(params,1)==tuple(ref)
+        node.correct_output='FLAT'
+        # Native BMesh lists, and the optional NumPy arrays, are equivalent.
+        for flags in ((True,False),(False,True),(True,True)):
+            node.out_np=flags
+            result=checked(params,1)
+            for i,flag in enumerate(flags):
+                for actual,ref in zip(result[i],expected[i]):
+                    if flag:
+                        assert isinstance(actual,np.ndarray)
+                        np.testing.assert_array_equal(actual,ref)
+                    else:
+                        assert isinstance(actual,list) and actual==ref
+            assert result[2]==expected[2]
+        node.out_np=(False,False)
+        # Each object has its own source. Never reuse across objects.
+        assert checked([[V,V],[F,F],[mats,mats]],2)==tuple(x+x for x in expected)
+        node.operation='SPLIT'
+        assert len(checked(params,1)[0])==6
+        node.slice_mode=True
+        assert len(checked([[V],[F],[mats[0]]],1)[0])==2
+        node.slice_mode=False
+        node.operation='BETWEEN'
+        node.invert=True
+        assert len(checked([[V],[F],[[mats[0],mats[-1]]]],1)[0])==1
+        # Sequential cuts have different input geometry in each step.
+        node.operation='SEQUENTIAL'
+        node.inner,node.outer=True,False
+        assert len(checked(params,3)[0])==1
+
+        # In a later cut failure both source and work copies are freed.
+        node.operation='INDEPENDENT'
+        node.inner=node.outer=True
+        sources.clear()
+        work_meshes=[]
+        original_bisect=legacy_module.bisect_bmesh
+        def fail_second(work,*args,**kwargs):
+            work_meshes.append(work)
+            if len(work_meshes)==2:
+                raise RuntimeError('intentional second cut failure')
+            return original_bisect(work,*args,**kwargs)
+        with patch.object(bmesh_utils,'bmesh_from_pydata',side_effect=build), \
+             patch.object(legacy_module,'bisect_bmesh',side_effect=fail_second):
+            try:
+                geometry(node,params)
+            except RuntimeError as exc:
+                assert str(exc)=='intentional second cut failure'
+            else:
+                raise AssertionError('Expected cut failure')
+        assert len(sources)==1 and not sources[0].is_valid
+        assert len(work_meshes)==2 and all(not bm.is_valid for bm in work_meshes)
+        assert checked(params,1)==expected
+        print('BMESH PREPARATION, OUTPUT TYPES AND LIFETIME: OK',flush=True)
+    finally:
+        bpy.data.node_groups.remove(prepared_tree)
+
     tree = bpy.data.node_groups.new('Bisect NumPy smoke', 'SverchCustomTreeType')
     try:
         assert old_nodes.is_old('SvBisectNode')

@@ -1,11 +1,12 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Benchmark Bisect on the actual inputs of the bundled CNC circle example.
+"""Benchmark Bisect on actual inputs of the bundled CNC circle / Panno examples.
 
 Only the upstream nodes of Bisect are imported. The downstream nesting,
 DXF, SVG and spreadsheet nodes (and their optional dependencies) are not
-needed. The Boolean and all plane-generation nodes are evaluated in Blender.
-The timings include mesh preparation and list output conversion, not the
-upstream Boolean or node-tree scheduling. No timing threshold is enforced.
+needed. All upstream geometry and plane-generation nodes are evaluated in
+Blender. The timings include mesh preparation and list output conversion,
+not the upstream geometry generation or node-tree scheduling. No timing
+threshold is enforced. An optional second argument selects the example.
 """
 import csv
 import json
@@ -21,7 +22,10 @@ sys.path.insert(0,str(ROOT.parent))
 
 
 def main():
-    output = Path(sys.argv[sys.argv.index('--')+1])
+    args = sys.argv[sys.argv.index('--')+1:]
+    output = Path(args[0])
+    example = args[1] if len(args)>1 else 'CNC_CIRCLE_BISEECT_NEST_EXPORT'
+    expected_planes = {'CNC_CIRCLE_BISEECT_NEST_EXPORT':67,'CNC_PANNO':30}[example]
     output.parent.mkdir(parents=True,exist_ok=True)
     assert bpy.ops.preferences.addon_enable(module='sverchok') == {'FINISHED'}
     from sverchok.utils.sv_json_import import JSONImporter
@@ -29,7 +33,7 @@ def main():
     from sverchok.data_structure import ensure_min_nesting
     from sverchok.utils.sv_bmesh_utils import bmesh_from_pydata
 
-    path = ROOT/'json_examples/CNC/CNC_CIRCLE_BISEECT_NEST_EXPORT.json'
+    path = ROOT/'json_examples/CNC'/f'{example}.json'
     data = json.loads(path.read_text())
     main_tree=data['main_tree']
     # Preserve the exact transitive input graph and settings from the example.
@@ -47,7 +51,7 @@ def main():
     main_tree['links']=[link for link in main_tree['links']
                         if link['from_node'] in keep and link['to_node'] in keep]
 
-    tree=bpy.data.node_groups.new('CNC circle Bisect benchmark','SverchCustomTreeType')
+    tree=bpy.data.node_groups.new(f'{example} Bisect benchmark','SverchCustomTreeType')
     try:
         importer=JSONImporter(data)
         importer.import_into_tree(tree)
@@ -65,7 +69,7 @@ def main():
         faces=ensure_min_nesting(original.inputs['edg_pol'].sv_get(),3)
         planes=ensure_min_nesting(original.inputs['cut_matrix'].sv_get(),2)
         assert len(verts)==len(faces)==len(planes)==1
-        assert len(planes[0])==67 and original.inner and original.outer and original.fill
+        assert len(planes[0])==expected_planes and original.inner and original.outer and original.fill
         # Both MK2 engines use identical inputs, flags and output conversion.
         candidate=tree.nodes.new('SvBisectNodeMK2')
         candidate.input_mode='LEGACY'
@@ -93,16 +97,21 @@ def main():
             assert all(len(group)==len(planes[0]) for group in result)
             for v,e,f in zip(*result):
                 assert all(0<=i<len(v) for row in e+f for i in row)
-            return statistics.median(times),tuple(sum(map(len,g)) for g in result)
+            return statistics.median(times),tuple(sum(map(len,g)) for g in result),result
 
+        reference=None
         for engine in ('Legacy BMesh','BMESH','NUMPY'):
             if engine=='Legacy BMesh':
                 fn=legacy
             else:
                 candidate.implementation=engine
                 fn=lambda:candidate.process_data(params)
-            elapsed,counts=run(fn)
-            row=dict(engine=engine,ms=elapsed,planes=len(planes[0]),
+            elapsed,counts,result=run(fn)
+            if engine=='Legacy BMesh':
+                reference=([list(map(list,v)) for v in result[0]],result[1],result[2])
+            elif engine=='BMESH':
+                assert result==reference, 'MK2 BMesh changed the legacy geometry or indexing'
+            row=dict(example=example,engine=engine,ms=elapsed,planes=len(planes[0]),
                      input_vertices=len(verts[0]),input_faces=len(faces[0]),
                      largest_face=max(map(len,faces[0])),
                      output_vertices=counts[0],output_edges=counts[1],output_faces=counts[2])

@@ -104,6 +104,8 @@ jobs:
           if-no-files-found: warn
       - name: CNC circle example benchmark
         run: blender -b --factory-startup --python-exit-code 1 --python tests/benchmark_mesh_bisect_cnc_example_blender.py -- bisect-results/cnc-circle.csv
+      - name: CNC Panno example benchmark
+        run: blender -b --factory-startup --python-exit-code 1 --python tests/benchmark_mesh_bisect_cnc_example_blender.py -- bisect-results/cnc-panno.csv CNC_PANNO
       - name: Benchmark matrix
         if: ${{ !cancelled() && steps.blender-install.outcome == 'success' }}
         run: |

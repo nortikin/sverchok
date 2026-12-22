@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Bisect MK2 with a NumPy default and explicit BMesh alternative."""
 
+from contextlib import contextmanager
 from dataclasses import dataclass
 
 import bpy
@@ -61,6 +62,14 @@ class PlaneCut:
     point: object
     normal: object
     threshold: float
+
+
+@dataclass
+class _BMeshResult:
+    """Native legacy output; convert to arrays only when actually requested."""
+    vertices: list
+    edges: list
+    faces: list
 
 
 def _per_object_values(data, level):
@@ -458,10 +467,69 @@ class SvBisectNodeMK2(SverchCustomTreeNode, bpy.types.Node, SvRecursiveNode):
             if socket.is_linked:
                 socket.sv_set(data)
 
+    def _list_geometry(self, result):
+        if isinstance(result, _BMeshResult):
+            # Legacy BMesh coordinates are tuples. MK2 list output has
+            # always contained lists, so retain that socket data type.
+            return [list(v) for v in result.vertices], result.edges, result.faces
+        return result.vertices.tolist(), result.edges.tolist(), result.faces
+
     def _output(self, result):
-        vertices = result.vertices if self.out_np[0] else result.vertices.tolist()
-        edges = result.edges if self.out_np[1] else result.edges.tolist()
+        if isinstance(result, _BMeshResult):
+            vertices = (np.asarray(result.vertices, dtype=np.float64).reshape(-1, 3)
+                        if self.out_np[0] else [list(v) for v in result.vertices])
+            edges = (np.asarray(result.edges, dtype=np.int64).reshape(-1, 2)
+                     if self.out_np[1] else result.edges)
+        else:
+            vertices = result.vertices if self.out_np[0] else result.vertices.tolist()
+            edges = result.edges if self.out_np[1] else result.edges.tolist()
         return vertices, edges, result.faces
+
+    @staticmethod
+    def _build_bmesh(vertices, edge_pol, edges):
+        from sverchok.utils.sv_bmesh_utils import bmesh_from_pydata
+        if edges is None:
+            geometry = list(edge_pol)
+            wire_edges = [list(g) for g in geometry if len(g) == 2]
+            faces = [list(g) for g in geometry if len(g) >= 3]
+        else:
+            wire_edges, faces = edges, edge_pol
+            if any(len(edge) != 2 for edge in wire_edges):
+                raise ValueError('Edges input requires pairs of indices')
+            if any(len(face) < 3 for face in faces):
+                raise ValueError('Polygons input requires faces with at least three indices')
+        return bmesh_from_pydata(vertices, wire_edges, faces)
+
+    @contextmanager
+    def _prepared_mesh(self, vertices, edge_pol, edges=None,
+                       with_edge_provenance=False, reuse=True):
+        """Own one immutable source mesh for all cuts of an input object."""
+        if not reuse:
+            yield None
+        elif self.implementation == 'NUMPY':
+            yield PreparedBisectMesh(vertices, edge_pol, edges=edges,
+                                     with_edge_provenance=with_edge_provenance)
+        else:
+            bm = self._build_bmesh(vertices, edge_pol, edges)
+            try:
+                yield bm
+            finally:
+                bm.free()
+
+    def _bisect_bmesh(self, bm, pp, pno, inner, outer, threshold):
+        # Keep the original clipping operation and index update order.
+        # Each independent cut owns a copy, never modifies the source.
+        from sverchok.old_nodes.bisect import bisect_bmesh
+        work = bm.copy()
+        try:
+            v, e, f = bisect_bmesh(work, Vector(pp), Vector(pno), outer,
+                                   inner, self.fill, threshold)
+            return _BMeshResult(v, e, f)
+        finally:
+            # The legacy helper frees its input on success, but an
+            # exception before that point must not leak the copy.
+            if work.is_valid:
+                work.free()
 
     def _bisect(self, vertices, edge_pol, cut_mat, prepared=None,
                 with_masks=False, with_provenance=False, edges=None,
@@ -469,40 +537,14 @@ class SvBisectNodeMK2(SverchCustomTreeNode, bpy.types.Node, SvRecursiveNode):
         pp,pno,threshold = self._plane_components(cut_mat)
         inner = self.inner if clear_inner is None else clear_inner
         outer = self.outer if clear_outer is None else clear_outer
+        if self.implementation == 'BMESH':
+            if prepared is not None:
+                return self._bisect_bmesh(prepared, pp, pno, inner, outer, threshold)
+            with self._prepared_mesh(vertices, edge_pol, edges) as bm:
+                return self._bisect_bmesh(bm, pp, pno, inner, outer, threshold)
         options = dict(clear_inner=inner, clear_outer=outer,
                        fill=self.fill, threshold=threshold, with_masks=with_masks,
                        with_provenance=with_provenance, cap_mode=self.cap_mode)
-        if self.implementation == 'BMESH':
-            # Keep the original clipping operation and index update order.
-            # Import the legacy helper only when the alternative is selected.
-            from sverchok.old_nodes.bisect import bisect_bmesh
-            from sverchok.utils.sv_bmesh_utils import bmesh_from_pydata
-            if edges is None:
-                geometry = list(edge_pol)
-                wire_edges = [list(g) for g in geometry if len(g) == 2]
-                faces = [list(g) for g in geometry if len(g) >= 3]
-            else:
-                wire_edges, faces = edges, edge_pol
-                if any(len(edge) != 2 for edge in wire_edges):
-                    raise ValueError('Edges input requires pairs of indices')
-                if any(len(face) < 3 for face in faces):
-                    raise ValueError('Polygons input requires faces with at least three indices')
-            bm = bmesh_from_pydata(vertices, wire_edges, faces)
-            try:
-                # The original node runs bisect on a BMesh copy.
-                work = bm.copy()
-                try:
-                    v, e, f = bisect_bmesh(work, Vector(pp), Vector(pno), outer,
-                                           inner, self.fill, threshold)
-                finally:
-                    # The legacy helper frees its input on success, but an
-                    # exception before that point must not leak the copy.
-                    if work.is_valid:
-                        work.free()
-            finally:
-                bm.free()
-            return BisectResult(np.asarray(v, dtype=np.float64).reshape(-1, 3),
-                                np.asarray(e, dtype=np.int64).reshape(-1, 2), f)
         if prepared is not None:
             return prepared.bisect(pp, pno, **options)
         return bisect_mesh(vertices, edge_pol, pp, pno, edges=edges,
@@ -516,10 +558,13 @@ class SvBisectNodeMK2(SverchCustomTreeNode, bpy.types.Node, SvRecursiveNode):
                                  with_masks, with_provenance, edges=edges,
                                  with_edge_provenance=with_edge_provenance),)
         if self.implementation == 'BMESH':
-            return tuple(self._bisect(vertices, edge_pol, cut_mat, None,
-                                      with_masks, with_provenance, edges=edges,
-                                      clear_inner=inner, clear_outer=outer)
-                         for inner,outer in ((True,False),(False,True)))
+            with self._prepared_mesh(vertices, edge_pol, edges,
+                                     reuse=prepared is None) as local:
+                source = prepared if prepared is not None else local
+                return tuple(self._bisect(vertices, edge_pol, cut_mat, source,
+                                          with_masks, with_provenance, edges=edges,
+                                          clear_inner=inner, clear_outer=outer)
+                             for inner,outer in ((True,False),(False,True)))
         pp,pno,threshold = self._plane_components(cut_mat)
         if prepared is None:
             prepared = PreparedBisectMesh(vertices, edge_pol, edges=edges,
@@ -618,28 +663,28 @@ class SvBisectNodeMK2(SverchCustomTreeNode, bpy.types.Node, SvRecursiveNode):
                 if self.operation == 'BETWEEN' and self.invert:
                     # Union of two disjoint half-spaces, not their intersection.
                     # Both cuts start from the original mesh and retain its IDs.
-                    prepared = (PreparedBisectMesh(
-                        vertices,edge_pol,edges=edges,
-                        with_edge_provenance=with_edge_provenance)
-                        if self.implementation == 'NUMPY' else None)
                     pieces = []
                     local_metadata = [[] for _ in METADATA_OUTPUTS]
-                    for point,normal,threshold,inner,outer in steps:
-                        piece = self._bisect(
-                            vertices,edge_pol,PlaneCut(point,normal,threshold),
-                            prepared=prepared,edges=edges,clear_inner=inner,
-                            clear_outer=outer,with_masks=need_masks,
-                            with_provenance=with_provenance,
-                            with_edge_provenance=with_edge_provenance)
-                        pieces.append(piece)
-                        append_metadata(piece,local_metadata,
-                                        (point,normal,threshold) if with_contours else None)
+                    with self._prepared_mesh(vertices, edge_pol, edges,
+                                             with_edge_provenance) as prepared:
+                        for point,normal,threshold,inner,outer in steps:
+                            piece = self._bisect(
+                                vertices,edge_pol,PlaneCut(point,normal,threshold),
+                                prepared=prepared,edges=edges,clear_inner=inner,
+                                clear_outer=outer,with_masks=need_masks,
+                                with_provenance=with_provenance,
+                                with_edge_provenance=with_edge_provenance)
+                            pieces.append(piece)
+                            append_metadata(piece,local_metadata,
+                                            (point,normal,threshold) if with_contours else None)
                     if self.remove_empty and not any(len(p.vertices) for p in pieces):
                         continue
                     offset = len(pieces[0].vertices)
                     result = BisectResult(
-                        np.concatenate([p.vertices for p in pieces]),
-                        np.concatenate((pieces[0].edges,pieces[1].edges+offset)),
+                        np.concatenate([np.asarray(p.vertices, dtype=np.float64).reshape(-1, 3)
+                                        for p in pieces]),
+                        np.concatenate((np.asarray(pieces[0].edges, dtype=np.int64).reshape(-1, 2),
+                                        np.asarray(pieces[1].edges, dtype=np.int64).reshape(-1, 2)+offset)),
                         pieces[0].faces + [[i+offset for i in f] for f in pieces[1].faces])
                     if with_metadata:
                         for out,data in zip(metadata_out,local_metadata):
@@ -674,33 +719,32 @@ class SvBisectNodeMK2(SverchCustomTreeNode, bpy.types.Node, SvRecursiveNode):
                 local_metadata = [[] for _ in METADATA_OUTPUTS] if with_metadata else None
                 if not hasattr(cut_mats, '__len__'):
                     cut_mats = list(cut_mats)
-                prepared = (PreparedBisectMesh(vertices, edge_pol, edges=edges,
-                                               with_edge_provenance=with_edge_provenance)
-                            if self.implementation == 'NUMPY' and len(cut_mats) > 1
-                            else None)
-                for mat in cut_mats:
-                    for result in self._cut_results(
-                            vertices, edge_pol, mat, prepared,
-                            need_masks, with_provenance, edges=edges,
-                            with_edge_provenance=with_edge_provenance):
-                        if self.remove_empty and not len(result.vertices):
-                            continue
-                        if self.correct_output == 'JOIN':
-                            v, e, f = result.vertices.tolist(), result.edges.tolist(), result.faces
-                        else:
-                            v, e, f = self._output(result)
-                        if self.correct_output == 'FLAT':
-                            verts_out.append(v)
-                            edges_out.append(e)
-                            polys_out.append(f)
-                            append_metadata(result, metadata_out,
-                                            self._plane_components(mat) if with_contours else None)
-                        else:
-                            vs.append(v)
-                            es.append(e)
-                            ps.append(f)
-                            append_metadata(result, local_metadata,
-                                            self._plane_components(mat) if with_contours else None)
+                with self._prepared_mesh(vertices, edge_pol, edges,
+                                         with_edge_provenance,
+                                         reuse=len(cut_mats) > 1) as prepared:
+                    for mat in cut_mats:
+                        for result in self._cut_results(
+                                vertices, edge_pol, mat, prepared,
+                                need_masks, with_provenance, edges=edges,
+                                with_edge_provenance=with_edge_provenance):
+                            if self.remove_empty and not len(result.vertices):
+                                continue
+                            if self.correct_output == 'JOIN':
+                                v, e, f = self._list_geometry(result)
+                            else:
+                                v, e, f = self._output(result)
+                            if self.correct_output == 'FLAT':
+                                verts_out.append(v)
+                                edges_out.append(e)
+                                polys_out.append(f)
+                                append_metadata(result, metadata_out,
+                                                self._plane_components(mat) if with_contours else None)
+                            else:
+                                vs.append(v)
+                                es.append(e)
+                                ps.append(f)
+                                append_metadata(result, local_metadata,
+                                                self._plane_components(mat) if with_contours else None)
                 if self.correct_output == 'NONE':
                     verts_out.append(vs)
                     edges_out.append(es)
