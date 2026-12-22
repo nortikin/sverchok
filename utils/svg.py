@@ -68,14 +68,17 @@ class SvgCurve():
     def __repr__(self):
         return "<SVG Curve>"
 
-    def __init__(self, curve, attributes, node):
+    def __init__(self, curve, attributes, node, cyclic=None):
         self.curve = curve
         self.attributes = attributes
         self.node = node
+        # None retains the legacy node-wide closure behavior.
+        self.cyclic = cyclic
 
     def draw(self, document):
         height = document.height
         scale = document.scale
+        cyclic = self.node.cyclic if self.cyclic is None else self.cyclic
         if isinstance(self.curve, SvLine):
             svg = '<path\n'
             u_min, u_max = self.curve.get_u_bounds()
@@ -88,7 +91,10 @@ class SvgCurve():
 
             x = scale * p2[0]
             y = height - scale * p2[1]
-            svg += f' L {x} {y}" '
+            svg += f' L {x} {y}'
+            if self.cyclic:
+                svg += ' Z'
+            svg += '" '
             svg += end_path(self.attributes, document)
 
         elif hasattr(self.curve, 'to_bezier_segments'):
@@ -99,6 +105,8 @@ class SvgCurve():
                 bezier_points = segment.get_control_points()
                 if last_point != bezier_points[0].tolist():
                     if last_point:
+                        if self.cyclic:
+                            svg += ' Z'
                         svg += '" '
                         svg += end_path(self.attributes, document)
 
@@ -131,14 +139,14 @@ class SvgCurve():
                 else:
                     generic_path(self, height, scale, document)
 
-            if self.node.cyclic:
+            if cyclic:
                 svg += ' Z'
             svg += '" '
             svg += end_path(self.attributes, document)
         else:
             svg = '<path\n'
             svg += generic_path(self, height, scale, document, start=True)
-            if self.node.cyclic:
+            if cyclic:
                 svg += ' Z'
             svg += '" '
             svg += end_path(self.attributes, document)

@@ -21,6 +21,12 @@ Inputs
 - Curve: Base Curve.
 - Commands: Letters to define how to interpret the vertices data. Only in user mode.
 - Fill / Stroke: Fill and Stroke attributes.
+- Cyclic: Close each path with a line segment. Defaults to unchecked. Accepts boolean
+  values (or 0 and 1), with repeat-last matching. For Linear and User modes, use
+  a list such as ``[[True, False, True]]`` to close the first and third paths.
+  For Curve mode, supply one list of booleans per curve group; each boolean
+  controls an individual curve in that group. For a flat list of curves, use the
+  same format as in Linear or User mode. A single value applies to all paths.
 
 
 Commands
@@ -41,7 +47,6 @@ If command Letter is not in the list [L, C, S, Q, T] it will be interpreted as L
 Options
 -------
 
-- Cyclic: Join the end and the beginning of the path with a line segment
 - Samples: Curve Resolution used if curved path is not possible. Only in "Curve" mode
 
 Outputs
