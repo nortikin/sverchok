@@ -86,6 +86,43 @@ class TestPreparedBisect(unittest.TestCase):
                 equal_result(self,core.bisect_mesh(v,f,*args,**kw),
                              prepared.bisect(*args,**kw))
 
+    def test_concave_ngon_triangulation_is_reused_and_invalidated(self):
+        # Large concave caps (like the Boolean face in CNC_CIRCLE...) are
+        # expensive to ear-clip. All crossing planes share the same source
+        # decomposition, but tolerance changes must invalidate it.
+        count = 40
+        theta = np.arange(count) * (2*np.pi/count)
+        radius = np.where(np.arange(count) % 2, .65, 1.)
+        ring = np.column_stack((radius*np.cos(theta), radius*np.sin(theta)))
+        v = np.vstack((np.column_stack((ring,np.full(count,-1.))),
+                       np.column_stack((ring,np.full(count,1.)))))
+        f = [list(reversed(range(count))),list(range(count,2*count))]
+        f += [[i,(i+1)%count,(i+1)%count+count,i+count] for i in range(count)]
+        cases = [((offset,0.,0.),(1.,.04,0.),tolerance)
+                 for offset,tolerance in ((.11,1e-5),(-.13,1e-5),
+                                          (.17,1e-4),(-.21,1e-4))]
+        options = dict(clear_inner=True,clear_outer=True,fill=True,
+                       with_masks=True,with_provenance=True)
+        reference = [core.bisect_mesh(v,f,p,n,threshold=eps,**options)
+                     for p,n,eps in cases]
+        prepared = core.PreparedBisectMesh(v,f)
+        with patch.object(core,'_earclip_face',wraps=core._earclip_face) as earclip:
+            for i,((p,n,eps),expected) in enumerate(zip(cases,reference)):
+                actual = prepared.bisect(p,n,threshold=eps,**options)
+                equal_result(self,expected,actual)
+                for x,y in zip(expected.masks.as_lists(),actual.masks.as_lists()):
+                    self.assertEqual(x,y)
+                for x,y in zip(expected.provenance.as_lists(),actual.provenance.as_lists()):
+                    self.assertEqual(x,y)
+                self.assertEqual(earclip.call_count,2 if i<2 else 4)
+                # Returned polygon and vertex data never alias cached pieces.
+                if actual.faces:
+                    actual.faces[0][:] = [0]
+                    actual.vertices[:] = 99
+            equal_result(self,reference[-1],
+                         prepared.bisect(*cases[-1][:2],threshold=cases[-1][2],**options))
+            self.assertEqual(earclip.call_count,4)
+
     def test_parallel_planes_and_axis_changes(self):
         for v,f in (cube_grid(10), prisms(32,(4,8))):
             prepared = core.PreparedBisectMesh(v,f)

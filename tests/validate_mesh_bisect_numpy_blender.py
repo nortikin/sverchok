@@ -146,6 +146,12 @@ try:
         class LayoutRecorder:
             def __init__(self):
                 self.props = []
+                self.operators = []
+            def operator(self, operator_id, **kwargs):
+                from types import SimpleNamespace
+                op = SimpleNamespace(inputs_mapping=[],outputs_mapping=[])
+                self.operators.append((operator_id,op))
+                return op
             def prop(self, node, prop, **kwargs):
                 self.props.append((prop, kwargs.get('index')))
             def row(self, **kwargs):
@@ -166,6 +172,13 @@ try:
         layout=LayoutRecorder()
         candidate.rclick_menu(None,layout)
         assert ('out_np',0) in layout.props and ('out_np',1) in layout.props
+        old_layout=LayoutRecorder()
+        legacy.rclick_menu(None,old_layout)
+        replacements=[op for operator_id,op in old_layout.operators
+                      if operator_id=='node.sv_replace_node']
+        assert len(replacements)==1
+        assert replacements[0].old_node_name==legacy.name
+        assert replacements[0].new_bl_idname=='SvBisectNodeMK2'
         assert OUTPUT_GROUPS[1][1][0] == 'Face Side'
         assert OUTPUT_GROUPS[1][1][-1] == 'Vertex Source Weights'
         assert all(candidate.outputs[name].hide for name in METADATA_OUTPUTS)

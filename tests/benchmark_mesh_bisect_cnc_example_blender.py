@@ -1,0 +1,117 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""Benchmark Bisect on the actual inputs of the bundled CNC circle example.
+
+Only the upstream nodes of Bisect are imported. The downstream nesting,
+DXF, SVG and spreadsheet nodes (and their optional dependencies) are not
+needed. The Boolean and all plane-generation nodes are evaluated in Blender.
+The timings include mesh preparation and list output conversion, not the
+upstream Boolean or node-tree scheduling. No timing threshold is enforced.
+"""
+import csv
+import json
+from pathlib import Path
+import statistics
+import sys
+import time
+
+import bpy
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0,str(ROOT.parent))
+
+
+def main():
+    output = Path(sys.argv[sys.argv.index('--')+1])
+    output.parent.mkdir(parents=True,exist_ok=True)
+    assert bpy.ops.preferences.addon_enable(module='sverchok') == {'FINISHED'}
+    from sverchok.utils.sv_json_import import JSONImporter
+    from sverchok.core.update_system import SearchTree
+    from sverchok.data_structure import ensure_min_nesting
+    from sverchok.utils.sv_bmesh_utils import bmesh_from_pydata
+
+    path = ROOT/'json_examples/CNC/CNC_CIRCLE_BISEECT_NEST_EXPORT.json'
+    data = json.loads(path.read_text())
+    main_tree=data['main_tree']
+    # Preserve the exact transitive input graph and settings from the example.
+    keep={'Bisect'}
+    while True:
+        ancestors={link['from_node'] for link in main_tree['links']
+                   if link['to_node'] in keep}
+        if ancestors <= keep:
+            break
+        keep.update(ancestors)
+    main_tree['nodes']={name:record for name,record in main_tree['nodes'].items()
+                        if name in keep}
+    for record in main_tree['nodes'].values():
+        record.get('attributes',{}).pop('parent',None)
+    main_tree['links']=[link for link in main_tree['links']
+                        if link['from_node'] in keep and link['to_node'] in keep]
+
+    tree=bpy.data.node_groups.new('CNC circle Bisect benchmark','SverchCustomTreeType')
+    try:
+        importer=JSONImporter(data)
+        importer.import_into_tree(tree)
+        assert not importer.has_fails, importer.fail_massage
+        original=tree.nodes['Bisect']
+        graph=SearchTree(tree)
+        # Its input sockets stay linked even without downstream viewers.
+        for node in graph.sort_nodes(list(tree.nodes)):
+            if node != original:
+                graph.update_node(node,suppress=False)
+        verts=ensure_min_nesting(original.inputs['vertices'].sv_get(),3)
+        faces=ensure_min_nesting(original.inputs['edg_pol'].sv_get(),3)
+        planes=ensure_min_nesting(original.inputs['cut_matrix'].sv_get(),2)
+        assert len(verts)==len(faces)==len(planes)==1
+        assert len(planes[0])==67 and original.inner and original.outer and original.fill
+        # Both MK2 engines use identical inputs, flags and output conversion.
+        candidate=tree.nodes.new('SvBisectNodeMK2')
+        candidate.input_mode='LEGACY'
+        candidate.inner,candidate.outer,candidate.fill=original.inner,original.outer,original.fill
+        candidate.threshold=original.threshold
+        candidate.correct_output=original.correct_output
+        candidate.slice_mode=original.slice_mode
+        params=[verts,faces,planes]
+        rows=[]
+
+        def legacy():
+            bm=bmesh_from_pydata(verts[0],[],faces[0])
+            try:
+                return original.process_data([[bm],planes])
+            finally:
+                bm.free()
+
+        def run(fn):
+            fn()  # warm up
+            times=[]
+            for _ in range(7):
+                start=time.perf_counter_ns()
+                result=fn()[:3]
+                times.append((time.perf_counter_ns()-start)/1e6)
+            assert all(len(group)==len(planes[0]) for group in result)
+            for v,e,f in zip(*result):
+                assert all(0<=i<len(v) for row in e+f for i in row)
+            return statistics.median(times),tuple(sum(map(len,g)) for g in result)
+
+        for engine in ('Legacy BMesh','BMESH','NUMPY'):
+            if engine=='Legacy BMesh':
+                fn=legacy
+            else:
+                candidate.implementation=engine
+                fn=lambda:candidate.process_data(params)
+            elapsed,counts=run(fn)
+            row=dict(engine=engine,ms=elapsed,planes=len(planes[0]),
+                     input_vertices=len(verts[0]),input_faces=len(faces[0]),
+                     largest_face=max(map(len,faces[0])),
+                     output_vertices=counts[0],output_edges=counts[1],output_faces=counts[2])
+            rows.append(row)
+            print(row,flush=True)
+        with output.open('w',newline='') as stream:
+            writer=csv.DictWriter(stream,fieldnames=rows[0].keys())
+            writer.writeheader()
+            writer.writerows(rows)
+    finally:
+        bpy.data.node_groups.remove(tree)
+
+
+if __name__=='__main__':
+    main()

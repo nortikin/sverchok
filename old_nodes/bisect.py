@@ -163,6 +163,9 @@ class SvBisectNode(
         layout.prop(self, 'threshold')
 
     def rclick_menu(self, context, layout):
+        # The default right-click implementation includes node replacement.
+        # This override must explicitly retain it.
+        self.node_replacement_menu(context, layout)
         layout.prop_menu_enum(self, "list_match", text="List Match")
         if not self.slice_mode:
             layout.prop_menu_enum(self, 'correct_output')

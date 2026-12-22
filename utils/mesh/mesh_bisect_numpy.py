@@ -426,6 +426,27 @@ def _earclip_face(face, xyz, tolerance):
                     max(tolerance, 1e-10))
 
 
+def _face_pieces(face_index, face, xyz, tolerance, quad_concave_flags,
+                 cache=None):
+    """Reuse plane-independent decomposition of crossing concave faces."""
+    if len(face) <= 3:
+        return [face]
+    if cache is not None:
+        if cache.get('decomposition_tolerance') != tolerance:
+            cache['decomposition_tolerance'] = tolerance
+            cache['face_pieces'] = {}
+        pieces = cache['face_pieces']
+        if face_index in pieces:
+            return pieces[face_index]
+    concave = (bool(quad_concave_flags[face_index]) if
+               quad_concave_flags is not None and len(face) == 4
+               else _is_concave(face, xyz, tolerance))
+    result = _earclip_face(face, xyz, tolerance) if concave else [face]
+    if cache is not None:
+        pieces[face_index] = result
+    return result
+
+
 def _quad_concavity(xyz, quads, tolerance):
     """Batched scalar-equivalent reflex-corner test for crossing quads."""
     q = xyz[quads]
@@ -862,8 +883,8 @@ class PreparedBisectMesh:
 
     Input coordinates and topology are copied once. Each result owns its
     vertices, edges and polygon lists. Cache unchanged edge topology,
-    polygon-degree groups and plane-independent quad concavity (at the last
-    tolerance), never clipped results.
+    polygon-degree groups and plane-independent face decomposition (at the
+    last tolerance), never clipped results.
     """
 
     def __init__(self, vertices, edge_pol, *, edges=None,
@@ -944,31 +965,28 @@ class PreparedBisectMesh:
                            cap_mode=cap_mode)
 
 
-def _extract_section_surface(half, with_masks, with_provenance):
-    selected = np.flatnonzero(half.masks.cap_faces)
-    if not len(selected):
+def _section_surface_from_cap(cap, coords, sides, signed, cut_pairs,
+                              section_before_fill, with_masks, with_provenance):
+    """Export just generated cap faces, using the original expanded IDs.
+
+    The negative half-space uses a monotonic remapping of retained IDs.
+    Building the same cap directly preserves the previous section ordering
+    while avoiding the discarded half's edges, remapping and metadata.
+    """
+    if not cap:
         return _empty(with_masks, with_provenance)
-    faces = [half.faces[i] for i in selected.tolist()]
-    edges, corners = _face_edges(faces, len(half.vertices))
+    edges, corners = _face_edges(cap, len(coords))
     ids = np.unique(corners)
-    mapping = np.full(len(half.vertices), -1, dtype=np.int64)
+    mapping = np.full(len(coords), -1, dtype=np.int64)
     mapping[ids] = np.arange(len(ids))
-    result = BisectResult(half.vertices[ids], mapping[edges],
-                          _remap_face_indices(faces, corners, mapping))
-    if with_masks:
-        section = {tuple(e) for e in half.edges[half.masks.cut_edges].tolist()}
-        result.masks = BisectMasks(
-            half.masks.cut_vertices[ids],
-            np.asarray([tuple(e) in section for e in edges.tolist()], dtype=bool),
-            half.masks.new_vertices[ids],
-            np.ones(len(faces), dtype=bool),
-            np.zeros(len(faces), dtype=np.int8))
-    if with_provenance:
-        p = half.provenance
-        result.provenance = BisectProvenance(
-            p.original_vertex[ids], p.vertex_sources[ids], p.vertex_factor[ids],
-            p.original_face[selected])
-    return result
+    result = BisectResult(coords[ids], mapping[edges],
+                          _remap_face_indices(cap, corners, mapping))
+    return (_attach_metadata(result, sides, signed, ids, len(cap),
+                             section_before_fill, cut_pairs, [],
+                             with_masks=with_masks,
+                             with_provenance=with_provenance)
+            if with_masks or with_provenance else result)
+
 
 
 def section_surface(vertices, edge_pol, plane_point, plane_normal, *,
@@ -1151,15 +1169,11 @@ def _bisect_prepared(xyz, geometries_array, polys, wire_edges, is_faces,
                      *, unchanged_cache=None, classification_cache=None,
                      with_masks=False, with_provenance=False, split_work=None,
                      cap_mode='NGONS'):
-    if fill and clear_inner and clear_outer:
-        # Reuse the negative half cap, with normal-facing winding and
-        # exact vertex sources, without exporting the discarded half.
-        half = _bisect_prepared(
-            xyz, geometries_array, polys, wire_edges, is_faces,
-            point, normal, threshold, False, True, True,
-            unchanged_cache=unchanged_cache, classification_cache=classification_cache,
-            with_masks=True, with_provenance=with_provenance, cap_mode=cap_mode)
-        return _extract_section_surface(half, with_masks, with_provenance)
+    section_surface = fill and clear_inner and clear_outer
+    if section_surface:
+        # Clip the negative side to identify the exact same new cap faces,
+        # but export only those faces (not the intermediate half-mesh).
+        clear_inner, clear_outer = False, True
     if split_work is None:
         signed = (xyz - point) @ normal
         sides = np.where(signed > threshold, 1, np.where(signed < -threshold, -1, 0))
@@ -1181,6 +1195,9 @@ def _bisect_prepared(xyz, geometries_array, polys, wire_edges, is_faces,
                          max(threshold * 2, 1e-12)):
             unchanged = True
     if unchanged:
+        if section_surface:
+            # There is no newly generated cap on an unchanged half.
+            return _empty(with_masks, with_provenance)
         # Keep-both intentionally preserves face self-edges, whereas
         # single-side output omits them. Cache these variants separately.
         if unchanged_cache is not None and keep_both in unchanged_cache:
@@ -1357,11 +1374,8 @@ def _bisect_prepared(xyz, geometries_array, polys, wire_edges, is_faces,
                 # intervals. Clip its ear triangles rather than introduce
                 # a fictitious edge across the gap.
                 if has_pos and has_neg:
-                    concave = (bool(quad_concave_flags[face_index]) if
-                               quad_concave_flags is not None and len(source_face) == 4
-                               else _is_concave(source_face, xyz, threshold))
-                    pieces = (_earclip_face(source_face, xyz, threshold)
-                              if concave else [source_face])
+                    pieces = _face_pieces(face_index, source_face, xyz, threshold,
+                                          quad_concave_flags, classification_cache)
                     for piece in pieces:
                         clipped = clip(piece, True)
                         for a, b in zip(clipped, clipped[1:] + clipped[:1]):
@@ -1393,11 +1407,8 @@ def _bisect_prepared(xyz, geometries_array, polys, wire_edges, is_faces,
             else:
                 # A concave polygon can intersect the half-plane in disconnected
                 # pieces; Sutherland-Hodgman would otherwise bridge the gaps.
-                concave = (bool(quad_concave_flags[face_index]) if
-                           quad_concave_flags is not None and len(source_face) == 4
-                           else _is_concave(source_face, xyz, threshold))
-                pieces = (_earclip_face(source_face, xyz, threshold)
-                          if concave else [source_face])
+                pieces = _face_pieces(face_index, source_face, xyz, threshold,
+                                      quad_concave_flags, classification_cache)
                 for face in pieces:
                     if not clear_outer:
                         pos = clip(face, True)
@@ -1461,6 +1472,10 @@ def _bisect_prepared(xyz, geometries_array, polys, wire_edges, is_faces,
                     for a,b in zip(face,face[1:]+face[:1])
                     if abs(signed_list[a]) <= threshold and
                     abs(signed_list[b]) <= threshold)
+        if section_surface:
+            return _section_surface_from_cap(
+                cap, coords, sides, signed, cut_pairs, section_before_fill,
+                with_masks, with_provenance)
         for ring in cap:
             faces.append(ring)
             if not batch_topology:

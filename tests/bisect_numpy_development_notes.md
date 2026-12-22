@@ -242,3 +242,30 @@ unless Clean Output is enabled). Both engines use their existing cutting
 routines. Inverted cuts reject overlapping tolerance bands. New tests
 cover complement volume, caps, provenance, both engines, contours,
 output type, reversal, empty results and JSON property persistence.
+
+
+### Real-world concave Boolean mesh: CNC circle example
+
+The bundled `CNC_CIRCLE_BISEECT_NEST_EXPORT.json` example slices a Boolean
+difference with 67 planes, using both Remove flags and Fill. On a local
+Blender 4.3.2 reconstruction (769 vertices, 592 faces, largest face 169
+vertices), profiling showed that repeated ear-clipping of the large
+concave polygon consumed most of the NumPy time. The previous section
+implementation also built and annotated a half-mesh before discarding it.
+
+The prepared mesh now lazily caches the plane-independent decomposition of
+crossing faces for the current tolerance. Filled section extraction exports
+the cap directly from expanded vertex IDs and does not construct discarded
+half-mesh edges/metadata; tests check exact geometry, masks and provenance.
+Ear clipping uses Python float pairs for scalar predicates, retaining the
+same dominant-axis projection, tolerance and ear order.
+
+The reconstructed example's median NumPy N-gon runtime dropped from about
+7.1 s to 0.29 s in local Blender measurements (machine-dependent; not the
+full node graph). BMesh and NumPy can differ in topology: triangulating
+source n-gons for clipping can create additional collinear section vertices.
+
+The Blender CI runs `benchmark_mesh_bisect_cnc_example_blender.py` against
+the actual upstream input graph of the bundled example, without requiring
+the optional downstream export/nesting dependencies. It reports both MK2
+engines and the legacy prepared BMesh path, with no speed assertion.
