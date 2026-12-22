@@ -122,7 +122,7 @@ class SvSvgPathNode(SverchCustomTreeNode, bpy.types.Node):
     bl_icon = 'MESH_CIRCLE'
     sv_icon = 'SV_PATH_SVG'
 
-    replacement_nodes = [('SvSvgPathNodeMk2', None, None)]
+    replacement_nodes = [('SvSvgPathNodeMk3', None, None)]
     modes = [
         ('LIN', 'Linear', '', 0),
         ('USER', 'User', '', 3),
