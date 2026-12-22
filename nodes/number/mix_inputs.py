@@ -254,12 +254,6 @@ class SvMixInputsNode(SverchCustomTreeNode, bpy.types.Node):
         default=0.5, min=0.0, max=1.0,
         update=updateNode)
 
-    for m in input_info.keys():  # create props for input sockets A/B
-        if m != "MATRIX":
-            for l in ['A', 'B']:
-                attr_name = m.lower() + "_" + l.lower()
-                vars()["__annotations__"][attr_name] = make_prop(m, l)
-
     mirror : BoolProperty(
         name="Mirror", description="Mirror the interplation factor",
         default=False, update=updateNode)
@@ -365,6 +359,14 @@ class SvMixInputsNode(SverchCustomTreeNode, bpy.types.Node):
             values.append(v)
 
         self.set_ouputs(values)
+
+
+# props for input sockets A/B, added after the class body: from Python 3.14 (PEP 649) a class body
+# has no __annotations__ dict to write into, and creating one there hides the declared properties
+for m in input_info.keys():
+    if m != "MATRIX":
+        for l in ['A', 'B']:
+            SvMixInputsNode.__annotations__[f"{m.lower()}_{l.lower()}"] = make_prop(m, l)
 
 
 def register():

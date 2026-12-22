@@ -140,12 +140,6 @@ class SvSwitchNodeMK2(SverchCustomTreeNode, bpy.types.Node):
     switch_state: bpy.props.EnumProperty(items=input_items[:2], name="state", default="False", update=update_node)
     socket_number: bpy.props.IntProperty(name="count", min=1, max=10, default=1, update=change_sockets)
 
-    for i in range(10):
-        vars()['__annotations__'][f'A_{i}'] = bpy.props.EnumProperty(items=input_items, name=f'A_{i}', default="True",
-                                                                     update=update_node)
-        vars()['__annotations__'][f'B_{i}'] = bpy.props.EnumProperty(items=input_items, name=f'B_{i}', default="False",
-                                                                     update=update_node)
-
     def sv_init(self, context):
         self.inputs.new("SvStringsSocket", "State").prop_name = 'switch_state'
         self.inputs.new("SvStringsSocket", "A_0").prop_name = 'A_0'
@@ -167,6 +161,15 @@ class SvSwitchNodeMK2(SverchCustomTreeNode, bpy.types.Node):
             for s, a, b in zip(*match_long_repeat([state, data_a, data_b])):
                 out.append(switch_data(s, a, b))
             sock_out.sv_set(out)
+
+
+# A_0..A_9 / B_0..B_9 are added after the class body: from Python 3.14 (PEP 649) a class body
+# has no __annotations__ dict to write into, and creating one there hides the declared properties
+for i in range(10):
+    SvSwitchNodeMK2.__annotations__[f'A_{i}'] = bpy.props.EnumProperty(
+        items=SvSwitchNodeMK2.input_items, name=f'A_{i}', default="True", update=SvSwitchNodeMK2.update_node)
+    SvSwitchNodeMK2.__annotations__[f'B_{i}'] = bpy.props.EnumProperty(
+        items=SvSwitchNodeMK2.input_items, name=f'B_{i}', default="False", update=SvSwitchNodeMK2.update_node)
 
 
 def register():
