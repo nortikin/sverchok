@@ -370,7 +370,7 @@ the polygon colors of the bisected mesh.
    :alt: Node tree showing the weighted interpolation and maximum reconstruction branches
    :target: https://raw.githubusercontent.com/vicdoval/sverchok-examples/gh-pages/assets/previews/Bisect%20-%20Reconstruct%20Vert%20Data_nodes.webp
 
-`Download this example (.json) <https://raw.githubusercontent.com/vicdoval/sverchok-examples/main/json_examples/Examples%20Node%20Studies/Bisect%20-%20Reconstruct%20Vert%20Data.json>`__
+`Download this example (.json) <https://raw.githubusercontent.com/vicdoval/sverchok-examples/main/json_examples/Mesh/CAD/Bisect/Bisect%20-%20Reconstruct%20Vert%20Data.json>`__
 from Sverchok Examples and import it into a Sverchok node tree.
 The example requires Bisect MK2 and the List Item implementation that
 supports nested index lists.
