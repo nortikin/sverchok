@@ -1,0 +1,791 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1">
+<meta name="generator" content="pdoc3 0.11.6">
+<title>sverchok.utils.mesh.mesh_bisect_numpy API documentation</title>
+<meta name="description" content="Blender-independent planar mesh bisect (NumPy only) …">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/10up-sanitize.css/13.0.0/sanitize.min.css" integrity="sha512-y1dtMcuvtTMJc1yPgEqF0ZjQbhnc/bFhyvIyVNb9Zk5mIGtqVaAB1Ttl28su8AvFMOY0EwRbAe+HCLqj6W7/KA==" crossorigin>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/10up-sanitize.css/13.0.0/typography.min.css" integrity="sha512-Y1DYSb995BAfxobCkKepB1BqJJTPrOp3zPL74AWFugHHmmdcvO+C48WLrUOlhGMc0QG7AE3f7gmvvcrmX2fDoA==" crossorigin>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/default.min.css" crossorigin>
+<style>:root{--highlight-color:#fe9}.flex{display:flex !important}body{line-height:1.5em}#content{padding:20px}#sidebar{padding:1.5em;overflow:hidden}#sidebar > *:last-child{margin-bottom:2cm}.http-server-breadcrumbs{font-size:130%;margin:0 0 15px 0}#footer{font-size:.75em;padding:5px 30px;border-top:1px solid #ddd;text-align:right}#footer p{margin:0 0 0 1em;display:inline-block}#footer p:last-child{margin-right:30px}h1,h2,h3,h4,h5{font-weight:300}h1{font-size:2.5em;line-height:1.1em}h2{font-size:1.75em;margin:2em 0 .50em 0}h3{font-size:1.4em;margin:1.6em 0 .7em 0}h4{margin:0;font-size:105%}h1:target,h2:target,h3:target,h4:target,h5:target,h6:target{background:var(--highlight-color);padding:.2em 0}a{color:#058;text-decoration:none;transition:color .2s ease-in-out}a:visited{color:#503}a:hover{color:#b62}.title code{font-weight:bold}h2[id^="header-"]{margin-top:2em}.ident{color:#900;font-weight:bold}pre code{font-size:.8em;line-height:1.4em;padding:1em;display:block}code{background:#f3f3f3;font-family:"DejaVu Sans Mono",monospace;padding:1px 4px;overflow-wrap:break-word}h1 code{background:transparent}pre{border-top:1px solid #ccc;border-bottom:1px solid #ccc;margin:1em 0}#http-server-module-list{display:flex;flex-flow:column}#http-server-module-list div{display:flex}#http-server-module-list dt{min-width:10%}#http-server-module-list p{margin-top:0}.toc ul,#index{list-style-type:none;margin:0;padding:0}#index code{background:transparent}#index h3{border-bottom:1px solid #ddd}#index ul{padding:0}#index h4{margin-top:.6em;font-weight:bold}@media (min-width:200ex){#index .two-column{column-count:2}}@media (min-width:300ex){#index .two-column{column-count:3}}dl{margin-bottom:2em}dl dl:last-child{margin-bottom:4em}dd{margin:0 0 1em 3em}#header-classes + dl > dd{margin-bottom:3em}dd dd{margin-left:2em}dd p{margin:10px 0}.name{background:#eee;font-size:.85em;padding:5px 10px;display:inline-block;min-width:40%}.name:hover{background:#e0e0e0}dt:target .name{background:var(--highlight-color)}.name > span:first-child{white-space:nowrap}.name.class > span:nth-child(2){margin-left:.4em}.inherited{color:#999;border-left:5px solid #eee;padding-left:1em}.inheritance em{font-style:normal;font-weight:bold}.desc h2{font-weight:400;font-size:1.25em}.desc h3{font-size:1em}.desc dt code{background:inherit}.source > summary,.git-link-div{color:#666;text-align:right;font-weight:400;font-size:.8em;text-transform:uppercase}.source summary > *{white-space:nowrap;cursor:pointer}.git-link{color:inherit;margin-left:1em}.source pre{max-height:500px;overflow:auto;margin:0}.source pre code{font-size:12px;overflow:visible;min-width:max-content}.hlist{list-style:none}.hlist li{display:inline}.hlist li:after{content:',\2002'}.hlist li:last-child:after{content:none}.hlist .hlist{display:inline;padding-left:1em}img{max-width:100%}td{padding:0 .5em}.admonition{padding:.1em 1em;margin:1em 0}.admonition-title{font-weight:bold}.admonition.note,.admonition.info,.admonition.important{background:#aef}.admonition.todo,.admonition.versionadded,.admonition.tip,.admonition.hint{background:#dfd}.admonition.warning,.admonition.versionchanged,.admonition.deprecated{background:#fd4}.admonition.error,.admonition.danger,.admonition.caution{background:lightpink}</style>
+<style media="screen and (min-width: 700px)">@media screen and (min-width:700px){#sidebar{width:30%;height:100vh;overflow:auto;position:sticky;top:0}#content{width:70%;max-width:100ch;padding:3em 4em;border-left:1px solid #ddd}pre code{font-size:1em}.name{font-size:1em}main{display:flex;flex-direction:row-reverse;justify-content:flex-end}.toc ul ul,#index ul ul{padding-left:1em}.toc > ul > li{margin-top:.5em}}</style>
+<style media="print">@media print{#sidebar h1{page-break-before:always}.source{display:none}}@media print{*{background:transparent !important;color:#000 !important;box-shadow:none !important;text-shadow:none !important}a[href]:after{content:" (" attr(href) ")";font-size:90%}a[href][title]:after{content:none}abbr[title]:after{content:" (" attr(title) ")"}.ir a:after,a[href^="javascript:"]:after,a[href^="#"]:after{content:""}pre,blockquote{border:1px solid #999;page-break-inside:avoid}thead{display:table-header-group}tr,img{page-break-inside:avoid}img{max-width:100% !important}@page{margin:0.5cm}p,h2,h3{orphans:3;widows:3}h1,h2,h3,h4,h5,h6{page-break-after:avoid}}</style>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js" integrity="sha512-D9gUyxqja7hBtkWpPWGt9wfbfaMGVt9gnyCvYa+jojwwPHLCzUm5i8rpk7vD7wNee9bA35eYIjobYPaQuKS1MQ==" crossorigin></script>
+<script>window.addEventListener('DOMContentLoaded', () => {
+hljs.configure({languages: ['bash', 'css', 'diff', 'graphql', 'ini', 'javascript', 'json', 'plaintext', 'python', 'python-repl', 'rust', 'shell', 'sql', 'typescript', 'xml', 'yaml']});
+hljs.highlightAll();
+/* Collapse source docstrings */
+setTimeout(() => {
+[...document.querySelectorAll('.hljs.language-python > .hljs-string')]
+.filter(el => el.innerHTML.length > 200 && ['"""', "'''"].includes(el.innerHTML.substring(0, 3)))
+.forEach(el => {
+let d = document.createElement('details');
+d.classList.add('hljs-string');
+d.innerHTML = '<summary>"""</summary>' + el.innerHTML.substring(3);
+el.replaceWith(d);
+});
+}, 100);
+})</script>
+</head>
+<body>
+<main>
+<article id="content">
+<header>
+<h1 class="title">Module <code>sverchok.utils.mesh.mesh_bisect_numpy</code></h1>
+</header>
+<section id="section-intro">
+<p>Blender-independent planar mesh bisect (NumPy only).</p>
+<p>Plane clipping preserves polygon faces (including n-gons) rather than
+triangulating them. Intersections are shared by all faces incident to an edge.
+Optional Fill caps closed loops after removing one or both sides. Nested
+loops use even/odd containment; N-gons merges compatible cap triangles.</p>
+</section>
+<section>
+</section>
+<section>
+</section>
+<section>
+<h2 class="section-title" id="header-functions">Functions</h2>
+<dl>
+<dt id="sverchok.utils.mesh.mesh_bisect_numpy.between_plane_steps"><code class="name flex">
+<span>def <span class="ident">between_plane_steps</span></span>(<span>planes, *, invert=False)</span>
+</code></dt>
+<dd>
+<details class="source">
+<summary>
+<span>Expand source code</span>
+</summary>
+<pre><code class="python">def between_plane_steps(planes, *, invert=False):
+    &#34;&#34;&#34;Normalize and order two parallel planes.
+
+    Default steps are successive cuts retaining the slab. With invert=True,
+    the steps are two independent cuts retaining the exterior half-spaces.
+    Apply both inverted steps to the original mesh, not successively.
+    &#34;&#34;&#34;
+    planes = list(planes)
+    if len(planes) != 2:
+        raise ValueError(&#39;Between Planes requires exactly two planes per mesh&#39;)
+    p0,n0,t0 = _plane_parameters(*planes[0])
+    p1,n1,t1 = _plane_parameters(*planes[1])
+    if np.linalg.norm(np.cross(n0,n1)) &gt; 1e-7:
+        raise ValueError(&#39;Between Planes requires parallel plane normals&#39;)
+    distance = float((p1-p0) @ n0)
+    if abs(distance) &lt;= 1e-12:
+        raise ValueError(&#39;Between Planes requires distinct planes&#39;)
+    lower, upper = ((p0,t0),(p1,t1)) if distance &gt; 0 else ((p1,t1),(p0,t0))
+    if invert:
+        if abs(distance) &lt;= lower[1]+upper[1]:
+            raise ValueError(&#39;Inverted Between Planes requires non-overlapping threshold bands&#39;)
+        return [(lower[0],n0,lower[1],False,True),
+                (upper[0],n0,upper[1],True,False)]
+    return [(lower[0],n0,lower[1],True,False),
+            (upper[0],n0,upper[1],False,True)]</code></pre>
+</details>
+<div class="desc"><p>Normalize and order two parallel planes.</p>
+<p>Default steps are successive cuts retaining the slab. With invert=True,
+the steps are two independent cuts retaining the exterior half-spaces.
+Apply both inverted steps to the original mesh, not successively.</p></div>
+</dd>
+<dt id="sverchok.utils.mesh.mesh_bisect_numpy.bisect_mesh"><code class="name flex">
+<span>def <span class="ident">bisect_mesh</span></span>(<span>vertices,<br>edge_pol,<br>plane_point,<br>plane_normal,<br>*,<br>clear_inner=False,<br>clear_outer=False,<br>fill=False,<br>threshold=1e-05,<br>with_masks=False,<br>with_provenance=False,<br>edges=None,<br>cap_mode='NGONS',<br>with_edge_provenance=False)</span>
+</code></dt>
+<dd>
+<details class="source">
+<summary>
+<span>Expand source code</span>
+</summary>
+<pre><code class="python">def bisect_mesh(vertices, edge_pol, plane_point, plane_normal, *,
+                clear_inner=False, clear_outer=False, fill=False, threshold=1e-5,
+                with_masks=False, with_provenance=False, edges=None,
+                cap_mode=&#39;NGONS&#39;, with_edge_provenance=False):
+    &#34;&#34;&#34;Cut a surface mesh with an infinite plane; return vertices/edges/faces.
+
+    ``edge_pol`` accepts either edges (pairs) or faces (3+ indices), like
+    Sverchok&#39;s existing Bisect node. When the separate ``edges`` keyword
+    is supplied, ``edge_pol`` contains polygons only. Polygon boundary edges
+    are inferred; explicit loose edges are preserved and cut with them.
+    ``clear_inner`` removes signed-negative
+    geometry; ``clear_outer`` removes signed-positive geometry. With both
+    enabled only the section remains; Fill adds the generated cap surface
+    instead of the unfilled section edges. With ``with_masks=True``,
+    return aligned section, new-vertex, cap and face-side metadata.
+    With ``with_provenance=True``, return source indices and interpolation
+    factors. With ``with_edge_provenance=True``, return original edge row
+    indices (first occurrence for duplicates), or -1 for generated edges.
+    Without explicit edges, polygon boundary pairs sorted lexicographically
+    define the original edge indices. In a partial explicit edge list, an
+    unlisted polygon edge has index -1. Metadata never changes geometry.
+    With Fill enabled, cap_mode=&#39;TRIANGLES&#39; triangulates only the new caps;
+    &#39;NGONS&#39; merges compatible cap triangles into simple polygons when holes
+    prevent representing a filled region with one polygon.
+    &#34;&#34;&#34;
+    xyz = np.asarray(vertices, dtype=np.float64)
+    edge_origins = {} if with_edge_provenance else None
+    if xyz.size == 0:
+        return _finish_edge_origins(_empty(with_masks, with_provenance),
+                                    edge_origins,with_provenance)
+    if xyz.ndim != 2 or xyz.shape[1] != 3 or not np.isfinite(xyz).all():
+        raise ValueError(&#39;Vertices must be finite Nx3 coordinates&#39;)
+    point, normal, threshold = _plane_parameters(
+        plane_point, plane_normal, threshold)
+    result = _bisect_prepared(
+        xyz, *_prepare_topology(xyz, edge_pol, edges=edges, edge_origins=edge_origins),
+        point, normal, threshold, clear_inner, clear_outer, fill,
+        with_masks=with_masks, with_provenance=with_provenance or with_edge_provenance,
+        cap_mode=cap_mode)
+    return _finish_edge_origins(result,edge_origins,with_provenance)</code></pre>
+</details>
+<div class="desc"><p>Cut a surface mesh with an infinite plane; return vertices/edges/faces.</p>
+<p><code>edge_pol</code> accepts either edges (pairs) or faces (3+ indices), like
+Sverchok's existing Bisect node. When the separate <code>edges</code> keyword
+is supplied, <code>edge_pol</code> contains polygons only. Polygon boundary edges
+are inferred; explicit loose edges are preserved and cut with them.
+<code>clear_inner</code> removes signed-negative
+geometry; <code>clear_outer</code> removes signed-positive geometry. With both
+enabled only the section remains; Fill adds the generated cap surface
+instead of the unfilled section edges. With <code>with_masks=True</code>,
+return aligned section, new-vertex, cap and face-side metadata.
+With <code>with_provenance=True</code>, return source indices and interpolation
+factors. With <code>with_edge_provenance=True</code>, return original edge row
+indices (first occurrence for duplicates), or -1 for generated edges.
+Without explicit edges, polygon boundary pairs sorted lexicographically
+define the original edge indices. In a partial explicit edge list, an
+unlisted polygon edge has index -1. Metadata never changes geometry.
+With Fill enabled, cap_mode='TRIANGLES' triangulates only the new caps;
+'NGONS' merges compatible cap triangles into simple polygons when holes
+prevent representing a filled region with one polygon.</p></div>
+</dd>
+<dt id="sverchok.utils.mesh.mesh_bisect_numpy.bisect_sequence"><code class="name flex">
+<span>def <span class="ident">bisect_sequence</span></span>(<span>vertices,<br>edge_pol,<br>steps,<br>*,<br>edges=None,<br>fill=False,<br>with_masks=False,<br>with_provenance=False,<br>cap_mode='NGONS',<br>with_edge_provenance=False)</span>
+</code></dt>
+<dd>
+<details class="source">
+<summary>
+<span>Expand source code</span>
+</summary>
+<pre><code class="python">def bisect_sequence(vertices, edge_pol, steps, *, edges=None, fill=False,
+                    with_masks=False, with_provenance=False, cap_mode=&#39;NGONS&#39;,
+                    with_edge_provenance=False):
+    &#34;&#34;&#34;Return only the final mesh after successive half-space cuts.
+
+    Steps are (point, normal, threshold, clear_inner, clear_outer).
+    Vertex, edge and face origins refer to the first input mesh. Cut vertex, new
+    vertex and cap masks are cumulative; cut edges and face side describe
+    the last plane. Multi-source weights use sparse original-vertex rows.
+    &#34;&#34;&#34;
+    steps = list(steps)
+    if not steps:
+        raise ValueError(&#39;Sequential requires at least one plane&#39;)
+    if len(steps) == 1:
+        point,normal,threshold,inner,outer = steps[0]
+        return bisect_mesh(vertices,edge_pol,point,normal,edges=edges,
+                           fill=fill,threshold=threshold,clear_inner=inner,
+                           clear_outer=outer,with_masks=with_masks,
+                           with_provenance=with_provenance, cap_mode=cap_mode,
+                           with_edge_provenance=with_edge_provenance)
+    track_origins = with_masks or with_provenance
+    original_vertex = original_face = lineage = None
+    previous_cut_vertices = None
+    original_edge = None
+    for point,normal,threshold,inner,outer in steps:
+        result = bisect_mesh(vertices,edge_pol,point,normal,edges=edges,
+                             fill=fill,threshold=threshold,clear_inner=inner,
+                             clear_outer=outer,
+                             with_masks=with_masks,
+                             with_provenance=track_origins, cap_mode=cap_mode,
+                             with_edge_provenance=with_edge_provenance)
+        if with_edge_provenance:
+            current_edge = result.original_edge
+            if original_edge is not None:
+                kept = current_edge &gt;= 0
+                current_edge[kept] = original_edge[current_edge[kept]]
+            original_edge = current_edge
+        if track_origins:
+            local = result.provenance
+            if with_masks:
+                current = result.masks.cut_vertices
+                cumulative = current.copy()
+                if previous_cut_vertices is not None:
+                    kept = local.original_vertex &gt;= 0
+                    cumulative[kept] |= previous_cut_vertices[local.original_vertex[kept]]
+                previous_cut_vertices = cumulative
+                result.last_cut_vertices = current
+                result.masks.cut_vertices = cumulative
+            if original_vertex is None:
+                original_vertex = local.original_vertex.copy()
+                original_face = local.original_face.copy()
+            else:
+                ov = local.original_vertex.copy()
+                of = local.original_face.copy()
+                kept = ov &gt;= 0
+                ov[kept] = original_vertex[ov[kept]]
+                kept = of &gt;= 0
+                of[kept] = original_face[of[kept]]
+                original_vertex,original_face = ov,of
+            if with_provenance:
+                lineage = _source_rows(local,lineage)
+        vertices,edge_pol,edges = result.vertices,result.faces,result.edges
+    if with_masks:
+        result.masks.new_vertices = original_vertex == -1
+        result.masks.cap_faces = original_face == -1
+    if with_provenance:
+        # Pair interpolation is not representable for more than two sources.
+        # The node rejects pair sockets in that case, rather than emit these
+        # internal sentinel values. weighted_sources remains lossless.
+        pairs = np.full((len(vertices),2),-1,dtype=np.int64)
+        factors = np.full(len(vertices),np.nan,dtype=np.float64)
+        for i,row in enumerate(lineage):
+            if len(row) == 1:
+                pairs[i] = next(iter(row))
+                factors[i] = 0.
+            elif len(row) == 2:
+                pairs[i] = list(row)
+                factors[i] = list(row.values())[1]
+        result.provenance = BisectProvenance(
+            original_vertex,pairs,factors,original_face)
+        result.lineage = lineage
+    else:
+        result.provenance = None
+    return result</code></pre>
+</details>
+<div class="desc"><p>Return only the final mesh after successive half-space cuts.</p>
+<p>Steps are (point, normal, threshold, clear_inner, clear_outer).
+Vertex, edge and face origins refer to the first input mesh. Cut vertex, new
+vertex and cap masks are cumulative; cut edges and face side describe
+the last plane. Multi-source weights use sparse original-vertex rows.</p></div>
+</dd>
+<dt id="sverchok.utils.mesh.mesh_bisect_numpy.section_surface"><code class="name flex">
+<span>def <span class="ident">section_surface</span></span>(<span>vertices,<br>edge_pol,<br>plane_point,<br>plane_normal,<br>*,<br>threshold=1e-05,<br>with_masks=False,<br>with_provenance=False,<br>edges=None,<br>cap_mode='NGONS',<br>with_edge_provenance=False)</span>
+</code></dt>
+<dd>
+<details class="source">
+<summary>
+<span>Expand source code</span>
+</summary>
+<pre><code class="python">def section_surface(vertices, edge_pol, plane_point, plane_normal, *,
+                    threshold=1e-5, with_masks=False, with_provenance=False,
+                    edges=None, cap_mode=&#39;NGONS&#39;, with_edge_provenance=False):
+    return PreparedBisectMesh(vertices, edge_pol, edges=edges,
+                              with_edge_provenance=with_edge_provenance).section_surface(
+        plane_point, plane_normal, threshold=threshold, with_masks=with_masks,
+        with_provenance=with_provenance, cap_mode=cap_mode)</code></pre>
+</details>
+<div class="desc"></div>
+</dd>
+<dt id="sverchok.utils.mesh.mesh_bisect_numpy.split_mesh"><code class="name flex">
+<span>def <span class="ident">split_mesh</span></span>(<span>vertices,<br>edge_pol,<br>plane_point,<br>plane_normal,<br>*,<br>fill=False,<br>threshold=1e-05,<br>with_masks=False,<br>with_provenance=False,<br>edges=None,<br>cap_mode='NGONS',<br>with_edge_provenance=False)</span>
+</code></dt>
+<dd>
+<details class="source">
+<summary>
+<span>Expand source code</span>
+</summary>
+<pre><code class="python">def split_mesh(vertices, edge_pol, plane_point, plane_normal, *,
+               fill=False, threshold=1e-5, with_masks=False,
+               with_provenance=False, edges=None, cap_mode=&#39;NGONS&#39;,
+               with_edge_provenance=False):
+    &#34;&#34;&#34;Split a mesh into independently indexed positive and negative pieces.&#34;&#34;&#34;
+    return PreparedBisectMesh(vertices, edge_pol, edges=edges,
+                              with_edge_provenance=with_edge_provenance).split(
+        plane_point, plane_normal, fill=fill, threshold=threshold,
+        with_masks=with_masks, with_provenance=with_provenance, cap_mode=cap_mode)</code></pre>
+</details>
+<div class="desc"><p>Split a mesh into independently indexed positive and negative pieces.</p></div>
+</dd>
+</dl>
+</section>
+<section>
+<h2 class="section-title" id="header-classes">Classes</h2>
+<dl>
+<dt id="sverchok.utils.mesh.mesh_bisect_numpy.BisectMasks"><code class="flex name class">
+<span>class <span class="ident">BisectMasks</span></span>
+<span>(</span><span>cut_vertices: np.ndarray,<br>cut_edges: np.ndarray,<br>new_vertices: np.ndarray,<br>cap_faces: np.ndarray,<br>face_side: np.ndarray)</span>
+</code></dt>
+<dd>
+<details class="source">
+<summary>
+<span>Expand source code</span>
+</summary>
+<pre><code class="python">@dataclass
+class BisectMasks:
+    &#34;&#34;&#34;Masks aligned to the returned geometry, not the input indices.&#34;&#34;&#34;
+    cut_vertices: np.ndarray
+    cut_edges: np.ndarray
+    new_vertices: np.ndarray
+    cap_faces: np.ndarray
+    face_side: np.ndarray
+
+    def as_lists(self):
+        return tuple(a.tolist() for a in (
+            self.cut_vertices, self.cut_edges, self.new_vertices,
+            self.cap_faces, self.face_side))</code></pre>
+</details>
+<div class="desc"><p>Masks aligned to the returned geometry, not the input indices.</p></div>
+<h3>Instance variables</h3>
+<dl>
+<dt id="sverchok.utils.mesh.mesh_bisect_numpy.BisectMasks.cap_faces"><code class="name">var <span class="ident">cap_faces</span> : numpy.ndarray</code></dt>
+<dd>
+<div class="desc"></div>
+</dd>
+<dt id="sverchok.utils.mesh.mesh_bisect_numpy.BisectMasks.cut_edges"><code class="name">var <span class="ident">cut_edges</span> : numpy.ndarray</code></dt>
+<dd>
+<div class="desc"></div>
+</dd>
+<dt id="sverchok.utils.mesh.mesh_bisect_numpy.BisectMasks.cut_vertices"><code class="name">var <span class="ident">cut_vertices</span> : numpy.ndarray</code></dt>
+<dd>
+<div class="desc"></div>
+</dd>
+<dt id="sverchok.utils.mesh.mesh_bisect_numpy.BisectMasks.face_side"><code class="name">var <span class="ident">face_side</span> : numpy.ndarray</code></dt>
+<dd>
+<div class="desc"></div>
+</dd>
+<dt id="sverchok.utils.mesh.mesh_bisect_numpy.BisectMasks.new_vertices"><code class="name">var <span class="ident">new_vertices</span> : numpy.ndarray</code></dt>
+<dd>
+<div class="desc"></div>
+</dd>
+</dl>
+<h3>Methods</h3>
+<dl>
+<dt id="sverchok.utils.mesh.mesh_bisect_numpy.BisectMasks.as_lists"><code class="name flex">
+<span>def <span class="ident">as_lists</span></span>(<span>self)</span>
+</code></dt>
+<dd>
+<details class="source">
+<summary>
+<span>Expand source code</span>
+</summary>
+<pre><code class="python">def as_lists(self):
+    return tuple(a.tolist() for a in (
+        self.cut_vertices, self.cut_edges, self.new_vertices,
+        self.cap_faces, self.face_side))</code></pre>
+</details>
+<div class="desc"></div>
+</dd>
+</dl>
+</dd>
+<dt id="sverchok.utils.mesh.mesh_bisect_numpy.BisectProvenance"><code class="flex name class">
+<span>class <span class="ident">BisectProvenance</span></span>
+<span>(</span><span>original_vertex: np.ndarray,<br>vertex_sources: np.ndarray,<br>vertex_factor: np.ndarray,<br>original_face: np.ndarray)</span>
+</code></dt>
+<dd>
+<details class="source">
+<summary>
+<span>Expand source code</span>
+</summary>
+<pre><code class="python">@dataclass
+class BisectProvenance:
+    &#34;&#34;&#34;Input indices and interpolation parameters, aligned to output elements.&#34;&#34;&#34;
+    original_vertex: np.ndarray
+    vertex_sources: np.ndarray
+    vertex_factor: np.ndarray
+    original_face: np.ndarray
+
+    def as_lists(self):
+        return tuple(a.tolist() for a in (
+            self.original_vertex, self.vertex_sources,
+            self.vertex_factor, self.original_face))</code></pre>
+</details>
+<div class="desc"><p>Input indices and interpolation parameters, aligned to output elements.</p></div>
+<h3>Instance variables</h3>
+<dl>
+<dt id="sverchok.utils.mesh.mesh_bisect_numpy.BisectProvenance.original_face"><code class="name">var <span class="ident">original_face</span> : numpy.ndarray</code></dt>
+<dd>
+<div class="desc"></div>
+</dd>
+<dt id="sverchok.utils.mesh.mesh_bisect_numpy.BisectProvenance.original_vertex"><code class="name">var <span class="ident">original_vertex</span> : numpy.ndarray</code></dt>
+<dd>
+<div class="desc"></div>
+</dd>
+<dt id="sverchok.utils.mesh.mesh_bisect_numpy.BisectProvenance.vertex_factor"><code class="name">var <span class="ident">vertex_factor</span> : numpy.ndarray</code></dt>
+<dd>
+<div class="desc"></div>
+</dd>
+<dt id="sverchok.utils.mesh.mesh_bisect_numpy.BisectProvenance.vertex_sources"><code class="name">var <span class="ident">vertex_sources</span> : numpy.ndarray</code></dt>
+<dd>
+<div class="desc"></div>
+</dd>
+</dl>
+<h3>Methods</h3>
+<dl>
+<dt id="sverchok.utils.mesh.mesh_bisect_numpy.BisectProvenance.as_lists"><code class="name flex">
+<span>def <span class="ident">as_lists</span></span>(<span>self)</span>
+</code></dt>
+<dd>
+<details class="source">
+<summary>
+<span>Expand source code</span>
+</summary>
+<pre><code class="python">def as_lists(self):
+    return tuple(a.tolist() for a in (
+        self.original_vertex, self.vertex_sources,
+        self.vertex_factor, self.original_face))</code></pre>
+</details>
+<div class="desc"></div>
+</dd>
+</dl>
+</dd>
+<dt id="sverchok.utils.mesh.mesh_bisect_numpy.BisectResult"><code class="flex name class">
+<span>class <span class="ident">BisectResult</span></span>
+<span>(</span><span>vertices: np.ndarray,<br>edges: np.ndarray,<br>faces: list[list[int]],<br>masks: <a title="sverchok.utils.mesh.mesh_bisect_numpy.BisectMasks" href="#sverchok.utils.mesh.mesh_bisect_numpy.BisectMasks">BisectMasks</a> | None = None,<br>provenance: <a title="sverchok.utils.mesh.mesh_bisect_numpy.BisectProvenance" href="#sverchok.utils.mesh.mesh_bisect_numpy.BisectProvenance">BisectProvenance</a> | None = None,<br>lineage: list[dict[int, float]] | None = None,<br>last_cut_vertices: np.ndarray | None = None,<br>original_edge: np.ndarray | None = None)</span>
+</code></dt>
+<dd>
+<details class="source">
+<summary>
+<span>Expand source code</span>
+</summary>
+<pre><code class="python">@dataclass
+class BisectResult:
+    vertices: np.ndarray
+    edges: np.ndarray
+    faces: list[list[int]]
+    masks: BisectMasks | None = None
+    provenance: BisectProvenance | None = None
+    # Generalized interpolation for successive cuts.
+    lineage: list[dict[int, float]] | None = None
+    # Contours still describe the final plane, even when the vertex mask
+    # accumulates all surviving section vertices of successive cuts.
+    last_cut_vertices: np.ndarray | None = None
+    original_edge: np.ndarray | None = None
+
+    def weighted_sources(self):
+        &#34;&#34;&#34;Return (indices, weights), one variable-length list per vertex.&#34;&#34;&#34;
+        rows = _source_rows(self.provenance) if self.lineage is None else self.lineage
+        return ([list(row) for row in rows], [list(row.values()) for row in rows])</code></pre>
+</details>
+<div class="desc"><p>BisectResult(vertices: 'np.ndarray', edges: 'np.ndarray', faces: 'list[list[int]]', masks: 'BisectMasks | None' = None, provenance: 'BisectProvenance | None' = None, lineage: 'list[dict[int, float]] | None' = None, last_cut_vertices: 'np.ndarray | None' = None, original_edge: 'np.ndarray | None' = None)</p></div>
+<h3>Instance variables</h3>
+<dl>
+<dt id="sverchok.utils.mesh.mesh_bisect_numpy.BisectResult.edges"><code class="name">var <span class="ident">edges</span> : numpy.ndarray</code></dt>
+<dd>
+<div class="desc"></div>
+</dd>
+<dt id="sverchok.utils.mesh.mesh_bisect_numpy.BisectResult.faces"><code class="name">var <span class="ident">faces</span> : list[list[int]]</code></dt>
+<dd>
+<div class="desc"></div>
+</dd>
+<dt id="sverchok.utils.mesh.mesh_bisect_numpy.BisectResult.last_cut_vertices"><code class="name">var <span class="ident">last_cut_vertices</span> : numpy.ndarray | None</code></dt>
+<dd>
+<div class="desc"></div>
+</dd>
+<dt id="sverchok.utils.mesh.mesh_bisect_numpy.BisectResult.lineage"><code class="name">var <span class="ident">lineage</span> : list[dict[int, float]] | None</code></dt>
+<dd>
+<div class="desc"></div>
+</dd>
+<dt id="sverchok.utils.mesh.mesh_bisect_numpy.BisectResult.masks"><code class="name">var <span class="ident">masks</span> : <a title="sverchok.utils.mesh.mesh_bisect_numpy.BisectMasks" href="#sverchok.utils.mesh.mesh_bisect_numpy.BisectMasks">BisectMasks</a> | None</code></dt>
+<dd>
+<div class="desc"></div>
+</dd>
+<dt id="sverchok.utils.mesh.mesh_bisect_numpy.BisectResult.original_edge"><code class="name">var <span class="ident">original_edge</span> : numpy.ndarray | None</code></dt>
+<dd>
+<div class="desc"></div>
+</dd>
+<dt id="sverchok.utils.mesh.mesh_bisect_numpy.BisectResult.provenance"><code class="name">var <span class="ident">provenance</span> : <a title="sverchok.utils.mesh.mesh_bisect_numpy.BisectProvenance" href="#sverchok.utils.mesh.mesh_bisect_numpy.BisectProvenance">BisectProvenance</a> | None</code></dt>
+<dd>
+<div class="desc"></div>
+</dd>
+<dt id="sverchok.utils.mesh.mesh_bisect_numpy.BisectResult.vertices"><code class="name">var <span class="ident">vertices</span> : numpy.ndarray</code></dt>
+<dd>
+<div class="desc"></div>
+</dd>
+</dl>
+<h3>Methods</h3>
+<dl>
+<dt id="sverchok.utils.mesh.mesh_bisect_numpy.BisectResult.weighted_sources"><code class="name flex">
+<span>def <span class="ident">weighted_sources</span></span>(<span>self)</span>
+</code></dt>
+<dd>
+<details class="source">
+<summary>
+<span>Expand source code</span>
+</summary>
+<pre><code class="python">def weighted_sources(self):
+    &#34;&#34;&#34;Return (indices, weights), one variable-length list per vertex.&#34;&#34;&#34;
+    rows = _source_rows(self.provenance) if self.lineage is None else self.lineage
+    return ([list(row) for row in rows], [list(row.values()) for row in rows])</code></pre>
+</details>
+<div class="desc"><p>Return (indices, weights), one variable-length list per vertex.</p></div>
+</dd>
+</dl>
+</dd>
+<dt id="sverchok.utils.mesh.mesh_bisect_numpy.PreparedBisectMesh"><code class="flex name class">
+<span>class <span class="ident">PreparedBisectMesh</span></span>
+<span>(</span><span>vertices, edge_pol, *, edges=None, with_edge_provenance=False)</span>
+</code></dt>
+<dd>
+<details class="source">
+<summary>
+<span>Expand source code</span>
+</summary>
+<pre><code class="python">class PreparedBisectMesh:
+    &#34;&#34;&#34;Snapshot of one mesh for independent cuts with multiple planes.
+
+    Input coordinates and topology are copied once. Each result owns its
+    vertices, edges and polygon lists. Cache unchanged edge topology,
+    polygon-degree groups and plane-independent face decomposition (at the
+    last tolerance), never clipped results.
+    &#34;&#34;&#34;
+
+    def __init__(self, vertices, edge_pol, *, edges=None,
+                 with_edge_provenance=False):
+        self._xyz = _validated_vertices(vertices).copy()
+        self._edge_origins = {} if with_edge_provenance else None
+        self._edge_cache = {}
+        self._classification_cache = {}
+        if self._xyz.size:
+            dense, polys, wires, is_faces = _prepare_topology(
+                self._xyz, edge_pol, edges=edges, edge_origins=self._edge_origins)
+            self._topology = (None if dense is None else dense.copy(),
+                              polys, wires, is_faces)
+        else:
+            self._topology = None
+
+    def bisect(self, plane_point, plane_normal, *, clear_inner=False,
+               clear_outer=False, fill=False, threshold=1e-5, with_masks=False,
+               with_provenance=False, cap_mode=&#39;NGONS&#39;):
+        if self._topology is None:
+            return _finish_edge_origins(_empty(with_masks, with_provenance),
+                                        self._edge_origins, with_provenance)
+        point, normal, threshold = _plane_parameters(
+            plane_point, plane_normal, threshold)
+        result = _bisect_prepared(
+            self._xyz, *self._topology, point, normal, threshold,
+            clear_inner, clear_outer, fill, unchanged_cache=self._edge_cache,
+            classification_cache=self._classification_cache, with_masks=with_masks,
+            with_provenance=with_provenance or self._edge_origins is not None,
+            cap_mode=cap_mode)
+        # Some unchanged source polygons are borrowed internally; do not
+        # expose them through mutable Sverchok socket output.
+        result.faces = [face.copy() for face in result.faces]
+        return _finish_edge_origins(result,self._edge_origins,with_provenance)
+
+    def split(self, plane_point, plane_normal, *, fill=False, threshold=1e-5,
+              with_masks=False, with_provenance=False, cap_mode=&#39;NGONS&#39;):
+        &#34;&#34;&#34;Return (positive, negative), each with independent output storage.
+
+        Share plane classification, eligible vectorized clipping and
+        intersection coordinates, retaining the ordinary half-space order.
+        Work is
+        scoped to this call, never cached across different cuts.
+        &#34;&#34;&#34;
+        if self._topology is None:
+            return tuple(_finish_edge_origins(_empty(with_masks, with_provenance),
+                                              self._edge_origins, with_provenance)
+                         for _ in range(2))
+        point, normal, threshold = _plane_parameters(
+            plane_point, plane_normal, threshold)
+        work = _SplitWork(self._xyz, point, normal, threshold)
+        results = []
+        for inner, outer in ((True,False),(False,True)):
+            result = _bisect_prepared(
+                self._xyz, *self._topology, point, normal, threshold,
+                inner, outer, fill, unchanged_cache=self._edge_cache,
+                classification_cache=self._classification_cache,
+                with_masks=with_masks,
+                with_provenance=with_provenance or self._edge_origins is not None,
+                split_work=work, cap_mode=cap_mode)
+            result.faces = [face.copy() for face in result.faces]
+            results.append(_finish_edge_origins(result,self._edge_origins,with_provenance))
+        positive, negative = results
+        if np.shares_memory(positive.vertices, negative.vertices):
+            negative.vertices = negative.vertices.copy()
+        return positive, negative
+
+    def section_surface(self, plane_point, plane_normal, *, threshold=1e-5,
+                        with_masks=False, with_provenance=False, cap_mode=&#39;NGONS&#39;):
+        &#34;&#34;&#34;Return the generated section surface, oriented along the normal.
+
+        Extract only new cap faces of the negative half-space, not any
+        original coplanar faces or loose wires. Open seams yield no faces.
+        &#34;&#34;&#34;
+        return self.bisect(plane_point, plane_normal, clear_inner=True,
+                           clear_outer=True, fill=True, threshold=threshold,
+                           with_masks=with_masks, with_provenance=with_provenance,
+                           cap_mode=cap_mode)</code></pre>
+</details>
+<div class="desc"><p>Snapshot of one mesh for independent cuts with multiple planes.</p>
+<p>Input coordinates and topology are copied once. Each result owns its
+vertices, edges and polygon lists. Cache unchanged edge topology,
+polygon-degree groups and plane-independent face decomposition (at the
+last tolerance), never clipped results.</p></div>
+<h3>Methods</h3>
+<dl>
+<dt id="sverchok.utils.mesh.mesh_bisect_numpy.PreparedBisectMesh.bisect"><code class="name flex">
+<span>def <span class="ident">bisect</span></span>(<span>self,<br>plane_point,<br>plane_normal,<br>*,<br>clear_inner=False,<br>clear_outer=False,<br>fill=False,<br>threshold=1e-05,<br>with_masks=False,<br>with_provenance=False,<br>cap_mode='NGONS')</span>
+</code></dt>
+<dd>
+<details class="source">
+<summary>
+<span>Expand source code</span>
+</summary>
+<pre><code class="python">def bisect(self, plane_point, plane_normal, *, clear_inner=False,
+           clear_outer=False, fill=False, threshold=1e-5, with_masks=False,
+           with_provenance=False, cap_mode=&#39;NGONS&#39;):
+    if self._topology is None:
+        return _finish_edge_origins(_empty(with_masks, with_provenance),
+                                    self._edge_origins, with_provenance)
+    point, normal, threshold = _plane_parameters(
+        plane_point, plane_normal, threshold)
+    result = _bisect_prepared(
+        self._xyz, *self._topology, point, normal, threshold,
+        clear_inner, clear_outer, fill, unchanged_cache=self._edge_cache,
+        classification_cache=self._classification_cache, with_masks=with_masks,
+        with_provenance=with_provenance or self._edge_origins is not None,
+        cap_mode=cap_mode)
+    # Some unchanged source polygons are borrowed internally; do not
+    # expose them through mutable Sverchok socket output.
+    result.faces = [face.copy() for face in result.faces]
+    return _finish_edge_origins(result,self._edge_origins,with_provenance)</code></pre>
+</details>
+<div class="desc"></div>
+</dd>
+<dt id="sverchok.utils.mesh.mesh_bisect_numpy.PreparedBisectMesh.section_surface"><code class="name flex">
+<span>def <span class="ident">section_surface</span></span>(<span>self,<br>plane_point,<br>plane_normal,<br>*,<br>threshold=1e-05,<br>with_masks=False,<br>with_provenance=False,<br>cap_mode='NGONS')</span>
+</code></dt>
+<dd>
+<details class="source">
+<summary>
+<span>Expand source code</span>
+</summary>
+<pre><code class="python">def section_surface(self, plane_point, plane_normal, *, threshold=1e-5,
+                    with_masks=False, with_provenance=False, cap_mode=&#39;NGONS&#39;):
+    &#34;&#34;&#34;Return the generated section surface, oriented along the normal.
+
+    Extract only new cap faces of the negative half-space, not any
+    original coplanar faces or loose wires. Open seams yield no faces.
+    &#34;&#34;&#34;
+    return self.bisect(plane_point, plane_normal, clear_inner=True,
+                       clear_outer=True, fill=True, threshold=threshold,
+                       with_masks=with_masks, with_provenance=with_provenance,
+                       cap_mode=cap_mode)</code></pre>
+</details>
+<div class="desc"><p>Return the generated section surface, oriented along the normal.</p>
+<p>Extract only new cap faces of the negative half-space, not any
+original coplanar faces or loose wires. Open seams yield no faces.</p></div>
+</dd>
+<dt id="sverchok.utils.mesh.mesh_bisect_numpy.PreparedBisectMesh.split"><code class="name flex">
+<span>def <span class="ident">split</span></span>(<span>self,<br>plane_point,<br>plane_normal,<br>*,<br>fill=False,<br>threshold=1e-05,<br>with_masks=False,<br>with_provenance=False,<br>cap_mode='NGONS')</span>
+</code></dt>
+<dd>
+<details class="source">
+<summary>
+<span>Expand source code</span>
+</summary>
+<pre><code class="python">def split(self, plane_point, plane_normal, *, fill=False, threshold=1e-5,
+          with_masks=False, with_provenance=False, cap_mode=&#39;NGONS&#39;):
+    &#34;&#34;&#34;Return (positive, negative), each with independent output storage.
+
+    Share plane classification, eligible vectorized clipping and
+    intersection coordinates, retaining the ordinary half-space order.
+    Work is
+    scoped to this call, never cached across different cuts.
+    &#34;&#34;&#34;
+    if self._topology is None:
+        return tuple(_finish_edge_origins(_empty(with_masks, with_provenance),
+                                          self._edge_origins, with_provenance)
+                     for _ in range(2))
+    point, normal, threshold = _plane_parameters(
+        plane_point, plane_normal, threshold)
+    work = _SplitWork(self._xyz, point, normal, threshold)
+    results = []
+    for inner, outer in ((True,False),(False,True)):
+        result = _bisect_prepared(
+            self._xyz, *self._topology, point, normal, threshold,
+            inner, outer, fill, unchanged_cache=self._edge_cache,
+            classification_cache=self._classification_cache,
+            with_masks=with_masks,
+            with_provenance=with_provenance or self._edge_origins is not None,
+            split_work=work, cap_mode=cap_mode)
+        result.faces = [face.copy() for face in result.faces]
+        results.append(_finish_edge_origins(result,self._edge_origins,with_provenance))
+    positive, negative = results
+    if np.shares_memory(positive.vertices, negative.vertices):
+        negative.vertices = negative.vertices.copy()
+    return positive, negative</code></pre>
+</details>
+<div class="desc"><p>Return (positive, negative), each with independent output storage.</p>
+<p>Share plane classification, eligible vectorized clipping and
+intersection coordinates, retaining the ordinary half-space order.
+Work is
+scoped to this call, never cached across different cuts.</p></div>
+</dd>
+</dl>
+</dd>
+</dl>
+</section>
+</article>
+<nav id="sidebar">
+<div class="toc">
+<ul></ul>
+</div>
+<ul id="index">
+<li><h3>Super-module</h3>
+<ul>
+<li><code><a title="sverchok.utils.mesh" href="index.html">sverchok.utils.mesh</a></code></li>
+</ul>
+</li>
+<li><h3><a href="#header-functions">Functions</a></h3>
+<ul class="">
+<li><code><a title="sverchok.utils.mesh.mesh_bisect_numpy.between_plane_steps" href="#sverchok.utils.mesh.mesh_bisect_numpy.between_plane_steps">between_plane_steps</a></code></li>
+<li><code><a title="sverchok.utils.mesh.mesh_bisect_numpy.bisect_mesh" href="#sverchok.utils.mesh.mesh_bisect_numpy.bisect_mesh">bisect_mesh</a></code></li>
+<li><code><a title="sverchok.utils.mesh.mesh_bisect_numpy.bisect_sequence" href="#sverchok.utils.mesh.mesh_bisect_numpy.bisect_sequence">bisect_sequence</a></code></li>
+<li><code><a title="sverchok.utils.mesh.mesh_bisect_numpy.section_surface" href="#sverchok.utils.mesh.mesh_bisect_numpy.section_surface">section_surface</a></code></li>
+<li><code><a title="sverchok.utils.mesh.mesh_bisect_numpy.split_mesh" href="#sverchok.utils.mesh.mesh_bisect_numpy.split_mesh">split_mesh</a></code></li>
+</ul>
+</li>
+<li><h3><a href="#header-classes">Classes</a></h3>
+<ul>
+<li>
+<h4><code><a title="sverchok.utils.mesh.mesh_bisect_numpy.BisectMasks" href="#sverchok.utils.mesh.mesh_bisect_numpy.BisectMasks">BisectMasks</a></code></h4>
+<ul class="two-column">
+<li><code><a title="sverchok.utils.mesh.mesh_bisect_numpy.BisectMasks.as_lists" href="#sverchok.utils.mesh.mesh_bisect_numpy.BisectMasks.as_lists">as_lists</a></code></li>
+<li><code><a title="sverchok.utils.mesh.mesh_bisect_numpy.BisectMasks.cap_faces" href="#sverchok.utils.mesh.mesh_bisect_numpy.BisectMasks.cap_faces">cap_faces</a></code></li>
+<li><code><a title="sverchok.utils.mesh.mesh_bisect_numpy.BisectMasks.cut_edges" href="#sverchok.utils.mesh.mesh_bisect_numpy.BisectMasks.cut_edges">cut_edges</a></code></li>
+<li><code><a title="sverchok.utils.mesh.mesh_bisect_numpy.BisectMasks.cut_vertices" href="#sverchok.utils.mesh.mesh_bisect_numpy.BisectMasks.cut_vertices">cut_vertices</a></code></li>
+<li><code><a title="sverchok.utils.mesh.mesh_bisect_numpy.BisectMasks.face_side" href="#sverchok.utils.mesh.mesh_bisect_numpy.BisectMasks.face_side">face_side</a></code></li>
+<li><code><a title="sverchok.utils.mesh.mesh_bisect_numpy.BisectMasks.new_vertices" href="#sverchok.utils.mesh.mesh_bisect_numpy.BisectMasks.new_vertices">new_vertices</a></code></li>
+</ul>
+</li>
+<li>
+<h4><code><a title="sverchok.utils.mesh.mesh_bisect_numpy.BisectProvenance" href="#sverchok.utils.mesh.mesh_bisect_numpy.BisectProvenance">BisectProvenance</a></code></h4>
+<ul class="">
+<li><code><a title="sverchok.utils.mesh.mesh_bisect_numpy.BisectProvenance.as_lists" href="#sverchok.utils.mesh.mesh_bisect_numpy.BisectProvenance.as_lists">as_lists</a></code></li>
+<li><code><a title="sverchok.utils.mesh.mesh_bisect_numpy.BisectProvenance.original_face" href="#sverchok.utils.mesh.mesh_bisect_numpy.BisectProvenance.original_face">original_face</a></code></li>
+<li><code><a title="sverchok.utils.mesh.mesh_bisect_numpy.BisectProvenance.original_vertex" href="#sverchok.utils.mesh.mesh_bisect_numpy.BisectProvenance.original_vertex">original_vertex</a></code></li>
+<li><code><a title="sverchok.utils.mesh.mesh_bisect_numpy.BisectProvenance.vertex_factor" href="#sverchok.utils.mesh.mesh_bisect_numpy.BisectProvenance.vertex_factor">vertex_factor</a></code></li>
+<li><code><a title="sverchok.utils.mesh.mesh_bisect_numpy.BisectProvenance.vertex_sources" href="#sverchok.utils.mesh.mesh_bisect_numpy.BisectProvenance.vertex_sources">vertex_sources</a></code></li>
+</ul>
+</li>
+<li>
+<h4><code><a title="sverchok.utils.mesh.mesh_bisect_numpy.BisectResult" href="#sverchok.utils.mesh.mesh_bisect_numpy.BisectResult">BisectResult</a></code></h4>
+<ul class="two-column">
+<li><code><a title="sverchok.utils.mesh.mesh_bisect_numpy.BisectResult.edges" href="#sverchok.utils.mesh.mesh_bisect_numpy.BisectResult.edges">edges</a></code></li>
+<li><code><a title="sverchok.utils.mesh.mesh_bisect_numpy.BisectResult.faces" href="#sverchok.utils.mesh.mesh_bisect_numpy.BisectResult.faces">faces</a></code></li>
+<li><code><a title="sverchok.utils.mesh.mesh_bisect_numpy.BisectResult.last_cut_vertices" href="#sverchok.utils.mesh.mesh_bisect_numpy.BisectResult.last_cut_vertices">last_cut_vertices</a></code></li>
+<li><code><a title="sverchok.utils.mesh.mesh_bisect_numpy.BisectResult.lineage" href="#sverchok.utils.mesh.mesh_bisect_numpy.BisectResult.lineage">lineage</a></code></li>
+<li><code><a title="sverchok.utils.mesh.mesh_bisect_numpy.BisectResult.masks" href="#sverchok.utils.mesh.mesh_bisect_numpy.BisectResult.masks">masks</a></code></li>
+<li><code><a title="sverchok.utils.mesh.mesh_bisect_numpy.BisectResult.original_edge" href="#sverchok.utils.mesh.mesh_bisect_numpy.BisectResult.original_edge">original_edge</a></code></li>
+<li><code><a title="sverchok.utils.mesh.mesh_bisect_numpy.BisectResult.provenance" href="#sverchok.utils.mesh.mesh_bisect_numpy.BisectResult.provenance">provenance</a></code></li>
+<li><code><a title="sverchok.utils.mesh.mesh_bisect_numpy.BisectResult.vertices" href="#sverchok.utils.mesh.mesh_bisect_numpy.BisectResult.vertices">vertices</a></code></li>
+<li><code><a title="sverchok.utils.mesh.mesh_bisect_numpy.BisectResult.weighted_sources" href="#sverchok.utils.mesh.mesh_bisect_numpy.BisectResult.weighted_sources">weighted_sources</a></code></li>
+</ul>
+</li>
+<li>
+<h4><code><a title="sverchok.utils.mesh.mesh_bisect_numpy.PreparedBisectMesh" href="#sverchok.utils.mesh.mesh_bisect_numpy.PreparedBisectMesh">PreparedBisectMesh</a></code></h4>
+<ul class="">
+<li><code><a title="sverchok.utils.mesh.mesh_bisect_numpy.PreparedBisectMesh.bisect" href="#sverchok.utils.mesh.mesh_bisect_numpy.PreparedBisectMesh.bisect">bisect</a></code></li>
+<li><code><a title="sverchok.utils.mesh.mesh_bisect_numpy.PreparedBisectMesh.section_surface" href="#sverchok.utils.mesh.mesh_bisect_numpy.PreparedBisectMesh.section_surface">section_surface</a></code></li>
+<li><code><a title="sverchok.utils.mesh.mesh_bisect_numpy.PreparedBisectMesh.split" href="#sverchok.utils.mesh.mesh_bisect_numpy.PreparedBisectMesh.split">split</a></code></li>
+</ul>
+</li>
+</ul>
+</li>
+</ul>
+</nav>
+</main>
+<footer id="footer">
+<p>Generated by <a href="https://pdoc3.github.io/pdoc" title="pdoc: Python API documentation generator"><cite>pdoc</cite> 0.11.6</a>.</p>
+</footer>
+</body>
+</html>

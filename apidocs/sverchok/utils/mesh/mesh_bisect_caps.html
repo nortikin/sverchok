@@ -1,0 +1,566 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1">
+<meta name="generator" content="pdoc3 0.11.6">
+<title>sverchok.utils.mesh.mesh_bisect_caps API documentation</title>
+<meta name="description" content="NumPy-only triangulation of planar caps with holes …">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/10up-sanitize.css/13.0.0/sanitize.min.css" integrity="sha512-y1dtMcuvtTMJc1yPgEqF0ZjQbhnc/bFhyvIyVNb9Zk5mIGtqVaAB1Ttl28su8AvFMOY0EwRbAe+HCLqj6W7/KA==" crossorigin>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/10up-sanitize.css/13.0.0/typography.min.css" integrity="sha512-Y1DYSb995BAfxobCkKepB1BqJJTPrOp3zPL74AWFugHHmmdcvO+C48WLrUOlhGMc0QG7AE3f7gmvvcrmX2fDoA==" crossorigin>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/default.min.css" crossorigin>
+<style>:root{--highlight-color:#fe9}.flex{display:flex !important}body{line-height:1.5em}#content{padding:20px}#sidebar{padding:1.5em;overflow:hidden}#sidebar > *:last-child{margin-bottom:2cm}.http-server-breadcrumbs{font-size:130%;margin:0 0 15px 0}#footer{font-size:.75em;padding:5px 30px;border-top:1px solid #ddd;text-align:right}#footer p{margin:0 0 0 1em;display:inline-block}#footer p:last-child{margin-right:30px}h1,h2,h3,h4,h5{font-weight:300}h1{font-size:2.5em;line-height:1.1em}h2{font-size:1.75em;margin:2em 0 .50em 0}h3{font-size:1.4em;margin:1.6em 0 .7em 0}h4{margin:0;font-size:105%}h1:target,h2:target,h3:target,h4:target,h5:target,h6:target{background:var(--highlight-color);padding:.2em 0}a{color:#058;text-decoration:none;transition:color .2s ease-in-out}a:visited{color:#503}a:hover{color:#b62}.title code{font-weight:bold}h2[id^="header-"]{margin-top:2em}.ident{color:#900;font-weight:bold}pre code{font-size:.8em;line-height:1.4em;padding:1em;display:block}code{background:#f3f3f3;font-family:"DejaVu Sans Mono",monospace;padding:1px 4px;overflow-wrap:break-word}h1 code{background:transparent}pre{border-top:1px solid #ccc;border-bottom:1px solid #ccc;margin:1em 0}#http-server-module-list{display:flex;flex-flow:column}#http-server-module-list div{display:flex}#http-server-module-list dt{min-width:10%}#http-server-module-list p{margin-top:0}.toc ul,#index{list-style-type:none;margin:0;padding:0}#index code{background:transparent}#index h3{border-bottom:1px solid #ddd}#index ul{padding:0}#index h4{margin-top:.6em;font-weight:bold}@media (min-width:200ex){#index .two-column{column-count:2}}@media (min-width:300ex){#index .two-column{column-count:3}}dl{margin-bottom:2em}dl dl:last-child{margin-bottom:4em}dd{margin:0 0 1em 3em}#header-classes + dl > dd{margin-bottom:3em}dd dd{margin-left:2em}dd p{margin:10px 0}.name{background:#eee;font-size:.85em;padding:5px 10px;display:inline-block;min-width:40%}.name:hover{background:#e0e0e0}dt:target .name{background:var(--highlight-color)}.name > span:first-child{white-space:nowrap}.name.class > span:nth-child(2){margin-left:.4em}.inherited{color:#999;border-left:5px solid #eee;padding-left:1em}.inheritance em{font-style:normal;font-weight:bold}.desc h2{font-weight:400;font-size:1.25em}.desc h3{font-size:1em}.desc dt code{background:inherit}.source > summary,.git-link-div{color:#666;text-align:right;font-weight:400;font-size:.8em;text-transform:uppercase}.source summary > *{white-space:nowrap;cursor:pointer}.git-link{color:inherit;margin-left:1em}.source pre{max-height:500px;overflow:auto;margin:0}.source pre code{font-size:12px;overflow:visible;min-width:max-content}.hlist{list-style:none}.hlist li{display:inline}.hlist li:after{content:',\2002'}.hlist li:last-child:after{content:none}.hlist .hlist{display:inline;padding-left:1em}img{max-width:100%}td{padding:0 .5em}.admonition{padding:.1em 1em;margin:1em 0}.admonition-title{font-weight:bold}.admonition.note,.admonition.info,.admonition.important{background:#aef}.admonition.todo,.admonition.versionadded,.admonition.tip,.admonition.hint{background:#dfd}.admonition.warning,.admonition.versionchanged,.admonition.deprecated{background:#fd4}.admonition.error,.admonition.danger,.admonition.caution{background:lightpink}</style>
+<style media="screen and (min-width: 700px)">@media screen and (min-width:700px){#sidebar{width:30%;height:100vh;overflow:auto;position:sticky;top:0}#content{width:70%;max-width:100ch;padding:3em 4em;border-left:1px solid #ddd}pre code{font-size:1em}.name{font-size:1em}main{display:flex;flex-direction:row-reverse;justify-content:flex-end}.toc ul ul,#index ul ul{padding-left:1em}.toc > ul > li{margin-top:.5em}}</style>
+<style media="print">@media print{#sidebar h1{page-break-before:always}.source{display:none}}@media print{*{background:transparent !important;color:#000 !important;box-shadow:none !important;text-shadow:none !important}a[href]:after{content:" (" attr(href) ")";font-size:90%}a[href][title]:after{content:none}abbr[title]:after{content:" (" attr(title) ")"}.ir a:after,a[href^="javascript:"]:after,a[href^="#"]:after{content:""}pre,blockquote{border:1px solid #999;page-break-inside:avoid}thead{display:table-header-group}tr,img{page-break-inside:avoid}img{max-width:100% !important}@page{margin:0.5cm}p,h2,h3{orphans:3;widows:3}h1,h2,h3,h4,h5,h6{page-break-after:avoid}}</style>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js" integrity="sha512-D9gUyxqja7hBtkWpPWGt9wfbfaMGVt9gnyCvYa+jojwwPHLCzUm5i8rpk7vD7wNee9bA35eYIjobYPaQuKS1MQ==" crossorigin></script>
+<script>window.addEventListener('DOMContentLoaded', () => {
+hljs.configure({languages: ['bash', 'css', 'diff', 'graphql', 'ini', 'javascript', 'json', 'plaintext', 'python', 'python-repl', 'rust', 'shell', 'sql', 'typescript', 'xml', 'yaml']});
+hljs.highlightAll();
+/* Collapse source docstrings */
+setTimeout(() => {
+[...document.querySelectorAll('.hljs.language-python > .hljs-string')]
+.filter(el => el.innerHTML.length > 200 && ['"""', "'''"].includes(el.innerHTML.substring(0, 3)))
+.forEach(el => {
+let d = document.createElement('details');
+d.classList.add('hljs-string');
+d.innerHTML = '<summary>"""</summary>' + el.innerHTML.substring(3);
+el.replaceWith(d);
+});
+}, 100);
+})</script>
+</head>
+<body>
+<main>
+<article id="content">
+<header>
+<h1 class="title">Module <code>sverchok.utils.mesh.mesh_bisect_caps</code></h1>
+</header>
+<section id="section-intro">
+<p>NumPy-only triangulation of planar caps with holes.</p>
+<p>Strictly disjoint simple contours are interpreted by even/odd nesting.
+No new vertices are introduced. A visibility bridge converts each hole to
+a weakly simple ring, then ear clipping and topology/area checks validate
+the triangulation. Invalid/touching contours are rejected, not filled.
+Loaded lazily for nested contours or explicit triangle caps.</p>
+</section>
+<section>
+</section>
+<section>
+</section>
+<section>
+<h2 class="section-title" id="header-functions">Functions</h2>
+<dl>
+<dt id="sverchok.utils.mesh.mesh_bisect_caps.area2"><code class="name flex">
+<span>def <span class="ident">area2</span></span>(<span>poly)</span>
+</code></dt>
+<dd>
+<details class="source">
+<summary>
+<span>Expand source code</span>
+</summary>
+<pre><code class="python">def area2(poly):
+    return float(np.sum(poly[:,0]*np.roll(poly[:,1],-1) -
+                        poly[:,1]*np.roll(poly[:,0],-1)))</code></pre>
+</details>
+<div class="desc"></div>
+</dd>
+<dt id="sverchok.utils.mesh.mesh_bisect_caps.bridge_holes"><code class="name flex">
+<span>def <span class="ident">bridge_holes</span></span>(<span>outer, holes, xy)</span>
+</code></dt>
+<dd>
+<details class="source">
+<summary>
+<span>Expand source code</span>
+</summary>
+<pre><code class="python">def bridge_holes(outer,holes,xy):
+    ring=outer[:]
+    edges=[edge for boundary in [outer]+holes for edge in edge_pairs(boundary)]
+    # Process rightmost holes first. Other holes and previously added
+    # bridges remain visibility obstacles.
+    holes=sorted(holes,key=lambda h:max(xy[i,0] for i in h),reverse=True)
+    for hole in holes:
+        bridge=None
+        counts=Counter(ring)
+        bounds = _edge_bounds(edges, xy)
+        ring_xy = xy[ring]
+        for hpos in sorted(range(len(hole)),key=lambda i:(-xy[hole[i],0],xy[hole[i],1])):
+            h=hole[hpos]
+            distances = np.sum((ring_xy - xy[h])**2, axis=1)
+            candidates=sorted(range(len(ring)),key=lambda i:(
+                counts[ring[i]]!=1,float(distances[i]),i))
+            for opos in candidates:
+                o=ring[opos]
+                # Avoid attaching another bridge to an ambiguous duplicate
+                # occurrence of an earlier bridge endpoint.
+                if counts[o]!=1 or not visible(o,h,edges,xy,bounds):
+                    continue
+                mid=(xy[o]+xy[h])*.5
+                if not inside(mid,outer,xy) or any(inside(mid,k,xy) for k in holes):
+                    continue
+                bridge=(opos,hpos,o,h)
+                break
+            if bridge is not None:
+                break
+        if bridge is None:
+            raise ValueError(&#39;Cannot find a visible bridge for cap hole&#39;)
+        opos,hpos,o,h=bridge
+        cycle=hole[hpos:]+hole[:hpos]
+        ring=ring[:opos+1]+cycle+[h,o]+ring[opos+1:]
+        edges.append((o,h))
+    return ring</code></pre>
+</details>
+<div class="desc"></div>
+</dd>
+<dt id="sverchok.utils.mesh.mesh_bisect_caps.cross"><code class="name flex">
+<span>def <span class="ident">cross</span></span>(<span>a, b, c)</span>
+</code></dt>
+<dd>
+<details class="source">
+<summary>
+<span>Expand source code</span>
+</summary>
+<pre><code class="python">def cross(a, b, c):
+    # Scalar 2D predicates avoid allocating several two-element arrays per
+    # orientation test. Preserve the subtraction/multiplication order.
+    ax, ay = a
+    bx, by = b
+    cx, cy = c
+    return float((bx-ax)*(cy-ay) - (by-ay)*(cx-ax))</code></pre>
+</details>
+<div class="desc"></div>
+</dd>
+<dt id="sverchok.utils.mesh.mesh_bisect_caps.earclip_weak_ring"><code class="name flex">
+<span>def <span class="ident">earclip_weak_ring</span></span>(<span>ring, xy)</span>
+</code></dt>
+<dd>
+<details class="source">
+<summary>
+<span>Expand source code</span>
+</summary>
+<pre><code class="python">def earclip_weak_ring(ring, xy):
+    &#34;&#34;&#34;Clip the first valid ear in the original ring order.
+
+    Cache rejected ears by their reason: a nonconvex corner only needs
+    rechecking if a neighbor changes, and a blocked ear only needs
+    rechecking if its blocking point disappears or a neighbor changes.
+    Positions, not vertex IDs, identify ring entries because bridges
+    deliberately duplicate their endpoint IDs.
+    &#34;&#34;&#34;
+    ids = list(ring)
+    n = len(ids)
+    if n &lt; 3:
+        raise ValueError(&#39;Degenerate cap ring&#39;)
+    points = xy[ids]
+    x, y = points[:, 0], points[:, 1]
+    vertex_ids = np.asarray(ids, dtype=np.intp)
+    prev = [(i-1) % n for i in range(n)]
+    nxt = [(i+1) % n for i in range(n)]
+    active = np.ones(n, dtype=bool)
+    # None = unknown; -1 = degenerate/nonconvex; nonnegative = position
+    # of a point that was inside or on the candidate triangle.
+    blocked = [None] * n
+    head = 0
+    size = n
+    triangles = []
+
+    def blocker(a, b, c):
+        ia, ib, ic = ids[a], ids[b], ids[c]
+        if len({ia, ib, ic}) &lt; 3 or cross(points[a], points[b], points[c]) &lt;= EPS:
+            return -1
+        # The original algorithm excludes every occurrence of each of the
+        # three corner IDs (including the repeated bridge endpoints).
+        mask = active &amp; (vertex_ids != ia) &amp; (vertex_ids != ib) &amp; (vertex_ids != ic)
+        # Intersect the three half-plane predicates in exactly the same
+        # arithmetic order as the original point-in-triangle test.
+        for u, v in ((a,b), (b,c), (c,a)):
+            dx, dy = x[v]-x[u], y[v]-y[u]
+            mask &amp;= dx*(y-y[u])-dy*(x-x[u]) &gt;= -EPS
+            if not np.any(mask):
+                return None
+        return int(np.argmax(mask))
+
+    while size &gt; 3:
+        found = False
+        b = head
+        for _ in range(size):
+            reason = blocked[b]
+            if reason == -1 or (reason is not None and active[reason]):
+                b = nxt[b]
+                continue
+            a, c = prev[b], nxt[b]
+            reason = blocker(a, b, c)
+            blocked[b] = reason
+            if reason is not None:
+                b = nxt[b]
+                continue
+            triangles.append([ids[a], ids[b], ids[c]])
+            active[b] = False
+            nxt[a], prev[c] = c, a
+            blocked[a] = blocked[c] = None
+            if b == head:
+                head = c
+            size -= 1
+            found = True
+            break
+        if not found:
+            raise ValueError(&#39;Cannot triangulate cap with holes; degenerate bridge or contour&#39;)
+
+    remaining = [ids[head], ids[nxt[head]], ids[nxt[nxt[head]]]]
+    if len(set(remaining)) != 3 or cross(*xy[remaining]) &lt;= EPS:
+        raise ValueError(&#39;Degenerate final cap triangle&#39;)
+    triangles.append(remaining)
+    return triangles</code></pre>
+</details>
+<div class="desc"><p>Clip the first valid ear in the original ring order.</p>
+<p>Cache rejected ears by their reason: a nonconvex corner only needs
+rechecking if a neighbor changes, and a blocked ear only needs
+rechecking if its blocking point disappears or a neighbor changes.
+Positions, not vertex IDs, identify ring entries because bridges
+deliberately duplicate their endpoint IDs.</p></div>
+</dd>
+<dt id="sverchok.utils.mesh.mesh_bisect_caps.edge_pairs"><code class="name flex">
+<span>def <span class="ident">edge_pairs</span></span>(<span>ring)</span>
+</code></dt>
+<dd>
+<details class="source">
+<summary>
+<span>Expand source code</span>
+</summary>
+<pre><code class="python">def edge_pairs(ring):
+    return zip(ring, ring[1:]+ring[:1])</code></pre>
+</details>
+<div class="desc"></div>
+</dd>
+<dt id="sverchok.utils.mesh.mesh_bisect_caps.inside"><code class="name flex">
+<span>def <span class="ident">inside</span></span>(<span>p, ring, xy)</span>
+</code></dt>
+<dd>
+<details class="source">
+<summary>
+<span>Expand source code</span>
+</summary>
+<pre><code class="python">def inside(p, ring, xy):
+    return bool(inside_many([p], ring, xy)[0])</code></pre>
+</details>
+<div class="desc"></div>
+</dd>
+<dt id="sverchok.utils.mesh.mesh_bisect_caps.inside_many"><code class="name flex">
+<span>def <span class="ident">inside_many</span></span>(<span>points, ring, xy)</span>
+</code></dt>
+<dd>
+<details class="source">
+<summary>
+<span>Expand source code</span>
+</summary>
+<pre><code class="python">def inside_many(points, ring, xy):
+    &#34;&#34;&#34;Bounded vectorized even/odd ray test, matching the scalar predicate.&#34;&#34;&#34;
+    points = np.asarray(points, dtype=np.float64).reshape(-1, 2)
+    poly = xy[ring]
+    a, b = poly, np.roll(poly, -1, axis=0)
+    # Horizontal edges never cross a horizontal ray.
+    active = a[:, 1] != b[:, 1]
+    a, b = a[active], b[active]
+    result = np.zeros(len(points), dtype=bool)
+    if not len(a):
+        return result
+    delta = b - a
+    chunk = max(1, 65536 // len(a))
+    for start in range(0, len(points), chunk):
+        p = points[start:start + chunk]
+        y = p[:, 1, None]
+        crosses = (a[:, 1] &gt; y) != (b[:, 1] &gt; y)
+        at_x = a[:, 0] + (y - a[:, 1]) * delta[:, 0] / delta[:, 1]
+        result[start:start + len(p)] = np.count_nonzero(
+            crosses &amp; (p[:, 0, None] &lt; at_x), axis=1) % 2 == 1
+    return result</code></pre>
+</details>
+<div class="desc"><p>Bounded vectorized even/odd ray test, matching the scalar predicate.</p></div>
+</dd>
+<dt id="sverchok.utils.mesh.mesh_bisect_caps.intersects"><code class="name flex">
+<span>def <span class="ident">intersects</span></span>(<span>a, b, c, d)</span>
+</code></dt>
+<dd>
+<details class="source">
+<summary>
+<span>Expand source code</span>
+</summary>
+<pre><code class="python">def intersects(a,b,c,d):
+    for axis in (0, 1):
+        if (max(a[axis],b[axis]) &lt; min(c[axis],d[axis])-EPS or
+                max(c[axis],d[axis]) &lt; min(a[axis],b[axis])-EPS):
+            return False
+    ab_c,ab_d=cross(a,b,c),cross(a,b,d)
+    cd_a,cd_b=cross(c,d,a),cross(c,d,b)
+    if ((ab_c &gt; EPS and ab_d &lt; -EPS) or (ab_c &lt; -EPS and ab_d &gt; EPS)) and (
+            (cd_a &gt; EPS and cd_b &lt; -EPS) or (cd_a &lt; -EPS and cd_b &gt; EPS)):
+        return True
+    return (on_segment(a,b,c) or on_segment(a,b,d) or
+            on_segment(c,d,a) or on_segment(c,d,b))</code></pre>
+</details>
+<div class="desc"></div>
+</dd>
+<dt id="sverchok.utils.mesh.mesh_bisect_caps.on_segment"><code class="name flex">
+<span>def <span class="ident">on_segment</span></span>(<span>a, b, p)</span>
+</code></dt>
+<dd>
+<details class="source">
+<summary>
+<span>Expand source code</span>
+</summary>
+<pre><code class="python">def on_segment(a,b,p):
+    return (abs(cross(a,b,p)) &lt;= EPS and
+            min(a[0],b[0])-EPS &lt;= p[0] &lt;= max(a[0],b[0])+EPS and
+            min(a[1],b[1])-EPS &lt;= p[1] &lt;= max(a[1],b[1])+EPS)</code></pre>
+</details>
+<div class="desc"></div>
+</dd>
+<dt id="sverchok.utils.mesh.mesh_bisect_caps.triangulate_cap_faces"><code class="name flex">
+<span>def <span class="ident">triangulate_cap_faces</span></span>(<span>faces, coords, normal)</span>
+</code></dt>
+<dd>
+<details class="source">
+<summary>
+<span>Expand source code</span>
+</summary>
+<pre><code class="python">def triangulate_cap_faces(faces, coords, normal):
+    &#34;&#34;&#34;Triangulate simple cap n-gons without changing boundary IDs/winding.
+
+    Nested caps are already triangulated. Normalize each remaining polygon
+    locally so far-away or differently sized caps do not affect its scale.
+    &#34;&#34;&#34;
+    axis = np.eye(3)[np.argmin(np.abs(normal))]
+    u = np.cross(normal, axis)
+    u /= np.linalg.norm(u)
+    v = np.cross(normal, u)
+    result = []
+    for face in faces:
+        if len(face) == 3:
+            result.append(face)
+            continue
+        p = coords[face] - coords[face[0]]
+        xy = np.column_stack((p @ u, p @ v))
+        scale = float(np.max(np.ptp(xy, axis=0)))
+        if not np.isfinite(scale) or scale &lt;= 0:
+            raise ValueError(&#39;Degenerate cap contour extent&#39;)
+        xy /= scale
+        ring = list(range(len(face)))
+        validate_contours([ring], xy)
+        reverse = area2(xy) &lt; 0
+        for tri in triangulate_region(ring, [], xy):
+            if reverse:
+                tri = tri[::-1]
+            result.append([face[i] for i in tri])
+    return result</code></pre>
+</details>
+<div class="desc"><p>Triangulate simple cap n-gons without changing boundary IDs/winding.</p>
+<p>Nested caps are already triangulated. Normalize each remaining polygon
+locally so far-away or differently sized caps do not affect its scale.</p></div>
+</dd>
+<dt id="sverchok.utils.mesh.mesh_bisect_caps.triangulate_nested_loops"><code class="name flex">
+<span>def <span class="ident">triangulate_nested_loops</span></span>(<span>loops, projected, keep_positive, *, merge_ngons=False)</span>
+</code></dt>
+<dd>
+<details class="source">
+<summary>
+<span>Expand source code</span>
+</summary>
+<pre><code class="python">def triangulate_nested_loops(loops, projected, keep_positive, *, merge_ngons=False):
+    &#34;&#34;&#34;Return original vertex IDs, using even/odd containment depth.&#34;&#34;&#34;
+    ids=[v for ring in loops for v in ring]
+    if len(ids)!=len(set(ids)):
+        raise ValueError(&#39;Cap contours share vertices&#39;)
+    xy=np.concatenate(projected,axis=0).astype(np.float64,copy=True)
+    if not np.isfinite(xy).all():
+        raise ValueError(&#39;Cap contour coordinates must be finite&#39;)
+    xy-=xy[0].copy()
+    scale=float(np.max(np.ptp(xy,axis=0)))
+    if scale&lt;=0 or not np.isfinite(scale):
+        raise ValueError(&#39;Degenerate cap contour extent&#39;)
+    xy/=scale
+    rings=[]
+    start=0
+    for ring in loops:
+        rings.append(list(range(start,start+len(ring))))
+        start+=len(ring)
+    validate_contours(rings,xy)
+    areas=[abs(area2(xy[r])) for r in rings]
+    parents=[]
+    for i,r in enumerate(rings):
+        enclosing=[j for j,s in enumerate(rings)
+                   if areas[j]&gt;areas[i] and inside(xy[r[0]],s,xy)]
+        parents.append(min(enclosing,key=areas.__getitem__) if enclosing else None)
+    depths=[]
+    for parent in parents:
+        depth=0
+        while parent is not None:
+            depth+=1
+            parent=parents[parent]
+        depths.append(depth)
+    result=[]
+    for i,outer in enumerate(rings):
+        if depths[i]%2:
+            continue
+        holes=[rings[j] for j,p in enumerate(parents) if p==i]
+        if holes:
+            faces=triangulate_region(outer,holes,xy)
+            if merge_ngons:
+                try:
+                    from .mesh_planar_dissolve import dissolve_planar_faces
+                except ImportError:
+                    from mesh_planar_dissolve import dissolve_planar_faces
+                faces,_ = dissolve_planar_faces(faces,xy)
+        else:
+            faces=[outer if area2(xy[outer])&gt;0 else outer[::-1]]
+        for face in faces:
+            if keep_positive:
+                face=face[::-1]
+            result.append([ids[v] for v in face])
+    return result</code></pre>
+</details>
+<div class="desc"><p>Return original vertex IDs, using even/odd containment depth.</p></div>
+</dd>
+<dt id="sverchok.utils.mesh.mesh_bisect_caps.triangulate_region"><code class="name flex">
+<span>def <span class="ident">triangulate_region</span></span>(<span>outer, holes, xy)</span>
+</code></dt>
+<dd>
+<details class="source">
+<summary>
+<span>Expand source code</span>
+</summary>
+<pre><code class="python">def triangulate_region(outer,holes,xy):
+    outer=outer if area2(xy[outer])&gt;0 else outer[::-1]
+    holes=[h if area2(xy[h])&lt;0 else h[::-1] for h in holes]
+    triangles=earclip_weak_ring(bridge_holes(outer,holes,xy),xy)
+    # Check every original boundary edge, every internal edge and total area.
+    # An invalid result is never silently returned as a solid cap.
+    expected={core._edge(a,b) for r in [outer]+holes for a,b in edge_pairs(r)}
+    incidence=Counter(core._edge(a,b) for t in triangles for a,b in edge_pairs(t))
+    if ({e for e,n in incidence.items() if n==1}!=expected or
+            any(n not in (1,2) for n in incidence.values())):
+        raise ValueError(&#39;Cap triangulation failed boundary incidence check&#39;)
+    expected_area=area2(xy[outer])+sum(area2(xy[h]) for h in holes)
+    points = xy[np.asarray(triangles, dtype=np.intp)]
+    d, e = points[:, 1] - points[:, 0], points[:, 2] - points[:, 0]
+    areas = d[:, 0]*e[:, 1] - d[:, 1]*e[:, 0]
+    actual_area = float(areas.sum())
+    if (np.any(areas &lt;= EPS) or expected_area &lt;= EPS or
+            not np.isclose(actual_area, expected_area, rtol=1e-9, atol=EPS)):
+        raise ValueError(&#39;Cap triangulation failed area check&#39;)
+    centers = points.mean(axis=1)
+    if (not inside_many(centers, outer, xy).all() or
+            any(inside_many(centers, h, xy).any() for h in holes)):
+        raise ValueError(&#39;Cap triangle outside filled region&#39;)
+    return triangles</code></pre>
+</details>
+<div class="desc"></div>
+</dd>
+<dt id="sverchok.utils.mesh.mesh_bisect_caps.validate_contours"><code class="name flex">
+<span>def <span class="ident">validate_contours</span></span>(<span>rings, xy)</span>
+</code></dt>
+<dd>
+<details class="source">
+<summary>
+<span>Expand source code</span>
+</summary>
+<pre><code class="python">def validate_contours(rings, xy):
+    edges = []
+    for ring in rings:
+        if len(ring) &lt; 3 or len(set(ring)) != len(ring) or abs(area2(xy[ring])) &lt;= EPS:
+            raise ValueError(&#39;Invalid or degenerate cap contour&#39;)
+        edges.extend(edge_pairs(ring))
+    if not edges:
+        return edges
+    pairs = np.asarray(edges, dtype=np.intp)
+    a, b = xy[pairs[:, 0]], xy[pairs[:, 1]]
+    if np.any(np.linalg.norm(a-b, axis=1) &lt;= EPS):
+        raise ValueError(&#39;Coincident cap contour vertices&#39;)
+    low, high = np.minimum(a,b), np.maximum(a,b)
+    for i, j in _candidate_pairs(low, high):
+        for p, q in zip(i.tolist(), j.tolist()):
+            a,b = edges[p]
+            c,d = edges[q]
+            shared = {a,b} &amp; {c,d}
+            if shared:
+                if len(shared) != 1:
+                    raise ValueError(&#39;Repeated cap contour edge&#39;)
+                s = next(iter(shared))
+                u = b if a == s else a
+                v = d if c == s else c
+                if on_segment(xy[s],xy[u],xy[v]) or on_segment(xy[s],xy[v],xy[u]):
+                    raise ValueError(&#39;Overlapping cap contour edges&#39;)
+            elif intersects(xy[a],xy[b],xy[c],xy[d]):
+                raise ValueError(&#39;Intersecting or touching cap contours&#39;)
+    return edges</code></pre>
+</details>
+<div class="desc"></div>
+</dd>
+<dt id="sverchok.utils.mesh.mesh_bisect_caps.visible"><code class="name flex">
+<span>def <span class="ident">visible</span></span>(<span>a, b, edges, xy, bounds=None)</span>
+</code></dt>
+<dd>
+<details class="source">
+<summary>
+<span>Expand source code</span>
+</summary>
+<pre><code class="python">def visible(a, b, edges, xy, bounds=None):
+    if bounds is None:
+        bounds = _edge_bounds(edges, xy)
+    low, high = bounds
+    for j in _overlapping_edges(xy[a], xy[b], low, high).tolist():
+        c, d = edges[j]
+        shared = {a, b} &amp; {c, d}
+        if shared:
+            if len(shared) != 1:
+                return False
+            s = next(iter(shared))
+            p = b if a == s else a
+            q = d if c == s else c
+            if on_segment(xy[s], xy[p], xy[q]) or on_segment(xy[s], xy[q], xy[p]):
+                return False
+        elif intersects(xy[a], xy[b], xy[c], xy[d]):
+            return False
+    return True</code></pre>
+</details>
+<div class="desc"></div>
+</dd>
+</dl>
+</section>
+<section>
+</section>
+</article>
+<nav id="sidebar">
+<div class="toc">
+<ul></ul>
+</div>
+<ul id="index">
+<li><h3>Super-module</h3>
+<ul>
+<li><code><a title="sverchok.utils.mesh" href="index.html">sverchok.utils.mesh</a></code></li>
+</ul>
+</li>
+<li><h3><a href="#header-functions">Functions</a></h3>
+<ul class="">
+<li><code><a title="sverchok.utils.mesh.mesh_bisect_caps.area2" href="#sverchok.utils.mesh.mesh_bisect_caps.area2">area2</a></code></li>
+<li><code><a title="sverchok.utils.mesh.mesh_bisect_caps.bridge_holes" href="#sverchok.utils.mesh.mesh_bisect_caps.bridge_holes">bridge_holes</a></code></li>
+<li><code><a title="sverchok.utils.mesh.mesh_bisect_caps.cross" href="#sverchok.utils.mesh.mesh_bisect_caps.cross">cross</a></code></li>
+<li><code><a title="sverchok.utils.mesh.mesh_bisect_caps.earclip_weak_ring" href="#sverchok.utils.mesh.mesh_bisect_caps.earclip_weak_ring">earclip_weak_ring</a></code></li>
+<li><code><a title="sverchok.utils.mesh.mesh_bisect_caps.edge_pairs" href="#sverchok.utils.mesh.mesh_bisect_caps.edge_pairs">edge_pairs</a></code></li>
+<li><code><a title="sverchok.utils.mesh.mesh_bisect_caps.inside" href="#sverchok.utils.mesh.mesh_bisect_caps.inside">inside</a></code></li>
+<li><code><a title="sverchok.utils.mesh.mesh_bisect_caps.inside_many" href="#sverchok.utils.mesh.mesh_bisect_caps.inside_many">inside_many</a></code></li>
+<li><code><a title="sverchok.utils.mesh.mesh_bisect_caps.intersects" href="#sverchok.utils.mesh.mesh_bisect_caps.intersects">intersects</a></code></li>
+<li><code><a title="sverchok.utils.mesh.mesh_bisect_caps.on_segment" href="#sverchok.utils.mesh.mesh_bisect_caps.on_segment">on_segment</a></code></li>
+<li><code><a title="sverchok.utils.mesh.mesh_bisect_caps.triangulate_cap_faces" href="#sverchok.utils.mesh.mesh_bisect_caps.triangulate_cap_faces">triangulate_cap_faces</a></code></li>
+<li><code><a title="sverchok.utils.mesh.mesh_bisect_caps.triangulate_nested_loops" href="#sverchok.utils.mesh.mesh_bisect_caps.triangulate_nested_loops">triangulate_nested_loops</a></code></li>
+<li><code><a title="sverchok.utils.mesh.mesh_bisect_caps.triangulate_region" href="#sverchok.utils.mesh.mesh_bisect_caps.triangulate_region">triangulate_region</a></code></li>
+<li><code><a title="sverchok.utils.mesh.mesh_bisect_caps.validate_contours" href="#sverchok.utils.mesh.mesh_bisect_caps.validate_contours">validate_contours</a></code></li>
+<li><code><a title="sverchok.utils.mesh.mesh_bisect_caps.visible" href="#sverchok.utils.mesh.mesh_bisect_caps.visible">visible</a></code></li>
+</ul>
+</li>
+</ul>
+</nav>
+</main>
+<footer id="footer">
+<p>Generated by <a href="https://pdoc3.github.io/pdoc" title="pdoc: Python API documentation generator"><cite>pdoc</cite> 0.11.6</a>.</p>
+</footer>
+</body>
+</html>
