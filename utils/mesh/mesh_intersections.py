@@ -102,11 +102,14 @@ def _earclip(face: np.ndarray, coords: np.ndarray, tolerance: float) -> list[lis
     scale = float(np.max(np.ptp(xy, axis=0)))
     area_eps = max((tolerance * max(scale, tolerance)) * 1e-3,
                    32 * np.finfo(float).eps * scale * scale)
+    # The ear search uses scalar predicates; Python float pairs avoid repeated
+    # NumPy scalar extraction for every tested corner of a large n-gon.
+    scalar_xy = xy.tolist()
     while len(remain) > 3:
         found = False
         for pos, q in enumerate(remain):
             p, r = remain[pos - 1], remain[(pos + 1) % len(remain)]
-            a, b, c = xy[p], xy[q], xy[r]
+            a, b, c = scalar_xy[p], scalar_xy[q], scalar_xy[r]
             signed = orientation * _cross2(a, b, c)
             if signed <= area_eps:
                 continue
@@ -114,7 +117,7 @@ def _earclip(face: np.ndarray, coords: np.ndarray, tolerance: float) -> list[lis
             for other in remain:
                 if other in (p, q, r):
                     continue
-                x = xy[other]
+                x = scalar_xy[other]
                 if (orientation * _cross2(a, b, x) >= -area_eps and
                     orientation * _cross2(b, c, x) >= -area_eps and
                     orientation * _cross2(c, a, x) >= -area_eps):

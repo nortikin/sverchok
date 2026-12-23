@@ -1,0 +1,138 @@
+name: Bisect NumPy CI
+
+# Regular regressions run in the shared Sverchok CI via tests/bisect_tests.py.
+# Full geometry suites and performance measurements are opt-in.
+on:
+  workflow_dispatch:
+    inputs:
+      benchmarks:
+        description: Run the extended performance benchmarks
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bisect-numpy-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  OPENBLAS_NUM_THREADS: '1'
+  OMP_NUM_THREADS: '1'
+  MKL_NUM_THREADS: '1'
+  RUN_BENCHMARKS: ${{ inputs.benchmarks }}
+
+jobs:
+  standalone:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: python -m pip install numpy==2.3.4
+      - name: Run all Bisect regression suites
+        run: |
+          set -o pipefail
+          failed=0
+          for test in tests/test_mesh_bisect*.py; do
+            echo "::group::$test"
+            python -B "$test" || failed=1
+            echo "::endgroup::"
+          done
+          exit "$failed"
+      - name: Benchmark multiple planes against independent cuts
+        if: env.RUN_BENCHMARKS == 'true'
+        run: |
+          mkdir -p bisect-results
+          python tests/benchmark_mesh_bisect_prepared.py bisect-results/prepared.csv
+      - name: Benchmark split against two independent half-space cuts
+        if: env.RUN_BENCHMARKS == 'true'
+        run: |
+          mkdir -p bisect-results
+          python tests/benchmark_mesh_bisect_split.py bisect-results/split.csv
+      - uses: actions/upload-artifact@v4
+        if: always() && env.RUN_BENCHMARKS == 'true'
+        with:
+          name: bisect-prepared
+          path: bisect-results/
+          if-no-files-found: warn
+
+  blender:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: ~/blender-ci/blender-4.5.0-linux-x64
+          key: blender-4.5.0-linux-x64-v1
+      - name: Install Blender 4.5 LTS
+        id: blender-install
+        run: |
+          mkdir -p "$HOME/blender-ci"
+          if ! test -x "$HOME/blender-ci/blender-4.5.0-linux-x64/blender"; then
+            archive=blender-4.5.0-linux-x64.tar.xz
+            downloaded=false
+            for host in https://mirror.blender.org/release https://download.blender.org/release https://mirror.nju.edu.cn/blender/release; do
+              if curl --fail --location --retry 2 --connect-timeout 20 --max-time 240 "$host/Blender4.5/$archive" -o "/tmp/$archive" && tar -tJf "/tmp/$archive" > /dev/null; then
+                downloaded=true
+                break
+              fi
+            done
+            test "$downloaded" = true
+            tar -xf "/tmp/$archive" -C "$HOME/blender-ci"
+          fi
+          echo "$HOME/blender-ci/blender-4.5.0-linux-x64" >> "$GITHUB_PATH"
+          sudo apt-get update
+          sudo apt-get install -y libgl1 libx11-6 libxi6 libxrender1 libxkbcommon0 libsm6 libxxf86vm1
+      - name: Node registration and processing
+        run: blender -b --factory-startup --python-exit-code 1 --python tests/validate_mesh_bisect_numpy_blender.py
+      - name: Bisect JSON round-trip regression
+        run: blender -b --factory-startup --python-exit-code 1 --python tests/generate_bisect_numpy_examples.py -- "$RUNNER_TEMP/bisect-roundtrip"
+      - name: CNC circle geometry and timing smoke test
+        if: env.RUN_BENCHMARKS == 'true'
+        run: blender -b --factory-startup --python-exit-code 1 --python tests/benchmark_mesh_bisect_cnc_example_blender.py -- bisect-results/cnc-circle.csv
+      - name: CNC Panno geometry and timing smoke test
+        if: env.RUN_BENCHMARKS == 'true'
+        run: blender -b --factory-startup --python-exit-code 1 --python tests/benchmark_mesh_bisect_cnc_example_blender.py -- bisect-results/cnc-panno.csv CNC_PANNO
+      - name: Benchmark matrix
+        if: ${{ !cancelled() && env.RUN_BENCHMARKS == 'true' && steps.blender-install.outcome == 'success' }}
+        run: |
+          mkdir -p bisect-results
+          blender -b --factory-startup --python-exit-code 1 --python tests/benchmark_mesh_bisect_matrix.py -- --sizes 4,20,40 --runs 7 --csv bisect-results/benchmark.csv
+      - name: Report benchmark results
+        if: ${{ !cancelled() && env.RUN_BENCHMARKS == 'true' && steps.blender-install.outcome == 'success' }}
+        run: |
+          python3 - <<'PY'
+          import csv, statistics, os
+          from collections import Counter
+          with open('bisect-results/benchmark.csv', newline='') as f:
+              rows = list(csv.DictReader(f))
+          statuses = Counter(r['geometry_check'] for r in rows)
+          ratios = [float(r['numpy_over_bmesh']) for r in rows
+                    if r['geometry_check'] == 'BASIC_OK' and r['numpy_over_bmesh']]
+          summary = [f'Cases: {len(rows)} / 48', f'Geometry checks: {dict(statuses)}']
+          if ratios:
+              summary += [f'Median NumPy/BMesh: {statistics.median(ratios):.3f}',
+                          f'NumPy faster: {sum(r < 1 for r in ratios)}/{len(ratios)}']
+          print('\n'.join(summary))
+          with open(os.environ['GITHUB_STEP_SUMMARY'], 'a') as f:
+              f.write('\n'.join(summary) + '\n')
+          if len(rows) != 48 or statuses['BASIC_OK'] != 48:
+              raise SystemExit('Incomplete or mismatched benchmark')
+          PY
+      - name: Multiple planes vs BMesh
+        if: ${{ !cancelled() && env.RUN_BENCHMARKS == 'true' && steps.blender-install.outcome == 'success' }}
+        run: blender -b --factory-startup --python-exit-code 1 --python tests/benchmark_mesh_bisect_multiplane_blender.py -- bisect-results/multiplane.csv
+      - name: Nested caps vs BMesh
+        if: ${{ !cancelled() && env.RUN_BENCHMARKS == 'true' && steps.blender-install.outcome == 'success' }}
+        run: blender -b --factory-startup --python-exit-code 1 --python tests/benchmark_mesh_bisect_nested_caps.py -- bisect-results/nested-caps.csv
+      - uses: actions/upload-artifact@v4
+        if: always() && env.RUN_BENCHMARKS == 'true'
+        with:
+          name: bisect-benchmark
+          path: bisect-results/
+          if-no-files-found: warn

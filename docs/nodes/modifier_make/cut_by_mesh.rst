@@ -204,7 +204,7 @@ See also
 --------
 
 * :doc:`Mesh Intersection </nodes/modifier_make/mesh_intersection>`
-* :doc:`Bisect </nodes/modifier_make/bisect>`
+* :doc:`Bisect MK2 </nodes/modifier_make/bisect_mk2>`
 * :doc:`Cut Object by Surface </nodes/modifier_make/cut_object_by_surface>`
 
 Known case: a planar cutter passing exactly through existing mesh A edges

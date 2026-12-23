@@ -1,5 +1,13 @@
-Bisect
-======
+:orphan:
+
+Bisect (legacy)
+===============
+
+.. note::
+
+   This page describes the original BMesh-only node retained for existing
+   trees. For new trees and the NumPy engine, see
+   :doc:`Bisect MK2 </nodes/modifier_make/bisect_mk2>`.
 
 .. image:: https://user-images.githubusercontent.com/14288520/198821589-833a940d-ffd1-43fc-85eb-8bf46cca7fa3.png
   :target: https://user-images.githubusercontent.com/14288520/198821589-833a940d-ffd1-43fc-85eb-8bf46cca7fa3.png

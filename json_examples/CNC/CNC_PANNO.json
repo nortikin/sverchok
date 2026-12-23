@@ -5,10 +5,10 @@
       "Frame": {
         "attributes": {
           "location": [
-            -547.0574340820312,
-            204.78759765625
+            -2247.0,
+            433.5
           ],
-          "height": 439.0,
+          "height": 439.5,
           "width": 1256.0,
           "label": "field",
           "color": [
@@ -23,10 +23,10 @@
       "Frame.001": {
         "attributes": {
           "location": [
-            -673.7312622070312,
-            325.0784912109375
+            -1423.0,
+            -68.0
           ],
-          "height": 472.0,
+          "height": 477.5,
           "width": 560.0,
           "label": "initial surface",
           "color": [
@@ -41,11 +41,11 @@
       "Frame.002": {
         "attributes": {
           "location": [
-            -319.84234619140625,
-            -53.864864349365234
+            -703.9224853515625,
+            120.0
           ],
-          "height": 294.0,
-          "width": 613.9224853515625,
+          "height": 325.0,
+          "width": 610.9224853515625,
           "label": "making top",
           "color": [
             0.980430006980896,
@@ -59,11 +59,11 @@
       "Frame.003": {
         "attributes": {
           "location": [
-            -273.0513610839844,
-            -28.251087188720703
+            36.5,
+            376.0
           ],
-          "height": 732.0,
-          "width": 1333.0,
+          "height": 733.0,
+          "width": 1333.5,
           "label": "making bottom",
           "color": [
             1.0,
@@ -77,11 +77,11 @@
       "Frame.004": {
         "attributes": {
           "location": [
-            -345.42083740234375,
-            74.20722961425781
+            1408.5,
+            293.5
           ],
-          "height": 532.0,
-          "width": 842.0,
+          "height": 616.5,
+          "width": 843.0,
           "label": "total mesh",
           "color": [
             1.0,
@@ -95,10 +95,10 @@
       "Frame.005": {
         "attributes": {
           "location": [
-            -720.0,
-            -237.0
+            1060.0,
+            -364.5
           ],
-          "height": 417.0,
+          "height": 417.5,
           "width": 1200.0,
           "label": "matrix for bisect",
           "color": [
@@ -113,10 +113,10 @@
       "Frame.006": {
         "attributes": {
           "location": [
-            -150.16033935546875,
-            55.08168411254883
+            2357.5,
+            614.5
           ],
-          "height": 1147.0,
+          "height": 1177.5,
           "width": 582.0,
           "label": "panno",
           "color": [
@@ -131,11 +131,11 @@
       "Frame.007": {
         "attributes": {
           "location": [
-            -591.152587890625,
-            -69.03903198242188
+            3010.0,
+            198.5
           ],
-          "height": 787.0,
-          "width": 773.999755859375,
+          "height": 788.5,
+          "width": 774.5,
           "label": "2d",
           "color": [
             0.9943221807479858,
@@ -149,11 +149,11 @@
       "Frame.008": {
         "attributes": {
           "location": [
-            -91.44577026367188,
-            68.74293518066406
+            -2599.5,
+            -53.0
           ],
-          "height": 901.0,
-          "width": 1148.0,
+          "height": 901.5,
+          "width": 1149.0,
           "label": "curve shape",
           "color": [
             0.0,
@@ -168,7 +168,7 @@
         "attributes": {
           "location": [
             -1367.0498046875,
-            116.40043640136719
+            116.40045166015625
           ],
           "label": "REL height",
           "parent": {
@@ -179,8 +179,8 @@
         "properties": {
           "float_": 0.019999999552965164,
           "draw_3dpanel": true,
-          "float_max": 0.15000000596046448,
-          "float_min": 0.004999999888241291
+          "float_min": 0.004999999888241291,
+          "float_max": 0.15000000596046448
         },
         "inputs": {
           "Float": {
@@ -205,8 +205,8 @@
       "A Number.001": {
         "attributes": {
           "location": [
-            645.2704162597656,
-            -90.97227478027344
+            645.2703857421875,
+            -90.9722900390625
           ],
           "label": "thick",
           "parent": {
@@ -217,8 +217,8 @@
         "properties": {
           "float_": -0.15000000596046448,
           "draw_3dpanel": true,
-          "float_max": 0.10000000149011612,
-          "float_min": -0.30000001192092896
+          "float_min": -0.30000001192092896,
+          "float_max": 0.10000000149011612
         },
         "inputs": {
           "Float": {
@@ -255,8 +255,8 @@
         "properties": {
           "float_": 8.0,
           "draw_3dpanel": true,
-          "float_max": 15.0,
-          "float_min": -15.0
+          "float_min": -15.0,
+          "float_max": 15.0
         },
         "inputs": {
           "Float": {
@@ -293,8 +293,8 @@
         "properties": {
           "int_": 30,
           "draw_3dpanel": true,
-          "int_max": 100,
           "int_min": 3,
+          "int_max": 100,
           "selected_mode": "int"
         },
         "inputs": {
@@ -320,8 +320,8 @@
       "A Number.004": {
         "attributes": {
           "location": [
-            -2547.083221435547,
-            -418.3865203857422
+            -2547.083251953125,
+            -418.38653564453125
           ],
           "label": "dencity",
           "parent": {
@@ -332,8 +332,8 @@
         "properties": {
           "int_": 50,
           "draw_3dpanel": true,
-          "int_max": 300,
           "int_min": 50,
+          "int_max": 300,
           "selected_mode": "int"
         },
         "inputs": {
@@ -359,8 +359,8 @@
       "A Number.005": {
         "attributes": {
           "location": [
-            -2217.2031860351562,
-            103.84981536865234
+            -2217.203125,
+            103.84982299804688
           ],
           "label": "freq",
           "parent": {
@@ -371,8 +371,8 @@
         "properties": {
           "float_": 50.0,
           "draw_3dpanel": true,
-          "float_max": 100.0,
-          "float_min": 20.0
+          "float_min": 20.0,
+          "float_max": 100.0
         },
         "inputs": {
           "Float": {
@@ -410,10 +410,10 @@
           "float_": -0.800000011920929,
           "int_": 100,
           "draw_3dpanel": true,
-          "float_max": 3.0,
-          "float_min": -3.0,
+          "int_min": 3,
           "int_max": 100,
-          "int_min": 3
+          "float_min": -3.0,
+          "float_max": 3.0
         },
         "inputs": {
           "Float": {
@@ -451,10 +451,10 @@
           "float_": 1.600000023841858,
           "int_": 100,
           "draw_3dpanel": true,
-          "float_max": 3.0,
-          "float_min": -3.0,
+          "int_min": 3,
           "int_max": 100,
-          "int_min": 3
+          "float_min": -3.0,
+          "float_max": 3.0
         },
         "inputs": {
           "Float": {
@@ -479,7 +479,7 @@
       "Attractor Field": {
         "attributes": {
           "location": [
-            -1984.0442504882812,
+            -1984.044189453125,
             392.6043701171875
           ],
           "color": [
@@ -494,9 +494,9 @@
           }
         },
         "properties": {
+          "falloff_type": "sharp",
           "amplitude": 70.0,
           "coefficient": 3.0,
-          "falloff_type": "sharp",
           "merge_mode": "SEP"
         },
         "inputs": {
@@ -579,67 +579,11 @@
         },
         "bl_idname": "SvAttractorFieldNodeMk2"
       },
-      "Bisect": {
-        "attributes": {
-          "location": [
-            2387.5005493164062,
-            103.89547729492188
-          ],
-          "parent": {
-            "type": "NODE",
-            "value": "Frame.006"
-          }
-        },
-        "properties": {
-          "fill": true,
-          "inner": true,
-          "outer": true
-        },
-        "inputs": {
-          "vertices": {
-            "bl_idname": "SvVerticesSocket",
-            "name": "vertices",
-            "properties": {
-              "is_mandatory": true
-            }
-          },
-          "edg_pol": {
-            "bl_idname": "SvStringsSocket",
-            "name": "edg_pol",
-            "properties": {
-              "is_mandatory": true
-            }
-          },
-          "cut_matrix": {
-            "bl_idname": "SvMatrixSocket",
-            "name": "cut_matrix",
-            "properties": {
-              "nesting_level": 2,
-              "default_mode": "MATRIX"
-            }
-          }
-        },
-        "outputs": {
-          "vertices": {
-            "bl_idname": "SvVerticesSocket",
-            "name": "vertices"
-          },
-          "edges": {
-            "bl_idname": "SvStringsSocket",
-            "name": "edges"
-          },
-          "polygons": {
-            "bl_idname": "SvStringsSocket",
-            "name": "polygons"
-          }
-        },
-        "bl_idname": "SvBisectNode"
-      },
       "Component Analyzer": {
         "attributes": {
           "location": [
             66.70248413085938,
-            60.96895217895508
+            60.968963623046875
           ],
           "parent": {
             "type": "NODE",
@@ -647,8 +591,8 @@
           }
         },
         "properties": {
-          "edge_mode": "Is_Boundary",
-          "mode": "Edges"
+          "mode": "Edges",
+          "edge_mode": "Is_Boundary"
         },
         "inputs": {
           "Vertices": {
@@ -662,16 +606,16 @@
             "bl_idname": "SvStringsSocket",
             "name": "Edges",
             "properties": {
-              "nesting_level": 3,
-              "is_mandatory": true
+              "is_mandatory": true,
+              "nesting_level": 3
             }
           },
           "Faces": {
             "bl_idname": "SvStringsSocket",
             "name": "Faces",
             "properties": {
-              "nesting_level": 3,
-              "is_mandatory": true
+              "is_mandatory": true,
+              "nesting_level": 3
             }
           }
         },
@@ -695,7 +639,7 @@
         "attributes": {
           "location": [
             251.15023803710938,
-            56.74152755737305
+            56.74151611328125
           ],
           "width": 154.8145751953125,
           "parent": {
@@ -735,8 +679,8 @@
       "Evaluate Curve": {
         "attributes": {
           "location": [
-            -1977.3979187011719,
-            -332.77305603027344
+            -1977.39794921875,
+            -332.7730712890625
           ],
           "parent": {
             "type": "NODE",
@@ -789,7 +733,7 @@
         "attributes": {
           "location": [
             -628.9786376953125,
-            -0.13750076293945312
+            -0.1374969482421875
           ],
           "parent": {
             "type": "NODE",
@@ -898,7 +842,7 @@
       "Flip Curve": {
         "attributes": {
           "location": [
-            -1808.0551452636719,
+            -1808.05517578125,
             -97.15830993652344
           ],
           "parent": {
@@ -924,7 +868,7 @@
         "attributes": {
           "location": [
             3226.629150390625,
-            -81.3824691772461
+            -81.38247680664062
           ],
           "color": [
             0.9200000166893005,
@@ -939,9 +883,9 @@
         },
         "properties": {
           "direction": "OP",
-          "length_mode": "Num",
           "num": 100,
           "step": -0.25,
+          "length_mode": "Num",
           "v3_dir": [
             -2.0,
             3.0,
@@ -1010,8 +954,8 @@
       "List First & Last": {
         "attributes": {
           "location": [
-            2408.6101684570312,
-            285.12915420532227
+            2408.610107421875,
+            285.129150390625
           ],
           "color": [
             0.602957010269165,
@@ -1049,7 +993,7 @@
       "List Join": {
         "attributes": {
           "location": [
-            1438.6233520507812,
+            1438.623291015625,
             257.314697265625
           ],
           "color": [
@@ -1092,8 +1036,8 @@
       "List Join.001": {
         "attributes": {
           "location": [
-            1438.6233520507812,
-            24.489456176757812
+            1438.623291015625,
+            24.48944091796875
           ],
           "color": [
             0.602957010269165,
@@ -1135,7 +1079,7 @@
       "List Mask (out)": {
         "attributes": {
           "location": [
-            -1981.2237243652344,
+            -1981.2237548828125,
             -99.94798278808594
           ],
           "color": [
@@ -1186,8 +1130,8 @@
       "List Split": {
         "attributes": {
           "location": [
-            2583.5947875976562,
-            454.85478591918945
+            2583.5947265625,
+            454.85479736328125
           ],
           "color": [
             0.602957010269165,
@@ -1412,8 +1356,8 @@
       "Matrix In.001": {
         "attributes": {
           "location": [
-            2408.4541625976562,
-            -164.3349723815918
+            2399.371337890625,
+            -326.9874267578125
           ],
           "parent": {
             "type": "NODE",
@@ -1510,7 +1454,7 @@
         "attributes": {
           "location": [
             3040.06689453125,
-            -5.948829650878906
+            -5.948822021484375
           ],
           "label": "Matrix Math: Invert",
           "parent": {
@@ -1538,8 +1482,8 @@
       "Merge by Distance": {
         "attributes": {
           "location": [
-            1884.4851684570312,
-            196.85275268554688
+            1839.0711669921875,
+            -12.861572265625
           ],
           "parent": {
             "type": "NODE",
@@ -1551,8 +1495,8 @@
             "bl_idname": "SvVerticesSocket",
             "name": "Vertices",
             "properties": {
-              "default_mode": "NONE",
-              "is_mandatory": true
+              "is_mandatory": true,
+              "default_mode": "NONE"
             }
           },
           "Edges": {
@@ -1670,8 +1614,8 @@
       "Mesh viewer": {
         "attributes": {
           "location": [
-            2642.5249633789062,
-            -80.81017684936523
+            2642.52490234375,
+            -80.8101806640625
           ],
           "color": [
             0.6284880042076111,
@@ -1728,7 +1672,7 @@
         "attributes": {
           "location": [
             -446.1641540527344,
-            -38.382408142089844
+            -38.382415771484375
           ],
           "hide": true,
           "parent": {
@@ -1834,8 +1778,8 @@
           "use_custom_color": true
         },
         "properties": {
-          "show_text": false,
-          "text": "2020 | Nikitron fields+surface+bisect+layout2d"
+          "text": "2020 | Nikitron fields+surface+bisect+layout2d",
+          "show_text": false
         },
         "inputs": {
           "Text In": {
@@ -1869,11 +1813,11 @@
           }
         },
         "properties": {
+          "start_float": -0.800000011920929,
+          "stop_float": 1.600000023841858,
           "count_": 100,
           "current_mode": "RANGE_COUNT",
-          "range_mode": "RANGE_COUNT",
-          "start_float": -0.800000011920929,
-          "stop_float": 1.600000023841858
+          "range_mode": "RANGE_COUNT"
         },
         "inputs": {
           "Start": {
@@ -1887,16 +1831,16 @@
             "bl_idname": "SvStringsSocket",
             "name": "Step",
             "properties": {
-              "prop_name": "stop_float",
-              "label": "stop"
+              "label": "stop",
+              "prop_name": "stop_float"
             }
           },
           "Stop": {
             "bl_idname": "SvStringsSocket",
             "name": "Stop",
             "properties": {
-              "prop_name": "count_",
-              "label": "count"
+              "label": "count",
+              "prop_name": "count_"
             }
           }
         },
@@ -1911,8 +1855,8 @@
       "Number Range.001": {
         "attributes": {
           "location": [
-            2395.3035278320312,
-            467.15776443481445
+            2395.303466796875,
+            467.15777587890625
           ],
           "color": [
             0.602957010269165,
@@ -1926,10 +1870,10 @@
           }
         },
         "properties": {
-          "current_mode": "RANGE",
-          "number_mode": "int",
           "start_int": 1,
-          "stop_int": 101
+          "stop_int": 101,
+          "current_mode": "RANGE",
+          "number_mode": "int"
         },
         "inputs": {
           "Start": {
@@ -1943,16 +1887,16 @@
             "bl_idname": "SvStringsSocket",
             "name": "Step",
             "properties": {
-              "prop_name": "stop_int",
-              "label": "stop"
+              "label": "stop",
+              "prop_name": "stop_int"
             }
           },
           "Stop": {
             "bl_idname": "SvStringsSocket",
             "name": "Stop",
             "properties": {
-              "prop_name": "step_int",
-              "label": "step"
+              "label": "step",
+              "prop_name": "step_int"
             }
           }
         },
@@ -1967,7 +1911,7 @@
       "Objects in Lite": {
         "attributes": {
           "location": [
-            -2569.487274169922,
+            -2569.4873046875,
             -88.92974853515625
           ],
           "color": [
@@ -1982,9 +1926,9 @@
           }
         },
         "properties": {
+          "do_not_add_obj_to_scene": true,
           "currently_storing": true,
-          "obj_name": "Plane",
-          "do_not_add_obj_to_scene": true
+          "obj_name": "Plane"
         },
         "advanced_properties": {
           "geom": "{\"Vertices\": [-1.0, -1.0, 0.0, 1.5607727766036987, -1.0, 0.0, -0.7221888303756714, 1.496375560760498, 0.0, 1.8916836977005005, 1.496375560760498, 0.0, -0.7395520210266113, 1.3403520584106445, 0.0, -0.7569152116775513, 1.184328556060791, 0.0, -0.7742784023284912, 1.0283050537109375, 0.0, -0.7916415929794312, 0.872281551361084, 0.0, -0.8090047836303711, 0.7162580490112305, 0.0, -0.826367974281311, 0.5602346062660217, 0.0, -0.843731164932251, 0.404211163520813, 0.0, -0.8610943555831909, 0.24818770587444305, 0.0, -0.8784575462341309, 0.09216424822807312, 0.0, -0.8958207368850708, -0.06385922431945801, 0.0, -0.9131839275360107, -0.21988269686698914, 0.0, -0.9305471181869507, -0.37590616941452026, 0.0, -0.9479103088378906, -0.531929612159729, 0.0, -0.9652735590934753, -0.6879531145095825, 0.0, -0.9826368093490601, -0.8439765572547913, 0.0, -0.8399516940116882, -1.0, 0.0, -0.6799033880233765, -1.0, 0.0, -0.5198550820350647, -1.0, 0.0, -0.35980677604675293, -1.0, 0.0, -0.19975847005844116, -1.0, 0.0, -0.03971017897129059, -1.0, 0.0, 0.12033811211585999, -1.0, 0.0, 0.28038641810417175, -1.0, 0.0, 0.44043469429016113, -1.0, 0.0, 0.6004830002784729, -1.0, 0.0, 0.7605313062667847, -1.0, 0.0, 0.9205796122550964, -1.0, 0.0, 1.0806279182434082, -1.0, 0.0, 1.2406761646270752, -1.0, 0.0, 1.4007244110107422, -1.0, 0.0, 1.5814547538757324, -0.8439764976501465, 0.0, 1.6021367311477661, -0.687952995300293, 0.0, 1.6228187084197998, -0.5319294929504395, 0.0, 1.6435006856918335, -0.3759060204029083, 0.0, 1.6641826629638672, -0.2198825478553772, 0.0, 1.6848645210266113, -0.06385909020900726, 0.0, 1.7055463790893555, 0.09216438233852386, 0.0, 1.7262283563613892, 0.2481878399848938, 0.0, 1.7469103336334229, 0.4042113125324249, 0.0, 1.767592191696167, 0.560234785079956, 0.0, 1.7882740497589111, 0.7162582874298096, 0.0, 1.8089560270309448, 0.8722817301750183, 0.0, 1.8296380043029785, 1.028305172920227, 0.0, 1.8503198623657227, 1.1843286752700806, 0.0, 1.8710017204284668, 1.3403520584106445, 0.0, 1.7283166646957397, 1.496375560760498, 0.0, 1.564949631690979, 1.496375560760498, 0.0, 1.4015825986862183, 1.496375560760498, 0.0, 1.2382155656814575, 1.496375560760498, 0.0, 1.0748485326766968, 1.496375560760498, 0.0, 0.911481499671936, 1.496375560760498, 0.0, 0.7481144666671753, 1.496375560760498, 0.0, 0.5847474336624146, 1.496375560760498, 0.0, 0.4213804006576538, 1.496375560760498, 0.0, 0.25801336765289307, 1.496375560760498, 0.0, 0.09464633464813232, 1.496375560760498, 0.0, -0.06872069835662842, 1.496375560760498, 0.0, -0.23208773136138916, 1.496375560760498, 0.0, -0.3954547643661499, 1.496375560760498, 0.0, -0.5588217973709106, 1.496375560760498, 0.0], \"Edges\": [0, 18, 1, 33, 3, 48, 2, 63, 2, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10, 11, 11, 12, 12, 13, 13, 14, 14, 15, 15, 16, 16, 17, 17, 18, 0, 19, 19, 20, 20, 21, 21, 22, 22, 23, 23, 24, 24, 25, 25, 26, 26, 27, 27, 28, 28, 29, 29, 30, 30, 31, 31, 32, 32, 33, 1, 34, 34, 35, 35, 36, 36, 37, 37, 38, 38, 39, 39, 40, 40, 41, 41, 42, 42, 43, 43, 44, 44, 45, 45, 46, 46, 47, 47, 48, 3, 49, 49, 50, 50, 51, 51, 52, 52, 53, 53, 54, 54, 55, 55, 56, 56, 57, 57, 58, 58, 59, 59, 60, 60, 61, 61, 62, 62, 63], \"Polygons\": [], \"MaterialIdx\": [], \"Matrix\": [1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0]}"
@@ -2045,9 +1989,9 @@
               "hide": true
             },
             "properties": {
-              "prop_name": "sizex",
+              "label": "Size X",
               "custom_draw": "draw_prop_socket",
-              "label": "Size X"
+              "prop_name": "sizex"
             }
           },
           "Size Y": {
@@ -2057,45 +2001,45 @@
               "hide": true
             },
             "properties": {
-              "prop_name": "sizey",
+              "label": "Size Y",
               "custom_draw": "draw_prop_socket",
-              "label": "Size Y"
+              "prop_name": "sizey"
             }
           },
           "Num X": {
             "bl_idname": "SvStringsSocket",
             "name": "Num X",
             "properties": {
-              "prop_name": "numx",
+              "label": "Num X",
               "custom_draw": "draw_prop_socket",
-              "label": "Num X"
+              "prop_name": "numx"
             }
           },
           "Num Y": {
             "bl_idname": "SvStringsSocket",
             "name": "Num Y",
             "properties": {
-              "prop_name": "numy",
+              "label": "Num Y",
               "custom_draw": "draw_prop_socket",
-              "label": "Num Y"
+              "prop_name": "numy"
             }
           },
           "Step X": {
             "bl_idname": "SvStringsSocket",
             "name": "Step X",
             "properties": {
-              "prop_name": "stepx",
+              "label": "Step X",
               "custom_draw": "draw_prop_socket",
-              "label": "Step X"
+              "prop_name": "stepx"
             }
           },
           "Step Y": {
             "bl_idname": "SvStringsSocket",
             "name": "Step Y",
             "properties": {
-              "prop_name": "stepy",
+              "label": "Step Y",
               "custom_draw": "draw_prop_socket",
-              "label": "Step Y"
+              "prop_name": "stepy"
             }
           },
           "Matrix": {
@@ -2122,8 +2066,8 @@
       "Polyline": {
         "attributes": {
           "location": [
-            -2342.620574951172,
-            -299.46104431152344
+            -2342.62060546875,
+            -299.4610595703125
           ],
           "color": [
             0.9200000166893005,
@@ -2159,7 +2103,7 @@
             -666.6173706054688,
             -112.61363220214844
           ],
-          "width": 16.0,
+          "width": 20.0,
           "parent": {
             "type": "NODE",
             "value": "Frame.002"
@@ -2171,9 +2115,9 @@
         "attributes": {
           "location": [
             -668.9224853515625,
-            -77.3197250366211
+            -77.31973266601562
           ],
-          "width": 16.0,
+          "width": 20.0,
           "parent": {
             "type": "NODE",
             "value": "Frame.002"
@@ -2185,9 +2129,9 @@
         "attributes": {
           "location": [
             -667.9779052734375,
-            -93.8462905883789
+            -93.84628295898438
           ],
-          "width": 16.0,
+          "width": 20.0,
           "parent": {
             "type": "NODE",
             "value": "Frame.002"
@@ -2198,7 +2142,7 @@
       "Scalar Field Math": {
         "attributes": {
           "location": [
-            -1804.1694946289062,
+            -1804.16943359375,
             397.68743896484375
           ],
           "parent": {
@@ -2297,7 +2241,7 @@
       "Scalar Field Math.003": {
         "attributes": {
           "location": [
-            -1597.0733032226562,
+            -1597.0732421875,
             260.1941833496094
           ],
           "parent": {
@@ -2332,8 +2276,8 @@
       "Scalar Math": {
         "attributes": {
           "location": [
-            2397.9221801757812,
-            578.3672065734863
+            2397.922119140625,
+            578.3671875
           ],
           "parent": {
             "type": "NODE",
@@ -2403,7 +2347,7 @@
         "attributes": {
           "location": [
             320.0000305175781,
-            -120.00000381469727
+            -120.0
           ],
           "width": 220.0,
           "color": [
@@ -2446,7 +2390,7 @@
       "Scripted Node Lite.001": {
         "attributes": {
           "location": [
-            -2399.999969482422,
+            -2400.0,
             -100.0
           ],
           "width": 220.0,
@@ -2490,7 +2434,7 @@
       "Segment": {
         "attributes": {
           "location": [
-            -2216.1895141601562,
+            -2216.189453125,
             392.96710205078125
           ],
           "color": [
@@ -2563,7 +2507,7 @@
       "Split Curve": {
         "attributes": {
           "location": [
-            -2160.151580810547,
+            -2160.151611328125,
             -108.17326354980469
           ],
           "parent": {
@@ -2572,9 +2516,9 @@
           }
         },
         "properties": {
+          "segments": 2,
           "join": true,
-          "rescale": true,
-          "segments": 2
+          "rescale": true
         },
         "inputs": {
           "Curve": {
@@ -2625,12 +2569,12 @@
           }
         },
         "properties": {
+          "location_theta": 4.0320000648498535,
           "text_color": [
             0.949999988079071,
             0.949999988079071,
             0.949999988079071
           ],
-          "location_theta": 1.0080000162124634,
           "num_elements": 2
         },
         "inputs": {
@@ -2644,8 +2588,8 @@
       "Stethoscope MK2.002": {
         "attributes": {
           "location": [
-            -2340.372283935547,
-            -427.1597137451172
+            -2340.372314453125,
+            -427.15972900390625
           ],
           "color": [
             1.0,
@@ -2659,12 +2603,12 @@
           }
         },
         "properties": {
+          "location_theta": 1.0,
           "text_color": [
             0.949999988079071,
             0.949999988079071,
             0.949999988079071
           ],
-          "location_theta": 1.0,
           "num_elements": 1
         },
         "inputs": {
@@ -2739,8 +2683,8 @@
       "Vector in": {
         "attributes": {
           "location": [
-            831.4032287597656,
-            48.63532638549805
+            831.4031982421875,
+            48.63531494140625
           ],
           "width": 100.0,
           "parent": {
@@ -2874,8 +2818,8 @@
       "Vector out": {
         "attributes": {
           "location": [
-            639.6380920410156,
-            42.76828384399414
+            639.6380615234375,
+            42.768280029296875
           ],
           "width": 100.0,
           "parent": {
@@ -2908,8 +2852,8 @@
       "Viewer Draw Mk3": {
         "attributes": {
           "location": [
-            1197.7682189941406,
-            31.077220916748047
+            1197.7681884765625,
+            31.07720947265625
           ],
           "color": [
             0.6284880042076111,
@@ -2924,8 +2868,8 @@
         },
         "properties": {
           "activate": false,
-          "display_edges": false,
-          "display_verts": false
+          "display_verts": false,
+          "display_edges": false
         },
         "inputs": {
           "Vertices": {
@@ -2991,7 +2935,7 @@
         "attributes": {
           "location": [
             -262.8062744140625,
-            84.09198379516602
+            84.09197998046875
           ],
           "color": [
             0.6284880042076111,
@@ -3006,8 +2950,8 @@
         },
         "properties": {
           "activate": false,
-          "display_edges": false,
-          "display_verts": false
+          "display_verts": false,
+          "display_edges": false
         },
         "inputs": {
           "Vertices": {
@@ -3072,8 +3016,8 @@
       "Viewer Draw Mk3.002": {
         "attributes": {
           "location": [
-            1200.0000305175781,
-            340.0000114440918
+            1200.0,
+            340.0
           ],
           "color": [
             0.6284880042076111,
@@ -3088,8 +3032,8 @@
         },
         "properties": {
           "activate": false,
-          "display_edges": false,
-          "display_verts": false
+          "display_verts": false,
+          "display_edges": false
         },
         "inputs": {
           "Vertices": {
@@ -3154,7 +3098,7 @@
       "Viewer Draw Mk3.003": {
         "attributes": {
           "location": [
-            2081.3296508789062,
+            2081.32958984375,
             160.32252502441406
           ],
           "color": [
@@ -3170,8 +3114,8 @@
         },
         "properties": {
           "activate": false,
-          "display_edges": false,
-          "display_verts": false
+          "display_verts": false,
+          "display_edges": false
         },
         "inputs": {
           "Vertices": {
@@ -3236,7 +3180,7 @@
       "Viewer Draw Mk3.004": {
         "attributes": {
           "location": [
-            -1797.3547058105469,
+            -1797.354736328125,
             -233.52207946777344
           ],
           "color": [
@@ -3477,8 +3421,8 @@
       "Viewer Draw Mk3.007": {
         "attributes": {
           "location": [
-            2625.5518188476562,
-            165.93457412719727
+            2625.5517578125,
+            165.9345703125
           ],
           "color": [
             0.6284880042076111,
@@ -3572,14 +3516,14 @@
           }
         },
         "properties": {
-          "display_faces": false,
           "display_verts": false,
           "edge_color": [
             0.17057925462722778,
             0.6651744842529297,
             1.0,
             1.0
-          ]
+          ],
+          "display_faces": false
         },
         "inputs": {
           "Vertices": {
@@ -3645,7 +3589,7 @@
         "attributes": {
           "location": [
             462.0600891113281,
-            301.1180534362793
+            301.1180419921875
           ],
           "color": [
             0.6284880042076111,
@@ -3739,13 +3683,13 @@
           }
         },
         "properties": {
+          "draw_bg": true,
           "bg_verts_col": [
             0.02388177067041397,
             0.0349343903362751,
             0.1999998390674591,
             1.0
           ],
-          "draw_bg": true,
           "numid_verts_col": [
             0.0892091616988182,
             0.8693810701370239,
@@ -3780,7 +3724,7 @@
       "List Decompose": {
         "attributes": {
           "location": [
-            -1802.0708618164062,
+            -1802.07080078125,
             282.64276123046875
           ],
           "color": [
@@ -3795,9 +3739,9 @@
           }
         },
         "properties": {
-          "count": 2,
+          "multi_socket_type": "SvScalarFieldSocket",
           "level": 2,
-          "multi_socket_type": "SvScalarFieldSocket"
+          "count": 2
         },
         "inputs": {
           "data": {
@@ -3820,7 +3764,7 @@
       "List Mask Join (In)": {
         "attributes": {
           "location": [
-            -1620.6425476074219,
+            -1620.642578125,
             -99.06690979003906
           ],
           "color": [
@@ -3859,8 +3803,8 @@
       "Viewer Index+": {
         "attributes": {
           "location": [
-            2769.5657348632812,
-            448.5388069152832
+            2769.565673828125,
+            448.538818359375
           ],
           "color": [
             1.0,
@@ -3874,14 +3818,14 @@
           }
         },
         "properties": {
+          "activate": false,
+          "draw_bg": true,
           "bg_verts_col": [
             0.008577719330787659,
             0.0706770122051239,
             0.015115766786038876,
             1.0
-          ],
-          "draw_bg": true,
-          "activate": false
+          ]
         },
         "inputs": {
           "verts": {
@@ -3910,8 +3854,8 @@
       "List Input": {
         "attributes": {
           "location": [
-            -2355.582000732422,
-            -654.5628509521484
+            -2355.58203125,
+            -654.5628662109375
           ],
           "width": 260.0,
           "color": [
@@ -3926,6 +3870,7 @@
           }
         },
         "properties": {
+          "int_list_counter": 4,
           "int_list_items": [
             {},
             {
@@ -3936,7 +3881,10 @@
               "elem": 1
             }
           ],
-          "int_list_counter": 4
+          "unit_system": "METRIC",
+          "system_rotation": "DEGREES",
+          "temperature_unit_metric": "KELVIN",
+          "temperature_unit_imperial": "KELVIN"
         },
         "inputs": {
           "mask": {
@@ -3962,10 +3910,10 @@
       "Reroute.003": {
         "attributes": {
           "location": [
-            -2020.2895202636719,
-            -674.5997161865234
+            -2020.28955078125,
+            -674.5997314453125
           ],
-          "width": 16.0,
+          "width": 20.0,
           "parent": {
             "type": "NODE",
             "value": "Frame.008"
@@ -3976,8 +3924,8 @@
       "UV Connection MK3": {
         "attributes": {
           "location": [
-            987.9378967285156,
-            291.8104362487793
+            987.9378662109375,
+            291.8104248046875
           ],
           "parent": {
             "type": "NODE",
@@ -4013,8 +3961,8 @@
       "UV Connection MK3.001": {
         "attributes": {
           "location": [
-            987.9378967285156,
-            45.30693435668945
+            987.9378662109375,
+            45.30694580078125
           ],
           "parent": {
             "type": "NODE",
@@ -4058,7 +4006,7 @@
       "Mesh Join": {
         "attributes": {
           "location": [
-            1647.1758422851562,
+            1647.17578125,
             162.31610107421875
           ],
           "parent": {
@@ -4078,8 +4026,8 @@
             "bl_idname": "SvVerticesSocket",
             "name": "vertices0",
             "properties": {
-              "custom_draw": "draw_vertices_in_socket",
               "label": "Vertices[0]",
+              "custom_draw": "draw_vertices_in_socket",
               "is_mandatory": true,
               "default_mode": "NONE"
             }
@@ -4101,39 +4049,6 @@
           "matrices0": {
             "bl_idname": "SvMatrixSocket",
             "name": "matrices0",
-            "properties": {
-              "label": "Matrices"
-            }
-          },
-          "vertices1": {
-            "bl_idname": "SvVerticesSocket",
-            "name": "vertices1",
-            "properties": {
-              "custom_draw": "draw_vertices_in_socket",
-              "label": "Vertices[1]",
-              "is_mandatory": true,
-              "default_mode": "NONE"
-            }
-          },
-          "edges1": {
-            "bl_idname": "SvStringsSocket",
-            "name": "edges1",
-            "properties": {
-              "label": "Edges",
-              "nesting_level": 3
-            }
-          },
-          "polygons1": {
-            "bl_idname": "SvStringsSocket",
-            "name": "polygons1",
-            "properties": {
-              "label": "Polygons",
-              "nesting_level": 3
-            }
-          },
-          "matrices1": {
-            "bl_idname": "SvMatrixSocket",
-            "name": "matrices1",
             "properties": {
               "label": "Matrices"
             }
@@ -4170,6 +4085,210 @@
           }
         },
         "bl_idname": "SvMeshJoinNodeMK3"
+      },
+      "Bisect.001": {
+        "attributes": {
+          "location": [
+            2387.50048828125,
+            103.89547729492188
+          ],
+          "parent": {
+            "type": "NODE",
+            "value": "Frame.006"
+          }
+        },
+        "properties": {
+          "implementation": "BMESH",
+          "inner": true,
+          "outer": true,
+          "fill": true
+        },
+        "inputs": {
+          "vertices": {
+            "bl_idname": "SvVerticesSocket",
+            "name": "vertices"
+          },
+          "edges": {
+            "bl_idname": "SvStringsSocket",
+            "name": "edges"
+          },
+          "polygons": {
+            "bl_idname": "SvStringsSocket",
+            "name": "polygons"
+          },
+          "edg_pol": {
+            "bl_idname": "SvStringsSocket",
+            "name": "edg_pol",
+            "attributes": {
+              "hide": true
+            }
+          },
+          "cut_matrix": {
+            "bl_idname": "SvMatrixSocket",
+            "name": "cut_matrix"
+          },
+          "Point": {
+            "bl_idname": "SvVerticesSocket",
+            "name": "Point",
+            "attributes": {
+              "hide": true
+            },
+            "properties": {
+              "prop_name": "plane_point"
+            }
+          },
+          "Normal": {
+            "bl_idname": "SvVerticesSocket",
+            "name": "Normal",
+            "attributes": {
+              "hide": true
+            },
+            "properties": {
+              "prop_name": "plane_normal"
+            }
+          },
+          "Threshold": {
+            "bl_idname": "SvStringsSocket",
+            "name": "Threshold",
+            "properties": {
+              "prop_name": "threshold"
+            }
+          }
+        },
+        "outputs": {
+          "vertices": {
+            "bl_idname": "SvVerticesSocket",
+            "name": "vertices"
+          },
+          "edges": {
+            "bl_idname": "SvStringsSocket",
+            "name": "edges"
+          },
+          "polygons": {
+            "bl_idname": "SvStringsSocket",
+            "name": "polygons"
+          },
+          "Cut Vertices Mask": {
+            "bl_idname": "SvStringsSocket",
+            "name": "Cut Vertices Mask",
+            "attributes": {
+              "hide": true
+            }
+          },
+          "Cut Edges Mask": {
+            "bl_idname": "SvStringsSocket",
+            "name": "Cut Edges Mask",
+            "attributes": {
+              "hide": true
+            }
+          },
+          "New Vertices Mask": {
+            "bl_idname": "SvStringsSocket",
+            "name": "New Vertices Mask",
+            "attributes": {
+              "hide": true
+            }
+          },
+          "Cap Faces Mask": {
+            "bl_idname": "SvStringsSocket",
+            "name": "Cap Faces Mask",
+            "attributes": {
+              "hide": true
+            }
+          },
+          "Face Side": {
+            "bl_idname": "SvStringsSocket",
+            "name": "Face Side",
+            "attributes": {
+              "hide": true
+            }
+          },
+          "Original Vertex Index": {
+            "bl_idname": "SvStringsSocket",
+            "name": "Original Vertex Index",
+            "attributes": {
+              "hide": true
+            }
+          },
+          "Vertex Sources": {
+            "bl_idname": "SvStringsSocket",
+            "name": "Vertex Sources",
+            "attributes": {
+              "hide": true
+            }
+          },
+          "Vertex Factor": {
+            "bl_idname": "SvStringsSocket",
+            "name": "Vertex Factor",
+            "attributes": {
+              "hide": true
+            }
+          },
+          "Original Face Index": {
+            "bl_idname": "SvStringsSocket",
+            "name": "Original Face Index",
+            "attributes": {
+              "hide": true
+            }
+          },
+          "Original Edge Index": {
+            "bl_idname": "SvStringsSocket",
+            "name": "Original Edge Index",
+            "attributes": {
+              "hide": true
+            }
+          },
+          "Vertex Source Indices": {
+            "bl_idname": "SvStringsSocket",
+            "name": "Vertex Source Indices",
+            "attributes": {
+              "hide": true
+            }
+          },
+          "Vertex Source Weights": {
+            "bl_idname": "SvStringsSocket",
+            "name": "Vertex Source Weights",
+            "attributes": {
+              "hide": true
+            }
+          },
+          "Section Contours": {
+            "bl_idname": "SvVerticesSocket",
+            "name": "Section Contours",
+            "attributes": {
+              "hide": true
+            }
+          },
+          "Section Contours 2D": {
+            "bl_idname": "SvVerticesSocket",
+            "name": "Section Contours 2D",
+            "attributes": {
+              "hide": true
+            }
+          },
+          "Section Closed": {
+            "bl_idname": "SvStringsSocket",
+            "name": "Section Closed",
+            "attributes": {
+              "hide": true
+            }
+          },
+          "Contour Edges": {
+            "bl_idname": "SvStringsSocket",
+            "name": "Contour Edges",
+            "attributes": {
+              "hide": true
+            }
+          },
+          "Contour Polygons": {
+            "bl_idname": "SvStringsSocket",
+            "name": "Contour Polygons",
+            "attributes": {
+              "hide": true
+            }
+          }
+        },
+        "bl_idname": "SvBisectNodeMK2"
       }
     },
     "links": [
@@ -4184,24 +4303,6 @@
         "from_socket": "Float",
         "to_node": "Attractor Field",
         "to_socket": "Amplitude"
-      },
-      {
-        "from_node": "Merge by Distance",
-        "from_socket": "Vertices",
-        "to_node": "Bisect",
-        "to_socket": "vertices"
-      },
-      {
-        "from_node": "Merge by Distance",
-        "from_socket": "Polygons",
-        "to_node": "Bisect",
-        "to_socket": "edg_pol"
-      },
-      {
-        "from_node": "Matrix Deform",
-        "from_socket": "Matrix",
-        "to_node": "Bisect",
-        "to_socket": "cut_matrix"
       },
       {
         "from_node": "Move",
@@ -4276,7 +4377,7 @@
         "to_socket": "Curve"
       },
       {
-        "from_node": "Bisect",
+        "from_node": "Bisect.001",
         "from_socket": "vertices",
         "to_node": "List First & Last",
         "to_socket": "Data"
@@ -4336,19 +4437,19 @@
         "to_socket": "Data"
       },
       {
-        "from_node": "Bisect",
+        "from_node": "Bisect.001",
         "from_socket": "vertices",
         "to_node": "Matrix Apply",
         "to_socket": "Vertices"
       },
       {
-        "from_node": "Bisect",
+        "from_node": "Bisect.001",
         "from_socket": "edges",
         "to_node": "Matrix Apply",
         "to_socket": "Edges"
       },
       {
-        "from_node": "Bisect",
+        "from_node": "Bisect.001",
         "from_socket": "polygons",
         "to_node": "Matrix Apply",
         "to_socket": "Faces"
@@ -4402,13 +4503,13 @@
         "to_socket": "Polygons"
       },
       {
-        "from_node": "Bisect",
+        "from_node": "Bisect.001",
         "from_socket": "vertices",
         "to_node": "Mesh viewer",
         "to_socket": "vertices"
       },
       {
-        "from_node": "Bisect",
+        "from_node": "Bisect.001",
         "from_socket": "polygons",
         "to_node": "Mesh viewer",
         "to_socket": "faces"
@@ -4696,19 +4797,19 @@
         "to_socket": "Matrix"
       },
       {
-        "from_node": "Bisect",
+        "from_node": "Bisect.001",
         "from_socket": "vertices",
         "to_node": "Viewer Draw Mk3.007",
         "to_socket": "Vertices"
       },
       {
-        "from_node": "Bisect",
+        "from_node": "Bisect.001",
         "from_socket": "edges",
         "to_node": "Viewer Draw Mk3.007",
         "to_socket": "Edges"
       },
       {
-        "from_node": "Bisect",
+        "from_node": "Bisect.001",
         "from_socket": "polygons",
         "to_node": "Viewer Draw Mk3.007",
         "to_socket": "Polygons"
@@ -4832,6 +4933,24 @@
         "from_socket": "data",
         "to_node": "Mesh Join",
         "to_socket": "polygons0"
+      },
+      {
+        "from_node": "Merge by Distance",
+        "from_socket": "Vertices",
+        "to_node": "Bisect.001",
+        "to_socket": "vertices"
+      },
+      {
+        "from_node": "Merge by Distance",
+        "from_socket": "Polygons",
+        "to_node": "Bisect.001",
+        "to_socket": "polygons"
+      },
+      {
+        "from_node": "Matrix Deform",
+        "from_socket": "Matrix",
+        "to_node": "Bisect.001",
+        "to_socket": "cut_matrix"
       }
     ]
   }

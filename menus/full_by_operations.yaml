@@ -557,7 +557,7 @@
         - SvRelaxMeshNode
         - SvSmoothLines
         - ---
-        - SvBisectNode
+        - SvBisectNodeMK2
         - SvCutObjBySurfaceNode
         - SvMeshIntersectionNpNode
         - SvCutByMeshNpNode
