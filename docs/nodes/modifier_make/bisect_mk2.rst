@@ -256,7 +256,7 @@ Examples
 --------
 
 The following examples are available in the Sverchok Examples library under
-**Mesh > CAD > Bisect**. Download the individual JSON files and import them
+**Examples Node Studies > Mesh > CAD > Bisect**. Download the individual JSON files and import them
 into a Sverchok node tree.
 
 Cut by Two Planes
@@ -268,7 +268,7 @@ Use **Between Planes** with **Point + Normal** and **Fill**. A centered Line alo
    :alt: Box clipped between two planes and inverted result
    :target: https://github.com/user-attachments/assets/0b0da8d3-98fa-4a75-843d-f13e90799a29
 
-`Download this example (.json) <https://raw.githubusercontent.com/vicdoval/sverchok-examples/main/json_examples/Mesh/CAD/Bisect/Cut%20by%20two%20Planes.json>`__
+`Download this example (.json) <https://raw.githubusercontent.com/vicdoval/sverchok-examples/main/json_examples/Examples%20Node%20Studies/Mesh/CAD/Bisect/Cut%20by%20two%20Planes.json>`__
 from Sverchok Examples.
 
 Cutting a Box in two pieces
@@ -280,7 +280,7 @@ Connect a Box to Bisect in **Combined** topology mode and define the plane with 
    :alt: Box cut by a tilted plane with the two sides colored differently
    :target: https://github.com/user-attachments/assets/3438c508-e36b-4f60-bd9d-bfdad03009e7
 
-`Download this example (.json) <https://raw.githubusercontent.com/vicdoval/sverchok-examples/main/json_examples/Mesh/CAD/Bisect/Cutting%20a%20Box%20in%20two%20pieces.json>`__
+`Download this example (.json) <https://raw.githubusercontent.com/vicdoval/sverchok-examples/main/json_examples/Examples%20Node%20Studies/Mesh/CAD/Bisect/Cutting%20a%20Box%20in%20two%20pieces.json>`__
 from Sverchok Examples.
 
 Section of a Torus
@@ -292,7 +292,7 @@ Use **Point + Normal** with a slightly tilted normal and a point above the torus
    :alt: Torus with its inclined filled section and flattened two-dimensional contours
    :target: https://github.com/user-attachments/assets/ba4ca08e-2bf9-4229-9b74-6c3983df237f
 
-`Download this example (.json) <https://raw.githubusercontent.com/vicdoval/sverchok-examples/main/json_examples/Mesh/CAD/Bisect/Section%20of%20a%20Torus.json>`__
+`Download this example (.json) <https://raw.githubusercontent.com/vicdoval/sverchok-examples/main/json_examples/Examples%20Node%20Studies/Mesh/CAD/Bisect/Section%20of%20a%20Torus.json>`__
 from Sverchok Examples.
 
 Sequential Cuts
@@ -304,7 +304,7 @@ Choose **Sequential** and **Point + Normal**. A List Input node supplies three p
    :alt: Box with the result of three successive cuts
    :target: https://github.com/user-attachments/assets/ae090c9b-141a-4cc4-8304-f15fa2241843
 
-`Download this example (.json) <https://raw.githubusercontent.com/vicdoval/sverchok-examples/main/json_examples/Mesh/CAD/Bisect/Sequential%20Cuts.json>`__
+`Download this example (.json) <https://raw.githubusercontent.com/vicdoval/sverchok-examples/main/json_examples/Examples%20Node%20Studies/Mesh/CAD/Bisect/Sequential%20Cuts.json>`__
 from Sverchok Examples.
 
 Slicing a Box
@@ -316,7 +316,7 @@ A Number controls the number of points on a centered vertical Line (eight in the
    :alt: Eight horizontal section contours through a box
    :target: https://github.com/user-attachments/assets/b240461a-5399-4fc0-8814-d3cc1b6af0c3
 
-`Download this example (.json) <https://raw.githubusercontent.com/vicdoval/sverchok-examples/main/json_examples/Mesh/CAD/Bisect/Slicing%20a%20Box.json>`__
+`Download this example (.json) <https://raw.githubusercontent.com/vicdoval/sverchok-examples/main/json_examples/Examples%20Node%20Studies/Mesh/CAD/Bisect/Slicing%20a%20Box.json>`__
 from Sverchok Examples.
 
 Split a box in two parts
@@ -328,7 +328,7 @@ Choose **Split** with **Point + Normal** and enable **Fill** to return two separ
    :alt: Two individually scaled closed halves of a box
    :target: https://github.com/user-attachments/assets/2155c748-06fb-44be-9000-bfcf46266a90
 
-`Download this example (.json) <https://raw.githubusercontent.com/vicdoval/sverchok-examples/main/json_examples/Mesh/CAD/Bisect/Split%20a%20box%20in%20two%20parts.json>`__
+`Download this example (.json) <https://raw.githubusercontent.com/vicdoval/sverchok-examples/main/json_examples/Examples%20Node%20Studies/Mesh/CAD/Bisect/Split%20a%20box%20in%20two%20parts.json>`__
 from Sverchok Examples.
 
 Reconstruct vertex data after a cut
@@ -371,7 +371,7 @@ the polygon colors of the bisected mesh.
    :alt: Node tree showing the weighted interpolation and maximum reconstruction branches
    :target: https://raw.githubusercontent.com/vicdoval/sverchok-examples/gh-pages/assets/previews/Bisect%20-%20Reconstruct%20Vert%20Data_nodes.webp
 
-`Download this example (.json) <https://raw.githubusercontent.com/vicdoval/sverchok-examples/main/json_examples/Mesh/CAD/Bisect/Bisect%20-%20Reconstruct%20Vert%20Data.json>`__
+`Download this example (.json) <https://raw.githubusercontent.com/vicdoval/sverchok-examples/main/json_examples/Examples%20Node%20Studies/Mesh/CAD/Bisect/Bisect%20-%20Reconstruct%20Vert%20Data.json>`__
 from Sverchok Examples and import it into a Sverchok node tree.
 The example requires Bisect MK2 and the List Item implementation that
 supports nested index lists.
