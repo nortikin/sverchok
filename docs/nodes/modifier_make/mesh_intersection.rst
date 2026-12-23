@@ -113,5 +113,5 @@ See also
 --------
 
 * :doc:`Cut by Mesh </nodes/modifier_make/cut_by_mesh>`
-* :doc:`Bisect </nodes/modifier_make/bisect>`
+* :doc:`Bisect MK2 </nodes/modifier_make/bisect_mk2>`
 * :doc:`Cut Object by Surface </nodes/modifier_make/cut_object_by_surface>`

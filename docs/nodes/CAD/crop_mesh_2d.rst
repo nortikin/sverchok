@@ -86,7 +86,7 @@ This parameter does not have any affect to performance in spite of its name.
 See also
 --------
 
-* Modifiers->Modifier Make-> :doc:`Bisect </nodes/modifier_make/bisect>`
+* Modifiers->Modifier Make-> :doc:`Bisect MK2 </nodes/modifier_make/bisect_mk2>`
 
 Usage
 -----
