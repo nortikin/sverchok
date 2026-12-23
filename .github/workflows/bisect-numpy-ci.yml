@@ -1,37 +1,8 @@
 name: Bisect NumPy CI
 
+# Regular regressions run in the shared Sverchok CI via tests/bisect_tests.py.
+# Full geometry suites and performance measurements are opt-in.
 on:
-  push:
-    branches: [master, 'feat/**']
-    paths:
-      - '.github/workflows/bisect-numpy-ci.yml'
-      - 'utils/mesh/mesh_bisect*.py'
-      - 'utils/mesh/mesh_intersections.py'
-      - 'utils/mesh/mesh_planar_dissolve.py'
-      - 'nodes/modifier_make/bisect_mk2.py'
-      - 'old_nodes/bisect.py'
-      - 'docs/nodes/modifier_make/bisect*.rst'
-      - 'tests/*bisect*.py'
-      - 'menus/full_by_*.yaml'
-      - 'json_examples/CNC/CNC_CIRCLE_BISEECT_NEST_EXPORT.json'
-      - 'json_examples/CNC/CNC_PANNO.json'
-      - 'json_examples/CNC/CNC_SVG_A4.json'
-      - 'json_examples/CNC/CNC_WAFFLE_MESH.json'
-  pull_request:
-    paths:
-      - '.github/workflows/bisect-numpy-ci.yml'
-      - 'utils/mesh/mesh_bisect*.py'
-      - 'utils/mesh/mesh_intersections.py'
-      - 'utils/mesh/mesh_planar_dissolve.py'
-      - 'nodes/modifier_make/bisect_mk2.py'
-      - 'old_nodes/bisect.py'
-      - 'docs/nodes/modifier_make/bisect*.rst'
-      - 'tests/*bisect*.py'
-      - 'menus/full_by_*.yaml'
-      - 'json_examples/CNC/CNC_CIRCLE_BISEECT_NEST_EXPORT.json'
-      - 'json_examples/CNC/CNC_PANNO.json'
-      - 'json_examples/CNC/CNC_SVG_A4.json'
-      - 'json_examples/CNC/CNC_WAFFLE_MESH.json'
   workflow_dispatch:
     inputs:
       benchmarks:
@@ -50,9 +21,7 @@ env:
   OPENBLAS_NUM_THREADS: '1'
   OMP_NUM_THREADS: '1'
   MKL_NUM_THREADS: '1'
-  # Keep regression checks on PRs and master; run the extended benchmarks
-  # on development pushes or explicitly by workflow_dispatch.
-  RUN_BENCHMARKS: ${{ (github.event_name == 'workflow_dispatch' && inputs.benchmarks) || (github.event_name == 'push' && github.ref_name != 'master') }}
+  RUN_BENCHMARKS: ${{ inputs.benchmarks }}
 
 jobs:
   standalone:
@@ -124,8 +93,10 @@ jobs:
       - name: Bisect JSON round-trip regression
         run: blender -b --factory-startup --python-exit-code 1 --python tests/generate_bisect_numpy_examples.py -- "$RUNNER_TEMP/bisect-roundtrip"
       - name: CNC circle geometry and timing smoke test
+        if: env.RUN_BENCHMARKS == 'true'
         run: blender -b --factory-startup --python-exit-code 1 --python tests/benchmark_mesh_bisect_cnc_example_blender.py -- bisect-results/cnc-circle.csv
       - name: CNC Panno geometry and timing smoke test
+        if: env.RUN_BENCHMARKS == 'true'
         run: blender -b --factory-startup --python-exit-code 1 --python tests/benchmark_mesh_bisect_cnc_example_blender.py -- bisect-results/cnc-panno.csv CNC_PANNO
       - name: Benchmark matrix
         if: ${{ !cancelled() && env.RUN_BENCHMARKS == 'true' && steps.blender-install.outcome == 'success' }}
@@ -160,7 +131,7 @@ jobs:
         if: ${{ !cancelled() && env.RUN_BENCHMARKS == 'true' && steps.blender-install.outcome == 'success' }}
         run: blender -b --factory-startup --python-exit-code 1 --python tests/benchmark_mesh_bisect_nested_caps.py -- bisect-results/nested-caps.csv
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: always() && env.RUN_BENCHMARKS == 'true'
         with:
           name: bisect-benchmark
           path: bisect-results/
