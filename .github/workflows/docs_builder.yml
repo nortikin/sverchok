@@ -39,4 +39,5 @@ jobs:
           git config user.email github-actions@github.com
           git add .
           git commit -m "update user documentation bot"
+          git pull --rebase -X theirs
           git push
