@@ -138,10 +138,13 @@ class ListJoinNode(SverchCustomTreeNode, bpy.types.Node):
     def migrate_links_from(self, old_node, operator):
         # Replacement starts with only one input. Recreate the old dynamic
         # rows before name-based relinking, including any unlinked gaps.
-        if old_node.bl_idname == self.bl_idname:
-            for old_socket in old_node.inputs[len(self.inputs):]:
-                self.inputs.new(self.multi_socket_type, old_socket.name)
-        super().migrate_links_from(old_node, operator)
+        # Pause tree updates, or sv_update trims the empty rows between links.
+        with self.id_data.init_tree():
+            if old_node.bl_idname == self.bl_idname:
+                for old_socket in old_node.inputs[len(self.inputs):]:
+                    self.inputs.new(self.multi_socket_type, old_socket.name)
+            super().migrate_links_from(old_node, operator)
+        self.update()
 
     @property
     def sv_internal_links(self):
