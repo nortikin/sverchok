@@ -157,6 +157,25 @@ socket_data_cache: dict[SockId, list] = dict()
 # socket_data_cache = DebugMemory(socket_data_cache)
 
 
+_NO_CACHED_DATA = object()
+raw_output_socket_data_cache: dict[SockId, object] = dict()
+
+
+def sv_set_raw_output_socket(socket, data):
+    raw_output_socket_data_cache[socket.socket_id] = data
+
+
+def sv_forget_raw_output_socket(socket):
+    raw_output_socket_data_cache.pop(socket.socket_id, None)
+
+
+def sv_get_raw_output_socket(socket, default=_NO_CACHED_DATA):
+    key = socket.socket_id
+    if key in raw_output_socket_data_cache:
+        return raw_output_socket_data_cache[key]
+    return socket_data_cache.get(key, default)
+
+
 def sv_deep_copy(lst):
     """return deep copied data of list/tuple structure"""
     # faster than builtin deep copy for us.
@@ -172,6 +191,7 @@ def sv_deep_copy(lst):
 
 def sv_forget_socket(socket):
     """deletes socket data from cache"""
+    sv_forget_raw_output_socket(socket)
     try:
         del socket_data_cache[socket.socket_id]
     except KeyError:
@@ -214,6 +234,7 @@ def clear_all_socket_cache():
     """
     Reset socket cache for all node-trees.
     """
+    raw_output_socket_data_cache.clear()
     socket_data_cache.clear()
 
 
