@@ -70,7 +70,7 @@ generate float/int type. The order of sockets is dependent on variable names.
 They are sorted in alphabetical order. The output type is vector if there is
 at least one input vector type. Variable names should be Pythonic.
 
-.. _NumExpr library: https://numexpr.readthedocs.io/projects/NumExpr3/en/latest/user_guide.html
+.. _NumExpr library: https://numexpr.readthedocs.io/en/latest/user_guide.html
 
 Inputs
 ------
