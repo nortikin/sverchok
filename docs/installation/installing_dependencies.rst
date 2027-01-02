@@ -81,12 +81,22 @@ use the 2.91 archive, and for 2.93, use the 2.92 archive.
 If you experience some problems with use of this Zip archive, please report them in a github issue.
 
 
-I can't install dependencies on Linux, while using Blender installed from Snap
-------------------------------------------------------------------------------
+I can't install dependencies on Linux, while using Blender installed from Snap or Flatpak
+-----------------------------------------------------------------------------------------
 
-Snap creates readonly file system, so you can't put dependencies into it. The only way known to work 
-reliably is to not use Blender from Snap for Sverchok, if you want to use dependencies. 
-The recommended way is to just download Blender's `tar.xz` from blender.org and unpack it.
+Both Snap and Flatpak (for example, Blender Flatpak on Fedora Silverblue) mount Blender in a
+read-only file system, so Sverchok cannot install Python dependencies into it. On Flatpak, an
+error such as ``[Errno 30] Read-only file system`` under ``/app/blender/`` means Sverchok's
+**Install** button is trying to write to the Flatpak's read-only bundled Python directory.
+
+The only way known to work reliably is to use the official standalone Linux archive from
+blender.org instead of the Snap or Flatpak package:
+
+1. Download the official Linux ``.tar.xz`` archive from `blender.org <https://www.blender.org/download/>`_.
+2. Extract it into a user-writable directory (for example, inside your home directory).
+3. Launch the ``blender`` executable from that directory and enable Sverchok there.
+4. Open Sverchok preferences, go to the **Extra Nodes** tab, and retry **Install** for the
+   desired pip-installable dependency.
 
 
 Pip install says that the package is already installed, but Sverchok can't see it
